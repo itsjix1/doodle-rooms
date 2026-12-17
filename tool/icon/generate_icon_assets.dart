@@ -5,9 +5,13 @@
 //   dart run flutter_launcher_icons
 //
 // Outputs:
+//   assets/icon/app_icon_cropped.png     Full-bleed opaque icon (iOS and
+//       legacy Android).
 //   assets/icon/app_icon_foreground.png  Android adaptive foreground: the
-//       artwork scaled into the adaptive safe zone on a transparent canvas.
-//   build/icon_preview/*.png             The final icon under circle and
+//       cropped icon scaled to the visible 72dp of the 108dp layer.
+//   flutter_launcher_icons.yaml          adaptive_icon_background is set to
+//       the cropped icon's average edge color.
+//   build/icon_preview/*.png             The adaptive icon under circle and
 //       rounded-square masks at 512 and 48 px (git-ignored).
 
 import 'dart:io';
@@ -16,22 +20,18 @@ import 'dart:math' as math;
 import 'package:image/image.dart' as img;
 
 const sourcePath = 'assets/icon/app_icon.png';
+const croppedPath = 'assets/icon/app_icon_cropped.png';
 const foregroundPath = 'assets/icon/app_icon_foreground.png';
+const configPath = 'flutter_launcher_icons.yaml';
 const previewDir = 'build/icon_preview';
 
-/// Adaptive icon background; keep in sync with
-/// `adaptive_icon_background` in flutter_launcher_icons.yaml.
-final background = img.ColorRgba8(0xFC, 0xE3, 0xAF, 0xFF);
+/// Crop box in source pixels: left, top, right, bottom (exclusive).
+const crop = (left: 230, top: 330, right: 1090, bottom: 1190);
 
-/// Android draws a 108dp foreground and guarantees only the centered 66dp
-/// circle survives every mask. The artwork is fitted inside that circle.
-const safeZone = 66 / 108;
+const iconSize = 1024;
 
-/// Pixels this close to [background] (per channel) count as background when
-/// finding the artwork bounds.
-const backgroundTolerance = 40;
-
-const foregroundSize = 1024;
+/// Android shows the centered 72dp of the 108dp adaptive layers.
+const visibleFraction = 72 / 108;
 
 void main() {
   final source = img.decodePng(File(sourcePath).readAsBytesSync());
@@ -39,179 +39,97 @@ void main() {
     stderr.writeln('Could not read $sourcePath');
     exit(1);
   }
-  final art = source.convert(numChannels: 4);
 
-  final foreground = buildForeground(art);
+  final cropped = buildCropped(source);
+  File(croppedPath).writeAsBytesSync(img.encodePng(cropped));
+  stdout.writeln('Wrote $croppedPath');
+
+  final background = averageEdgeColor(cropped);
+  final hex = toHex(background);
+  stdout.writeln('Adaptive background: $hex');
+  updateConfigBackground(hex);
+
+  final foreground = buildForeground(cropped);
   File(foregroundPath).writeAsBytesSync(img.encodePng(foreground));
   stdout.writeln('Wrote $foregroundPath');
 
-  writePreviews(foreground);
+  writePreviews(foreground, background);
 }
 
-/// Makes the flat background around the artwork transparent, crops to the
-/// artwork, and centers it so every visible pixel lies inside the safe-zone
-/// circle.
-img.Image buildForeground(img.Image art) {
-  final cutout = knockOutBackground(art);
-  final bounds = contentBounds(cutout);
-  stdout.writeln(
-    'Artwork bounds: ${bounds.left},${bounds.top} '
-    '${bounds.width}x${bounds.height} of ${art.width}x${art.height}',
+/// The crop box resized to [iconSize], with no alpha channel.
+img.Image buildCropped(img.Image source) {
+  final box = img.copyCrop(
+    source.convert(numChannels: 3),
+    x: crop.left,
+    y: crop.top,
+    width: crop.right - crop.left,
+    height: crop.bottom - crop.top,
   );
-
-  final cropped = img.copyCrop(
-    cutout,
-    x: bounds.left,
-    y: bounds.top,
-    width: bounds.width,
-    height: bounds.height,
-  );
-
-  // Farthest visible pixel from the center, so a shape with rounded corners
-  // is not shrunk more than needed.
-  final cx = cropped.width / 2, cy = cropped.height / 2;
-  var radius = 0.0;
-  for (final p in cropped) {
-    if (p.a < visibleAlpha) continue;
-    final dx = (p.x + 0.5 - cx).abs() + 0.5;
-    final dy = (p.y + 0.5 - cy).abs() + 0.5;
-    radius = math.max(radius, math.sqrt(dx * dx + dy * dy));
-  }
-  final scale = foregroundSize * safeZone / 2 / radius;
-  stdout.writeln(
-    'Scale ${scale.toStringAsFixed(3)}: artwork is '
-    '${(cropped.width * scale).round()}px wide on a ${foregroundSize}px canvas',
-  );
-
-  final scaled = img.copyResize(
-    cropped,
-    width: (cropped.width * scale).round(),
-    height: (cropped.height * scale).round(),
+  return img.copyResize(
+    box,
+    width: iconSize,
+    height: iconSize,
     interpolation: img.Interpolation.cubic,
   );
-
-  final canvas = transparentCanvas(foregroundSize);
-  final dx = (foregroundSize - scaled.width) ~/ 2;
-  final dy = (foregroundSize - scaled.height) ~/ 2;
-  for (final p in scaled) {
-    canvas.setPixelRgba(p.x + dx, p.y + dy, p.r, p.g, p.b, p.a);
-  }
-  return canvas;
 }
 
-/// Alpha at or above which a pixel counts as visible artwork.
-const visibleAlpha = 16;
-
-/// Transparent image whose color channels hold [background], so resizing
-/// never pulls dark fringes into the edges.
-img.Image transparentCanvas(int size) {
-  final canvas = img.Image(width: size, height: size, numChannels: 4);
-  for (final p in canvas) {
-    p
-      ..r = background.r
-      ..g = background.g
-      ..b = background.b
-      ..a = 0;
-  }
-  return canvas;
-}
-
-({int left, int top, int width, int height}) contentBounds(img.Image image) {
-  var left = image.width, top = image.height, right = -1, bottom = -1;
+/// Average color of the one-pixel border of [image].
+img.ColorRgb8 averageEdgeColor(img.Image image) {
+  var r = 0, g = 0, b = 0, n = 0;
   for (final p in image) {
-    if (p.a < visibleAlpha) continue;
-    left = math.min(left, p.x);
-    top = math.min(top, p.y);
-    right = math.max(right, p.x);
-    bottom = math.max(bottom, p.y);
+    final onEdge =
+        p.x == 0 ||
+        p.y == 0 ||
+        p.x == image.width - 1 ||
+        p.y == image.height - 1;
+    if (!onEdge) continue;
+    r += p.r.toInt();
+    g += p.g.toInt();
+    b += p.b.toInt();
+    n++;
   }
-  if (right < 0) {
-    return (left: 0, top: 0, width: image.width, height: image.height);
-  }
-  return (
-    left: left,
-    top: top,
-    width: right - left + 1,
-    height: bottom - top + 1,
+  return img.ColorRgb8((r / n).round(), (g / n).round(), (b / n).round());
+}
+
+String toHex(img.Color c) =>
+    '#${[c.r, c.g, c.b].map((v) => v.toInt().toRadixString(16).padLeft(2, '0')).join().toUpperCase()}';
+
+void updateConfigBackground(String hex) {
+  final file = File(configPath);
+  final updated = file.readAsStringSync().replaceAll(
+    RegExp(r'adaptive_icon_background: "#[0-9A-Fa-f]{6}"'),
+    'adaptive_icon_background: "$hex"',
   );
+  file.writeAsStringSync(updated);
+  stdout.writeln('Updated $configPath');
 }
 
-int colorDistance(img.Pixel p) => math
-    .max(
-      (p.r - background.r).abs(),
-      math.max((p.g - background.g).abs(), (p.b - background.b).abs()),
-    )
-    .toInt();
-
-/// Returns a copy of [art] where background-colored pixels connected to the
-/// image border are transparent. Colors inside the artwork are untouched
-/// even when they are close to the background. Pixels near the tolerance
-/// keep partial alpha so the soft edge blends into the adaptive background.
-img.Image knockOutBackground(img.Image art) {
-  final out = art.clone();
-  final w = art.width, h = art.height;
-  final seen = List<bool>.filled(w * h, false);
-  final queue = <int>[];
-
-  void visit(int x, int y) {
-    final i = y * w + x;
-    if (seen[i]) return;
-    if (colorDistance(art.getPixel(x, y)) > backgroundTolerance) return;
-    seen[i] = true;
-    queue.add(i);
+/// Transparent [iconSize] canvas with [cropped] scaled to the visible area
+/// and centered, so the launcher shows the same framing as the crop.
+img.Image buildForeground(img.Image cropped) {
+  final side = (iconSize * visibleFraction).round();
+  final scaled = img.copyResize(
+    cropped,
+    width: side,
+    height: side,
+    interpolation: img.Interpolation.cubic,
+  );
+  final canvas = img.Image(width: iconSize, height: iconSize, numChannels: 4);
+  final offset = (iconSize - side) ~/ 2;
+  for (final p in scaled) {
+    canvas.setPixelRgba(p.x + offset, p.y + offset, p.r, p.g, p.b, 255);
   }
-
-  for (var x = 0; x < w; x++) {
-    visit(x, 0);
-    visit(x, h - 1);
-  }
-  for (var y = 0; y < h; y++) {
-    visit(0, y);
-    visit(w - 1, y);
-  }
-  for (var head = 0; head < queue.length; head++) {
-    final x = queue[head] % w, y = queue[head] ~/ w;
-    if (x > 0) visit(x - 1, y);
-    if (x < w - 1) visit(x + 1, y);
-    if (y > 0) visit(x, y - 1);
-    if (y < h - 1) visit(x, y + 1);
-  }
-
-  const solid = backgroundTolerance ~/ 2;
-  for (final i in queue) {
-    final p = out.getPixel(i % w, i ~/ w);
-    final distance = colorDistance(p);
-    final alpha = distance <= solid
-        ? 0
-        : (255 * (distance - solid) / (backgroundTolerance - solid)).round();
-    p.a = math.min(p.a.toInt(), alpha);
-    if (alpha == 0) {
-      p
-        ..r = background.r
-        ..g = background.g
-        ..b = background.b;
-    }
-  }
-  return out;
+  return canvas;
 }
 
-/// Source-over blend of [src] onto opaque [dst] (straight alpha).
-void blendOver(img.Pixel dst, img.Pixel src) {
-  final a = src.a / 255;
-  dst
-    ..r = (src.r * a + dst.r * (1 - a)).round()
-    ..g = (src.g * a + dst.g * (1 - a)).round()
-    ..b = (src.b * a + dst.b * (1 - a)).round();
-}
-
-void writePreviews(img.Image foreground) {
+void writePreviews(img.Image foreground, img.Color background) {
   Directory(previewDir).createSync(recursive: true);
   for (final size in [512, 48]) {
     // What the launcher draws: background plus foreground, cropped to the
     // visible 72dp of the 108dp layer, then masked.
     final layer = img.Image(width: size, height: size, numChannels: 4);
     img.fill(layer, color: background);
-    final visible = (foreground.width * 72 / 108).round();
+    final visible = (foreground.width * visibleFraction).round();
     final inset = (foreground.width - visible) ~/ 2;
     final shown = img.copyResize(
       img.copyCrop(
@@ -236,6 +154,15 @@ void writePreviews(img.Image foreground) {
       stdout.writeln('Wrote $path');
     }
   }
+}
+
+/// Source-over blend of [src] onto opaque [dst] (straight alpha).
+void blendOver(img.Pixel dst, img.Pixel src) {
+  final a = src.a / 255;
+  dst
+    ..r = (src.r * a + dst.r * (1 - a)).round()
+    ..g = (src.g * a + dst.g * (1 - a)).round()
+    ..b = (src.b * a + dst.b * (1 - a)).round();
 }
 
 typedef Mask = double Function(double x, double y);

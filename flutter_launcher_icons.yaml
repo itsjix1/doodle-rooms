@@ -5,14 +5,14 @@
 #   dart run tool/icon/generate_icon_assets.dart
 #   dart run flutter_launcher_icons
 flutter_launcher_icons:
-  image_path: "assets/icon/app_icon.png"
+  image_path: "assets/icon/app_icon_cropped.png"
 
   android: "ic_launcher"
   min_sdk_android: 21
-  # Keep in sync with `background` in tool/icon/generate_icon_assets.dart.
-  adaptive_icon_background: "#FCE3AF"
+  # Average edge color of the cropped icon; set by the generator script.
+  adaptive_icon_background: "#ECD2B5"
   adaptive_icon_foreground: "assets/icon/app_icon_foreground.png"
-  # The foreground is already scaled into the safe zone.
+  # The foreground already fills exactly the visible 72dp area.
   adaptive_icon_foreground_inset: 0
 
   ios: true
