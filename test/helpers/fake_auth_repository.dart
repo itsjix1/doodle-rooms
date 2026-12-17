@@ -27,6 +27,7 @@ class FakeAuthRepository implements AuthRepository {
 
   final Set<String> takenUsernames = {'taken_name'};
   int signOutCalls = 0;
+  int fetchProfileCalls = 0;
 
   void _setUser(String? id) {
     _userId = id;
@@ -86,6 +87,8 @@ class FakeAuthRepository implements AuthRepository {
       !takenUsernames.contains(username);
 
   @override
-  Future<Profile?> fetchProfile(String userId) async =>
-      userId == _userId ? profile : null;
+  Future<Profile?> fetchProfile(String userId) async {
+    fetchProfileCalls++;
+    return userId == _userId ? profile : null;
+  }
 }

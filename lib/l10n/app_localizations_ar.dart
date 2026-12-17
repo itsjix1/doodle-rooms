@@ -395,4 +395,36 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get configErrorMessage =>
       'لا يمكن للتطبيق الاتصال بالخادم حاليًا. يُرجى تحديث التطبيق أو المحاولة لاحقًا.';
+
+  @override
+  String get homeGreetingGuest => 'أهلاً بك';
+
+  @override
+  String get guestAvatarLabel => 'ضيف';
+
+  @override
+  String get welcomeContinueAsGuest => 'المتابعة كضيف';
+
+  @override
+  String get accountGateTitle => 'سجّل لتكمل';
+
+  @override
+  String get accountGateMessage =>
+      'أنشئ حسابًا مجانيًا لتصنع اللوحات وتنضم إلى الغرف وتحفظ رسوماتك.';
+
+  @override
+  String get accountGateNotNow => 'ليس الآن';
+
+  @override
+  String get guestBoardsTitle => 'هنا ستظهر لوحاتك';
+
+  @override
+  String get guestBoardsMessage => 'سجّل لتنشئ لوحاتك وتعود إليها في أي وقت.';
+
+  @override
+  String get guestProfileTitle => 'أنت تتصفح كضيف';
+
+  @override
+  String get guestProfileMessage =>
+      'أنشئ حسابًا لترسم مع أصدقائك وتحفظ أعمالك.';
 }

@@ -1,7 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/localization/locale_provider.dart';
+import '../../../core/router/app_routes.dart';
+import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/floating_nav_bar.dart';
 import '../../../core/widgets/placeholder_view.dart';
@@ -9,13 +12,37 @@ import '../../../l10n/app_localizations.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../auth/presentation/auth_messages.dart';
 
-/// Placeholder profile screen. Hosts the language switch and sign-out.
+/// Placeholder profile screen. Hosts the language switch and sign-out; for
+/// guests, a card inviting them to create an account or sign in.
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+
+    if (!ref.watch(isSignedInProvider)) {
+      return SafeArea(
+        bottom: false,
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(
+              20,
+              24,
+              20,
+              FloatingNavBar.reservedHeight,
+            ),
+            child: const Column(
+              children: [
+                GuestProfileCard(),
+                SizedBox(height: 32),
+                LanguageSwitch(),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
 
     return SafeArea(
       bottom: false,
@@ -30,6 +57,83 @@ class ProfileScreen extends ConsumerWidget {
             children: [LanguageSwitch(), SizedBox(height: 32), SignOutButton()],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Invites a guest to create an account or sign in, then come back here.
+class GuestProfileCard extends StatelessWidget {
+  const GuestProfileCard({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final textTheme = Theme.of(context).textTheme;
+
+    return Container(
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: AppRadius.xlAll,
+        border: Border.all(color: AppColors.outline),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ExcludeSemantics(
+            child: Center(
+              child: Container(
+                width: 88,
+                height: 88,
+                decoration: const BoxDecoration(
+                  color: AppColors.lavender,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.person_rounded,
+                  size: 44,
+                  color: AppColors.ink,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 20),
+          Semantics(
+            header: true,
+            child: Text(
+              l10n.guestProfileTitle,
+              style: textTheme.headlineSmall,
+              textAlign: TextAlign.center,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            l10n.guestProfileMessage,
+            style: textTheme.bodyLarge?.copyWith(color: AppColors.mutedText),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 24),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(54),
+            ),
+            onPressed: () => context.go(
+              AppRoutes.withReturn(AppRoutes.signUp, AppRoutes.profile),
+            ),
+            child: Text(l10n.welcomeCreateAccount),
+          ),
+          const SizedBox(height: 12),
+          OutlinedButton(
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size.fromHeight(54),
+            ),
+            onPressed: () => context.go(
+              AppRoutes.withReturn(AppRoutes.signIn, AppRoutes.profile),
+            ),
+            child: Text(l10n.welcomeSignIn),
+          ),
+        ],
       ),
     );
   }
@@ -73,7 +177,7 @@ class LanguageSwitch extends ConsumerWidget {
   }
 }
 
-/// Signs the user out; the router then shows the welcome screen.
+/// Signs the user out; the app stays open in guest mode.
 class SignOutButton extends ConsumerStatefulWidget {
   const SignOutButton({super.key});
 

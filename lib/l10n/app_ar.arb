@@ -106,5 +106,15 @@
   "authErrorNetwork": "لا يوجد اتصال. تحقّق من الإنترنت وحاول مرة أخرى.",
   "authErrorUnknown": "حدث خطأ ما. يُرجى المحاولة مرة أخرى.",
   "configErrorTitle": "تعذّر تشغيل التطبيق",
-  "configErrorMessage": "لا يمكن للتطبيق الاتصال بالخادم حاليًا. يُرجى تحديث التطبيق أو المحاولة لاحقًا."
+  "configErrorMessage": "لا يمكن للتطبيق الاتصال بالخادم حاليًا. يُرجى تحديث التطبيق أو المحاولة لاحقًا.",
+  "homeGreetingGuest": "أهلاً بك",
+  "guestAvatarLabel": "ضيف",
+  "welcomeContinueAsGuest": "المتابعة كضيف",
+  "accountGateTitle": "سجّل لتكمل",
+  "accountGateMessage": "أنشئ حسابًا مجانيًا لتصنع اللوحات وتنضم إلى الغرف وتحفظ رسوماتك.",
+  "accountGateNotNow": "ليس الآن",
+  "guestBoardsTitle": "هنا ستظهر لوحاتك",
+  "guestBoardsMessage": "سجّل لتنشئ لوحاتك وتعود إليها في أي وقت.",
+  "guestProfileTitle": "أنت تتصفح كضيف",
+  "guestProfileMessage": "أنشئ حسابًا لترسم مع أصدقائك وتحفظ أعمالك."
 }

@@ -24,8 +24,23 @@ abstract final class AppRoutes {
     forgotPassword,
   };
 
+  /// Routes that need an account. Guests who open one are sent to
+  /// [welcome] with a return path. Sub-routes are gated too, so future room
+  /// routes nested under these are covered; add new top-level ones here.
+  static const Set<String> accountRoutes = {create, join};
+
   /// Query parameter carrying an email address between auth screens.
   static const String emailParam = 'email';
+
+  /// Query parameter on auth routes naming where to go after signing in.
+  static const String fromParam = 'from';
+
+  static bool isAuthRoute(String location) =>
+      location == welcome || location.startsWith('$welcome/');
+
+  static bool needsAccount(String location) => accountRoutes.any(
+    (route) => location == route || location.startsWith('$route/'),
+  );
 
   static String verifyEmailFor(String email) =>
       Uri(path: verifyEmail, queryParameters: {emailParam: email}).toString();
@@ -36,4 +51,10 @@ abstract final class AppRoutes {
           path: forgotPassword,
           queryParameters: {emailParam: email},
         ).toString();
+
+  /// [authRoute] with a return path for after signing in or signing up.
+  static String withReturn(String authRoute, String? from) =>
+      from == null || from.isEmpty
+      ? authRoute
+      : Uri(path: authRoute, queryParameters: {fromParam: from}).toString();
 }

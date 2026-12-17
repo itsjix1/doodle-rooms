@@ -739,6 +739,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The app can\'t connect to its server right now. Please update the app or try again later.'**
   String get configErrorMessage;
+
+  /// Home greeting for guests (signed-out users).
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome'**
+  String get homeGreetingGuest;
+
+  /// Semantic label for the generic guest avatar.
+  ///
+  /// In en, this message translates to:
+  /// **'Guest'**
+  String get guestAvatarLabel;
+
+  /// Welcome screen link that returns to the app without an account.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue as guest'**
+  String get welcomeContinueAsGuest;
+
+  /// Title of the sheet shown when a guest tries an action that needs an account.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign up to continue'**
+  String get accountGateTitle;
+
+  /// Explains why the action needs an account.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a free account to make boards, join rooms and keep your drawings.'**
+  String get accountGateMessage;
+
+  /// Dismisses the sign-up sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get accountGateNotNow;
+
+  /// Empty state title for a guest's active boards.
+  ///
+  /// In en, this message translates to:
+  /// **'Your boards will live here'**
+  String get guestBoardsTitle;
+
+  /// Empty state message for a guest's active boards.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign up to create boards and come back to them anytime.'**
+  String get guestBoardsMessage;
+
+  /// Profile card title for guests.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re browsing as a guest'**
+  String get guestProfileTitle;
+
+  /// Profile card message for guests.
+  ///
+  /// In en, this message translates to:
+  /// **'Create an account to draw with friends and save your work.'**
+  String get guestProfileMessage;
 }
 
 class _AppLocalizationsDelegate

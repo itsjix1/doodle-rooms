@@ -10,22 +10,48 @@ void main() {
     AppRoutes.profile,
     AppRoutes.join,
   ];
+  const openRoutes = [AppRoutes.home, AppRoutes.community, AppRoutes.profile];
 
   String? redirect(
     String location, {
     required bool signedIn,
     bool recovering = false,
+    String? returnTo,
   }) => authRedirect(
     location: location,
     isSignedIn: signedIn,
     isRecoveringPassword: recovering,
+    returnTo: returnTo,
   );
 
-  group('signed out', () {
-    test('app routes redirect to welcome', () {
-      for (final route in appRoutes) {
-        expect(redirect(route, signedIn: false), AppRoutes.welcome);
+  group('guest', () {
+    test('open routes are reachable', () {
+      for (final route in openRoutes) {
+        expect(redirect(route, signedIn: false), isNull, reason: route);
       }
+    });
+
+    test('account routes go to welcome with a return path', () {
+      expect(
+        redirect(AppRoutes.create, signedIn: false),
+        '${AppRoutes.welcome}?from=%2Fcreate',
+      );
+      expect(
+        redirect(AppRoutes.join, signedIn: false),
+        '${AppRoutes.welcome}?from=%2Fjoin',
+      );
+    });
+
+    test('routes nested under account routes are gated too', () {
+      expect(
+        authRedirect(
+          location: '${AppRoutes.join}/abc123',
+          uri: Uri.parse('${AppRoutes.join}/abc123?voice=1'),
+          isSignedIn: false,
+          isRecoveringPassword: false,
+        ),
+        AppRoutes.withReturn(AppRoutes.welcome, '/join/abc123?voice=1'),
+      );
     });
 
     test('auth routes are reachable', () {
@@ -34,10 +60,10 @@ void main() {
       }
     });
 
-    test('a stale recovery flag does not open app routes', () {
+    test('a stale recovery flag does not open account routes', () {
       expect(
-        redirect(AppRoutes.home, signedIn: false, recovering: true),
-        AppRoutes.welcome,
+        redirect(AppRoutes.create, signedIn: false, recovering: true),
+        startsWith(AppRoutes.welcome),
       );
     });
   });
@@ -52,6 +78,37 @@ void main() {
     test('auth routes redirect to home', () {
       for (final route in AppRoutes.authRoutes) {
         expect(redirect(route, signedIn: true), AppRoutes.home, reason: route);
+      }
+    });
+
+    test('auth routes redirect to the return path', () {
+      for (final route in AppRoutes.authRoutes) {
+        expect(
+          redirect(route, signedIn: true, returnTo: AppRoutes.create),
+          AppRoutes.create,
+          reason: route,
+        );
+      }
+      expect(
+        redirect(AppRoutes.signIn, signedIn: true, returnTo: '/join/abc?x=1'),
+        '/join/abc?x=1',
+      );
+    });
+
+    test('unsafe return paths fall back to home', () {
+      for (final returnTo in [
+        'https://example.com/create',
+        '//example.com/create',
+        'create',
+        AppRoutes.signIn,
+        '${AppRoutes.welcome}?from=%2Fcreate',
+        '',
+      ]) {
+        expect(
+          redirect(AppRoutes.signIn, signedIn: true, returnTo: returnTo),
+          AppRoutes.home,
+          reason: returnTo,
+        );
       }
     });
 

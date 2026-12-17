@@ -383,4 +383,37 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get configErrorMessage =>
       'The app can\'t connect to its server right now. Please update the app or try again later.';
+
+  @override
+  String get homeGreetingGuest => 'Welcome';
+
+  @override
+  String get guestAvatarLabel => 'Guest';
+
+  @override
+  String get welcomeContinueAsGuest => 'Continue as guest';
+
+  @override
+  String get accountGateTitle => 'Sign up to continue';
+
+  @override
+  String get accountGateMessage =>
+      'Create a free account to make boards, join rooms and keep your drawings.';
+
+  @override
+  String get accountGateNotNow => 'Not now';
+
+  @override
+  String get guestBoardsTitle => 'Your boards will live here';
+
+  @override
+  String get guestBoardsMessage =>
+      'Sign up to create boards and come back to them anytime.';
+
+  @override
+  String get guestProfileTitle => 'You\'re browsing as a guest';
+
+  @override
+  String get guestProfileMessage =>
+      'Create an account to draw with friends and save your work.';
 }

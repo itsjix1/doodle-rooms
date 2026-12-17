@@ -7,7 +7,8 @@ import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../l10n/app_localizations.dart';
 
-/// First screen for signed-out users.
+/// Entry to the auth flow: create an account, sign in, or go back to
+/// browsing as a guest.
 class WelcomeScreen extends StatelessWidget {
   const WelcomeScreen({super.key});
 
@@ -68,6 +69,14 @@ class WelcomeScreen extends StatelessWidget {
                         ),
                         onPressed: () => context.go(AppRoutes.signIn),
                         child: Text(l10n.welcomeSignIn),
+                      ),
+                      const SizedBox(height: 4),
+                      TextButton(
+                        style: TextButton.styleFrom(
+                          foregroundColor: AppColors.ink,
+                        ),
+                        onPressed: () => context.go(AppRoutes.home),
+                        child: Text(l10n.welcomeContinueAsGuest),
                       ),
                     ],
                   ),

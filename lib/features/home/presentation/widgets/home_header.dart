@@ -8,6 +8,7 @@ class HomeHeader extends StatelessWidget {
   const HomeHeader({
     super.key,
     required this.userName,
+    this.isGuest = false,
     this.avatarColor = AppColors.lavender,
     required this.hasUnreadNotifications,
     required this.onNotificationsPressed,
@@ -15,6 +16,9 @@ class HomeHeader extends StatelessWidget {
 
   /// Null while the profile is loading or unavailable.
   final String? userName;
+
+  /// Shows the guest greeting and a generic avatar.
+  final bool isGuest;
   final Color avatarColor;
   final bool hasUnreadNotifications;
   final VoidCallback onNotificationsPressed;
@@ -23,15 +27,27 @@ class HomeHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final textTheme = Theme.of(context).textTheme;
-    final name = userName?.trim() ?? '';
+    final name = isGuest ? '' : userName?.trim() ?? '';
     final hasName = name.isNotEmpty;
+    final String greeting;
+    final String avatarLabel;
+    if (isGuest) {
+      greeting = l10n.homeGreetingGuest;
+      avatarLabel = l10n.guestAvatarLabel;
+    } else if (hasName) {
+      greeting = l10n.homeGreeting(name);
+      avatarLabel = l10n.profileAvatarLabel(name);
+    } else {
+      greeting = l10n.homeGreetingNoName;
+      avatarLabel = l10n.navProfile;
+    }
 
     return Row(
       children: [
         Semantics(
           container: true,
           image: true,
-          label: hasName ? l10n.profileAvatarLabel(name) : l10n.navProfile,
+          label: avatarLabel,
           excludeSemantics: true,
           child: Container(
             width: 52,
@@ -52,7 +68,7 @@ class HomeHeader extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                hasName ? l10n.homeGreeting(name) : l10n.homeGreetingNoName,
+                greeting,
                 style: textTheme.titleLarge,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,

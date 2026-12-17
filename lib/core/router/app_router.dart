@@ -27,14 +27,42 @@ final routerProvider = Provider<GoRouter>((ref) {
   String emailFrom(GoRouterState state) =>
       state.uri.queryParameters[AppRoutes.emailParam] ?? '';
 
+  // Where to take a guest after they sign in or sign up. Picked up from the
+  // `from` parameter when the auth flow starts, because the auth screens
+  // navigate between each other without carrying it. Kept here rather than
+  // in a provider so the redirect never notifies listeners mid-build.
+  String? pendingReturn;
+
+  String? redirect(BuildContext context, GoRouterState state) {
+    final location = state.matchedLocation;
+    final isSignedIn = ref.read(isSignedInProvider);
+    final from = state.uri.queryParameters[AppRoutes.fromParam];
+    final onAuthRoute = AppRoutes.isAuthRoute(location);
+
+    if (!isSignedIn) {
+      if (onAuthRoute) {
+        if (from != null) pendingReturn = safeReturnPath(from);
+      } else if (!AppRoutes.needsAccount(location)) {
+        // The guest left the auth flow: forget the abandoned return path.
+        pendingReturn = null;
+      }
+    }
+
+    final target = authRedirect(
+      location: location,
+      uri: state.uri,
+      isSignedIn: isSignedIn,
+      isRecoveringPassword: ref.read(passwordRecoveryProvider),
+      returnTo: from ?? pendingReturn,
+    );
+    if (isSignedIn && onAuthRoute && target != null) pendingReturn = null;
+    return target;
+  }
+
   final router = GoRouter(
     initialLocation: AppRoutes.home,
     refreshListenable: refresh,
-    redirect: (context, state) => authRedirect(
-      location: state.matchedLocation,
-      isSignedIn: ref.read(isSignedInProvider),
-      isRecoveringPassword: ref.read(passwordRecoveryProvider),
-    ),
+    redirect: redirect,
     routes: [
       GoRoute(path: '/', redirect: (_, _) => AppRoutes.home),
       GoRoute(
