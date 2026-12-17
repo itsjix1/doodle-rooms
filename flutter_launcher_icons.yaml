@@ -1,0 +1,19 @@
+# Launcher icons for Android and iOS.
+#
+# The adaptive foreground is generated from the source image; rebuild
+# everything after changing assets/icon/app_icon.png with:
+#   dart run tool/icon/generate_icon_assets.dart
+#   dart run flutter_launcher_icons
+flutter_launcher_icons:
+  image_path: "assets/icon/app_icon.png"
+
+  android: "ic_launcher"
+  min_sdk_android: 21
+  # Keep in sync with `background` in tool/icon/generate_icon_assets.dart.
+  adaptive_icon_background: "#FCE3AF"
+  adaptive_icon_foreground: "assets/icon/app_icon_foreground.png"
+  # The foreground is already scaled into the safe zone.
+  adaptive_icon_foreground_inset: 0
+
+  ios: true
+  remove_alpha_ios: true

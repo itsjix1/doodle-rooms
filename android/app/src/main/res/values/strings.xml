@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Name shown under the launcher icon. iOS: CFBundleDisplayName in
+         ios/Runner/Info.plist. -->
+    <string name="app_name">Doodle Rooms</string>
+</resources>
