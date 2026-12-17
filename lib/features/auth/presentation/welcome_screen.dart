@@ -6,6 +6,7 @@ import '../../../core/localization/locale_provider.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../l10n/app_localizations.dart';
+import 'widgets/google_sign_in_button.dart';
 
 /// Entry to the auth flow: create an account, sign in, or go back to
 /// browsing as a guest.
@@ -55,6 +56,8 @@ class WelcomeScreen extends StatelessWidget {
                       ),
                       const Spacer(),
                       const SizedBox(height: 32),
+                      const ContinueWithGoogleButton(),
+                      const SizedBox(height: 12),
                       FilledButton(
                         style: FilledButton.styleFrom(
                           minimumSize: const Size.fromHeight(54),

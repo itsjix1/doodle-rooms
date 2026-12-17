@@ -78,8 +78,10 @@ class _DebugDetails extends StatelessWidget {
             'Debug details:',
             ...problems.map((p) => '- $p'),
             '',
-            'Copy env.example.json to env.json, fill in the values from your '
-                'Supabase project, then run:',
+            'Copy env.example.json to env.json and fill in the values: the '
+                'URL and publishable key of your Supabase project, and the '
+                'client ID of the Google Cloud "Web application" OAuth '
+                'client. Then run:',
             'flutter run --dart-define-from-file=env.json',
           ].join('\n'),
           style: style,

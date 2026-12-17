@@ -416,4 +416,60 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get guestProfileMessage =>
       'Create an account to draw with friends and save your work.';
+
+  @override
+  String get continueWithGoogle => 'Continue with Google';
+
+  @override
+  String get orDivider => 'or';
+
+  @override
+  String get onboardingTitle => 'Complete your account';
+
+  @override
+  String get onboardingSubtitle =>
+      'Just a few details and you\'re ready to draw.';
+
+  @override
+  String get onboardingSubmit => 'Continue';
+
+  @override
+  String get underAgeTitle => 'Sorry, you can\'t join yet';
+
+  @override
+  String underAgeMessage(int age) {
+    return 'You need to be at least $age years old to use the app. We haven\'t kept any of your details. We\'d love to see you when you\'re older!';
+  }
+
+  @override
+  String get underAgeDeleting => 'Removing your details…';
+
+  @override
+  String get underAgeDone => 'OK';
+
+  @override
+  String get underAgeDeleteFailed =>
+      'We couldn\'t finish removing your details. Check your connection and try again.';
+
+  @override
+  String get retry => 'Try again';
+
+  @override
+  String get authErrorGoogleSignInFailed =>
+      'Couldn\'t sign in with Google. Please try again.';
+
+  @override
+  String get authErrorInvalidDisplayName =>
+      'This display name can\'t be used. Try another one.';
+
+  @override
+  String get authErrorInvalidBirthDate =>
+      'Check your date of birth and try again.';
+
+  @override
+  String get authErrorProfileAlreadyExists => 'Your account is already set up.';
+
+  @override
+  String get authErrorNotSignedIn =>
+      'Your session has ended. Please sign in again.';
 }

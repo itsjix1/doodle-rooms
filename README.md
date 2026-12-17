@@ -4,8 +4,9 @@ A collaborative drawing app where friends sketch together on shared boards in
 real time. Arabic is the primary language, with full right-to-left support and
 an English option.
 
-> Status: foundation plus email accounts (sign-up with a 6-digit email code,
-> sign-in and password reset). Rooms and drawing come in later phases.
+> Status: foundation plus accounts: email (sign-up with a 6-digit email code,
+> sign-in and password reset) and native Google sign-in with an account
+> completion step. Rooms and drawing come in later phases.
 
 ## Tech stack
 
@@ -13,6 +14,7 @@ an English option.
 - [flutter_riverpod](https://pub.dev/packages/flutter_riverpod) for state management
 - [go_router](https://pub.dev/packages/go_router) for navigation
 - [Supabase](https://supabase.com) (`supabase_flutter`) for auth and the database
+- [google_sign_in](https://pub.dev/packages/google_sign_in) for native Google sign-in
 - `flutter_localizations` + `intl` with gen-l10n (ARB files) for Arabic and English
 - [Readex Pro](https://github.com/googlefonts/readexpro) font, bundled under the SIL Open Font License
 
@@ -29,11 +31,13 @@ lib/
     theme/                  Colors, radii and ThemeData
     widgets/                Shared widgets (nav bar, buttons, labels)
   features/
-    auth/                   Sign-up, email code, sign-in, password reset
+    auth/                   Sign-up, email code, sign-in, password reset,
+                            Google sign-in and account completion
     home/                   Home screen, its widgets and sample data
     create/ join/ community/ profile/   Placeholder screens
   l10n/                     ARB files and generated localizations
 assets/fonts/               Readex Pro TTF files and OFL.txt
+assets/images/              Google "G" logo (Google's pre-approved asset)
 supabase/
   migrations/               SQL migrations (apply in the Supabase SQL editor)
   email_templates/          Bilingual auth email templates
@@ -53,15 +57,22 @@ Install dependencies (this also generates the localization classes):
 flutter pub get
 ```
 
-Configure Supabase: copy `env.example.json` to `env.json` (git-ignored) and
-fill in your project URL and publishable key:
+Configure the backend: copy `env.example.json` to `env.json` (git-ignored)
+and fill in your Supabase project URL and publishable key, and the client ID
+of the Google Cloud "Web application" OAuth client:
 
 ```json
 {
   "SUPABASE_URL": "https://<project-ref>.supabase.co",
-  "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_..."
+  "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_...",
+  "GOOGLE_WEB_CLIENT_ID": "<id>.apps.googleusercontent.com"
 }
 ```
+
+Google sign-in also needs, in Google Cloud, an Android OAuth client for the
+package `com.jix.doodle_rooms` with the SHA-1 of your signing key, and in
+Supabase, the Google provider enabled with the Web client ID. Keep "Skip
+nonce checks" off: the app sends a nonce.
 
 Run on a connected Android device or emulator:
 

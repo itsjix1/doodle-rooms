@@ -799,6 +799,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Create an account to draw with friends and save your work.'**
   String get guestProfileMessage;
+
+  /// Google sign-in button. Keep the word Google in Latin letters, as Google's branding requires.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with Google'**
+  String get continueWithGoogle;
+
+  /// Separator between the Google button and the email form.
+  ///
+  /// In en, this message translates to:
+  /// **'or'**
+  String get orDivider;
+
+  /// Title of the screen where a Google user finishes creating their account.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete your account'**
+  String get onboardingTitle;
+
+  /// Subtitle of the account completion screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Just a few details and you\'re ready to draw.'**
+  String get onboardingSubtitle;
+
+  /// Account completion submit button.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get onboardingSubmit;
+
+  /// Title shown when a Google user is younger than the minimum age.
+  ///
+  /// In en, this message translates to:
+  /// **'Sorry, you can\'t join yet'**
+  String get underAgeTitle;
+
+  /// Explains that the user is too young and that their data was not kept.
+  ///
+  /// In en, this message translates to:
+  /// **'You need to be at least {age} years old to use the app. We haven\'t kept any of your details. We\'d love to see you when you\'re older!'**
+  String underAgeMessage(int age);
+
+  /// Shown while the account of an under-age user is being deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Removing your details…'**
+  String get underAgeDeleting;
+
+  /// Closes the under-age message and returns to the app as a guest.
+  ///
+  /// In en, this message translates to:
+  /// **'OK'**
+  String get underAgeDone;
+
+  /// Shown when deleting an under-age user's account fails.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t finish removing your details. Check your connection and try again.'**
+  String get underAgeDeleteFailed;
+
+  /// Generic retry button.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get retry;
+
+  /// Auth error: Google sign-in failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t sign in with Google. Please try again.'**
+  String get authErrorGoogleSignInFailed;
+
+  /// Auth error: the server rejected the display name.
+  ///
+  /// In en, this message translates to:
+  /// **'This display name can\'t be used. Try another one.'**
+  String get authErrorInvalidDisplayName;
+
+  /// Auth error: the server rejected the birth date.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your date of birth and try again.'**
+  String get authErrorInvalidBirthDate;
+
+  /// Auth error: the account was already completed.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account is already set up.'**
+  String get authErrorProfileAlreadyExists;
+
+  /// Auth error: no signed-in user, or the account no longer exists.
+  ///
+  /// In en, this message translates to:
+  /// **'Your session has ended. Please sign in again.'**
+  String get authErrorNotSignedIn;
 }
 
 class _AppLocalizationsDelegate

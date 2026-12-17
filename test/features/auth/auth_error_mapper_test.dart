@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:doodle_rooms/features/auth/data/auth_error_mapper.dart';
 import 'package:doodle_rooms/features/auth/domain/auth_failure.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -42,5 +43,34 @@ void main() {
       mapAuthError(const AuthFailureException(AuthFailure.usernameTaken)),
       AuthFailure.usernameTaken,
     );
+  });
+
+  test('maps account RPC error codes', () {
+    AuthFailure rpc(String message) =>
+        mapAuthError(PostgrestException(message: message, code: 'P0001'));
+
+    expect(rpc('username_taken'), AuthFailure.usernameTaken);
+    expect(rpc('invalid_username'), AuthFailure.invalidUsername);
+    expect(rpc('invalid_display_name'), AuthFailure.invalidDisplayName);
+    expect(rpc('invalid_birth_date'), AuthFailure.invalidBirthDate);
+    expect(rpc('under_minimum_age'), AuthFailure.tooYoung);
+    expect(rpc('profile_already_exists'), AuthFailure.profileAlreadyExists);
+    expect(rpc('not_authenticated'), AuthFailure.notSignedIn);
+    expect(rpc('invalid_avatar_color'), AuthFailure.unknown);
+    expect(
+      mapAuthError(const PostgrestException(message: 'slow', code: '429')),
+      AuthFailure.tooManyRequests,
+    );
+  });
+
+  test('maps Google sign-in errors', () {
+    for (final code in GoogleSignInExceptionCode.values) {
+      expect(
+        mapAuthError(GoogleSignInException(code: code)),
+        AuthFailure.googleSignInFailed,
+        reason: code.name,
+      );
+    }
+    expect(map('provider_disabled'), AuthFailure.googleSignInFailed);
   });
 }

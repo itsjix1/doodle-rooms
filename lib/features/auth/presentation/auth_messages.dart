@@ -16,6 +16,13 @@ extension AuthMessages on AppLocalizations {
     AuthFailure.tooManyRequests => authErrorTooManyRequests,
     AuthFailure.signUpRejected => authErrorSignUpRejected,
     AuthFailure.signUpDisabled => authErrorSignUpDisabled,
+    AuthFailure.googleSignInFailed => authErrorGoogleSignInFailed,
+    AuthFailure.invalidUsername => errorUsernameInvalid,
+    AuthFailure.invalidDisplayName => authErrorInvalidDisplayName,
+    AuthFailure.invalidBirthDate => authErrorInvalidBirthDate,
+    AuthFailure.tooYoung => errorTooYoung(kMinimumAge),
+    AuthFailure.profileAlreadyExists => authErrorProfileAlreadyExists,
+    AuthFailure.notSignedIn => authErrorNotSignedIn,
     AuthFailure.network => authErrorNetwork,
     AuthFailure.unknown => authErrorUnknown,
   };

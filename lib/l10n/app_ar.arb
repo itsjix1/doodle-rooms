@@ -116,5 +116,21 @@
   "guestBoardsTitle": "هنا ستظهر لوحاتك",
   "guestBoardsMessage": "سجّل لتنشئ لوحاتك وتعود إليها في أي وقت.",
   "guestProfileTitle": "أنت تتصفح كضيف",
-  "guestProfileMessage": "أنشئ حسابًا لترسم مع أصدقائك وتحفظ أعمالك."
+  "guestProfileMessage": "أنشئ حسابًا لترسم مع أصدقائك وتحفظ أعمالك.",
+  "continueWithGoogle": "المتابعة باستخدام Google",
+  "orDivider": "أو",
+  "onboardingTitle": "أكمل إعداد حسابك",
+  "onboardingSubtitle": "بضع تفاصيل فقط وتصبح جاهزًا للرسم.",
+  "onboardingSubmit": "متابعة",
+  "underAgeTitle": "عذرًا، لا يمكنك الانضمام بعد",
+  "underAgeMessage": "يجب أن يكون عمرك {age} عامًا على الأقل لاستخدام التطبيق. لم نحتفظ بأيٍّ من بياناتك، ويسعدنا أن نراك عندما تكبر!",
+  "underAgeDeleting": "جارٍ حذف بياناتك…",
+  "underAgeDone": "حسنًا",
+  "underAgeDeleteFailed": "تعذّر إكمال حذف بياناتك. تحقّق من اتصالك وحاول مرة أخرى.",
+  "retry": "حاول مرة أخرى",
+  "authErrorGoogleSignInFailed": "تعذّر تسجيل الدخول باستخدام Google. يُرجى المحاولة مرة أخرى.",
+  "authErrorInvalidDisplayName": "لا يمكن استخدام هذا الاسم الظاهر. جرّب اسمًا آخر.",
+  "authErrorInvalidBirthDate": "تحقّق من تاريخ ميلادك وحاول مرة أخرى.",
+  "authErrorProfileAlreadyExists": "حسابك مُعَدّ بالفعل.",
+  "authErrorNotSignedIn": "انتهت جلستك. يُرجى تسجيل الدخول مرة أخرى."
 }

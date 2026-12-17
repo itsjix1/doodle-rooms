@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../features/auth/application/auth_providers.dart';
 import '../../features/auth/presentation/forgot_password_screen.dart';
+import '../../features/auth/presentation/onboarding_screen.dart';
 import '../../features/auth/presentation/sign_in_screen.dart';
 import '../../features/auth/presentation/sign_up_screen.dart';
 import '../../features/auth/presentation/verify_email_screen.dart';
@@ -17,12 +18,21 @@ import 'app_routes.dart';
 import 'app_shell.dart';
 import 'auth_redirect.dart';
 
+/// Everything the redirect depends on, so that one sign-in (which changes
+/// the user and starts loading their profile) refreshes the router once.
+final _redirectInputsProvider = Provider<(bool, bool, ProfileStatus)>(
+  (ref) => (
+    ref.watch(isSignedInProvider),
+    ref.watch(passwordRecoveryProvider),
+    ref.watch(profileStatusProvider),
+  ),
+);
+
 final routerProvider = Provider<GoRouter>((ref) {
   // Re-runs the redirect when the auth state changes, without rebuilding
   // the router (which would reset navigation).
   final refresh = ValueNotifier<int>(0);
-  ref.listen(isSignedInProvider, (_, _) => refresh.value++);
-  ref.listen(passwordRecoveryProvider, (_, _) => refresh.value++);
+  ref.listen(_redirectInputsProvider, (_, _) => refresh.value++);
 
   String emailFrom(GoRouterState state) =>
       state.uri.queryParameters[AppRoutes.emailParam] ?? '';
@@ -30,7 +40,9 @@ final routerProvider = Provider<GoRouter>((ref) {
   // Where to take a guest after they sign in or sign up. Picked up from the
   // `from` parameter when the auth flow starts, because the auth screens
   // navigate between each other without carrying it. Kept here rather than
-  // in a provider so the redirect never notifies listeners mid-build.
+  // in a provider so the redirect never notifies listeners mid-build. When
+  // the account still needs completing, it travels on as the `from`
+  // parameter of the onboarding route.
   String? pendingReturn;
 
   String? redirect(BuildContext context, GoRouterState state) {
@@ -46,6 +58,14 @@ final routerProvider = Provider<GoRouter>((ref) {
         // The guest left the auth flow: forget the abandoned return path.
         pendingReturn = null;
       }
+    } else if (!onAuthRoute &&
+        location != AppRoutes.onboarding &&
+        state.uri.toString() != pendingReturn) {
+      // Signed in and somewhere else than the return path: it was used or
+      // abandoned. It is not cleared on the way there, so that a refresh
+      // that re-runs this redirect for the previous (auth) location still
+      // leads to the same place.
+      pendingReturn = null;
     }
 
     final target = authRedirect(
@@ -53,9 +73,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       uri: state.uri,
       isSignedIn: isSignedIn,
       isRecoveringPassword: ref.read(passwordRecoveryProvider),
+      profileStatus: ref.read(profileStatusProvider),
       returnTo: from ?? pendingReturn,
     );
-    if (isSignedIn && onAuthRoute && target != null) pendingReturn = null;
     return target;
   }
 
@@ -136,6 +156,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.join,
         builder: (context, state) => const JoinScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.onboarding,
+        builder: (context, state) => const OnboardingScreen(),
       ),
     ],
   );

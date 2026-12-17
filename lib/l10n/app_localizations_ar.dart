@@ -427,4 +427,59 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get guestProfileMessage =>
       'أنشئ حسابًا لترسم مع أصدقائك وتحفظ أعمالك.';
+
+  @override
+  String get continueWithGoogle => 'المتابعة باستخدام Google';
+
+  @override
+  String get orDivider => 'أو';
+
+  @override
+  String get onboardingTitle => 'أكمل إعداد حسابك';
+
+  @override
+  String get onboardingSubtitle => 'بضع تفاصيل فقط وتصبح جاهزًا للرسم.';
+
+  @override
+  String get onboardingSubmit => 'متابعة';
+
+  @override
+  String get underAgeTitle => 'عذرًا، لا يمكنك الانضمام بعد';
+
+  @override
+  String underAgeMessage(int age) {
+    return 'يجب أن يكون عمرك $age عامًا على الأقل لاستخدام التطبيق. لم نحتفظ بأيٍّ من بياناتك، ويسعدنا أن نراك عندما تكبر!';
+  }
+
+  @override
+  String get underAgeDeleting => 'جارٍ حذف بياناتك…';
+
+  @override
+  String get underAgeDone => 'حسنًا';
+
+  @override
+  String get underAgeDeleteFailed =>
+      'تعذّر إكمال حذف بياناتك. تحقّق من اتصالك وحاول مرة أخرى.';
+
+  @override
+  String get retry => 'حاول مرة أخرى';
+
+  @override
+  String get authErrorGoogleSignInFailed =>
+      'تعذّر تسجيل الدخول باستخدام Google. يُرجى المحاولة مرة أخرى.';
+
+  @override
+  String get authErrorInvalidDisplayName =>
+      'لا يمكن استخدام هذا الاسم الظاهر. جرّب اسمًا آخر.';
+
+  @override
+  String get authErrorInvalidBirthDate =>
+      'تحقّق من تاريخ ميلادك وحاول مرة أخرى.';
+
+  @override
+  String get authErrorProfileAlreadyExists => 'حسابك مُعَدّ بالفعل.';
+
+  @override
+  String get authErrorNotSignedIn =>
+      'انتهت جلستك. يُرجى تسجيل الدخول مرة أخرى.';
 }

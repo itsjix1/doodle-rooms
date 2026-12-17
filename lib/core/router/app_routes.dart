@@ -6,6 +6,10 @@ abstract final class AppRoutes {
   static const String profile = '/profile';
   static const String join = '/join';
 
+  /// Account completion for users signed in without a profile (Google).
+  /// Carries the return path in [fromParam], like the auth routes.
+  static const String onboarding = '/onboarding';
+
   // Auth screens are nested under /welcome so the location always names the
   // visible screen (the router redirect relies on it) and back navigation
   // follows the nesting.

@@ -1,29 +1,24 @@
-import 'dart:async';
-
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/router/app_routes.dart';
-import '../../../core/theme/app_colors.dart';
 import '../../../l10n/app_localizations.dart';
 import '../application/auth_providers.dart';
 import '../domain/auth_failure.dart';
 import '../domain/auth_validators.dart';
 import 'auth_messages.dart';
 import 'widgets/auth_scaffold.dart';
+import 'widgets/birth_date_field.dart';
 import 'widgets/form_error_banner.dart';
+import 'widgets/google_sign_in_button.dart';
 import 'widgets/loading_button.dart';
 import 'widgets/password_field.dart';
-
-enum _UsernameStatus { idle, checking, available, taken, checkFailed }
+import 'widgets/username_field.dart';
 
 class SignUpScreen extends ConsumerStatefulWidget {
   const SignUpScreen({super.key});
-
-  /// Wait after the last keystroke before checking a username.
-  static const Duration usernameDebounce = Duration(milliseconds: 500);
 
   @override
   ConsumerState<SignUpScreen> createState() => _SignUpScreenState();
@@ -31,85 +26,34 @@ class SignUpScreen extends ConsumerStatefulWidget {
 
 class _SignUpScreenState extends ConsumerState<SignUpScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _usernameFieldKey = GlobalKey<FormFieldState<String>>();
-  final _birthDateFieldKey = GlobalKey<FormFieldState<String>>();
+  final _usernameFieldKey = GlobalKey<UsernameFieldState>();
 
   final _displayNameController = TextEditingController();
   final _usernameController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
-  final _birthDateController = TextEditingController();
 
   DateTime? _birthDate;
-  _UsernameStatus _usernameStatus = _UsernameStatus.idle;
-  Timer? _usernameDebounce;
-  int _usernameCheckId = 0;
 
   bool _submitting = false;
+  bool _googleBusy = false;
   bool _submitted = false;
   AuthFailure? _failure;
 
+  bool get _busy => _submitting || _googleBusy;
+
   @override
   void dispose() {
-    _usernameDebounce?.cancel();
     _displayNameController.dispose();
     _usernameController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
-    _birthDateController.dispose();
     super.dispose();
   }
 
   DateTime get _today {
     final now = DateTime.now();
     return DateTime(now.year, now.month, now.day);
-  }
-
-  void _onUsernameChanged(String value) {
-    _usernameDebounce?.cancel();
-    final checkId = ++_usernameCheckId;
-    final username = normalizeUsername(value);
-
-    if (validateUsername(username) != null) {
-      setState(() => _usernameStatus = _UsernameStatus.idle);
-      return;
-    }
-
-    setState(() => _usernameStatus = _UsernameStatus.checking);
-    _usernameDebounce = Timer(SignUpScreen.usernameDebounce, () async {
-      _UsernameStatus status;
-      try {
-        final available = await ref
-            .read(authRepositoryProvider)
-            .isUsernameAvailable(username);
-        status = available ? _UsernameStatus.available : _UsernameStatus.taken;
-      } catch (_) {
-        status = _UsernameStatus.checkFailed;
-      }
-      if (!mounted || checkId != _usernameCheckId) return;
-      setState(() => _usernameStatus = status);
-    });
-  }
-
-  Future<void> _pickBirthDate() async {
-    FocusScope.of(context).unfocus();
-    final today = _today;
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _birthDate ?? DateTime(today.year - kMinimumAge - 5, 1, 1),
-      firstDate: DateTime(1900),
-      lastDate: today,
-      initialDatePickerMode: DatePickerMode.year,
-      helpText: AppLocalizations.of(context).birthDateLabel,
-    );
-    if (picked == null || !mounted) return;
-    setState(() {
-      _birthDate = picked;
-      _birthDateController.text = MaterialLocalizations.of(context)
-          .formatMediumDate(picked);
-    });
-    // Show the age message right away instead of waiting for submit.
-    _birthDateFieldKey.currentState?.validate();
   }
 
   Future<void> _submit() async {
@@ -141,14 +85,10 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
       final failure = failureOf(error);
       setState(() {
         _submitting = false;
-        if (failure == AuthFailure.usernameTaken) {
-          _usernameStatus = _UsernameStatus.taken;
-        } else {
-          _failure = failure;
-        }
+        if (failure != AuthFailure.usernameTaken) _failure = failure;
       });
       if (failure == AuthFailure.usernameTaken) {
-        _usernameFieldKey.currentState?.validate();
+        _usernameFieldKey.currentState?.markTaken();
       }
     }
   }
@@ -161,6 +101,15 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
       title: l10n.signUpTitle,
       subtitle: l10n.signUpSubtitle,
       children: [
+        ContinueWithGoogleButton(
+          enabled: !_submitting,
+          onStart: () => setState(() => _failure = null),
+          onBusyChanged: (busy) => setState(() => _googleBusy = busy),
+          onFailure: (failure) => setState(() => _failure = failure),
+        ),
+        const SizedBox(height: 20),
+        const OrDivider(),
+        const SizedBox(height: 20),
         AutofillGroup(
           child: Form(
             key: _formKey,
@@ -187,7 +136,10 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
                   ),
                 ),
                 const SizedBox(height: 16),
-                _buildUsernameField(l10n),
+                UsernameField(
+                  key: _usernameFieldKey,
+                  controller: _usernameController,
+                ),
                 const SizedBox(height: 16),
                 TextFormField(
                   controller: _emailController,
@@ -209,20 +161,11 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
                   textInputAction: TextInputAction.next,
                 ),
                 const SizedBox(height: 16),
-                TextFormField(
-                  key: _birthDateFieldKey,
-                  controller: _birthDateController,
-                  readOnly: true,
-                  onTap: _pickBirthDate,
-                  validator: (_) => l10n.birthDateErrorText(
-                    validateBirthDate(_birthDate, _today),
-                  ),
-                  decoration: InputDecoration(
-                    labelText: l10n.birthDateLabel,
-                    hintText: l10n.birthDateHint,
-                    helperText: l10n.birthDateHelper,
-                    suffixIcon: const Icon(Icons.calendar_today_rounded),
-                  ),
+                BirthDateField(
+                  value: _birthDate,
+                  onChanged: (date) => setState(() => _birthDate = date),
+                  validator: (date) =>
+                      l10n.birthDateErrorText(validateBirthDate(date, _today)),
                 ),
               ],
             ),
@@ -236,7 +179,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
         LoadingButton(
           label: l10n.signUpSubmit,
           loading: _submitting,
-          onPressed: _submit,
+          onPressed: _googleBusy ? null : _submit,
         ),
         const SizedBox(height: 12),
         Wrap(
@@ -245,9 +188,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
           children: [
             Text(l10n.haveAccountPrompt),
             TextButton(
-              onPressed: _submitting
-                  ? null
-                  : () => context.go(AppRoutes.signIn),
+              onPressed: _busy ? null : () => context.go(AppRoutes.signIn),
               child: Text(l10n.welcomeSignIn),
             ),
           ],
@@ -255,80 +196,4 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
       ],
     );
   }
-
-  Widget _buildUsernameField(AppLocalizations l10n) {
-    final (
-      String helper,
-      Color? helperColor,
-      Widget? suffix,
-    ) = switch (_usernameStatus) {
-      _UsernameStatus.idle => (l10n.usernameHelper, null, null),
-      _UsernameStatus.checking => (
-        l10n.usernameChecking,
-        null,
-        const Padding(
-          padding: EdgeInsets.all(14),
-          child: SizedBox.square(
-            dimension: 20,
-            child: CircularProgressIndicator(strokeWidth: 2),
-          ),
-        ),
-      ),
-      _UsernameStatus.available => (
-        l10n.usernameAvailable,
-        AppColors.teal,
-        const Icon(Icons.check_circle_rounded, color: AppColors.teal),
-      ),
-      _UsernameStatus.taken => (l10n.usernameHelper, null, null),
-      _UsernameStatus.checkFailed => (l10n.usernameCheckFailed, null, null),
-    };
-
-    return TextFormField(
-      key: _usernameFieldKey,
-      controller: _usernameController,
-      textInputAction: TextInputAction.next,
-      textDirection: TextDirection.ltr,
-      autocorrect: false,
-      enableSuggestions: false,
-      autofillHints: const [AutofillHints.newUsername],
-      inputFormatters: [
-        FilteringTextInputFormatter.deny(RegExp(r'\s')),
-        LengthLimitingTextInputFormatter(kUsernameMaxLength),
-        const _LowerCaseFormatter(),
-      ],
-      onChanged: _onUsernameChanged,
-      validator: (value) {
-        final formatError = l10n.usernameErrorText(
-          validateUsername(normalizeUsername(value ?? '')),
-        );
-        if (formatError != null) return formatError;
-        if (_usernameStatus == _UsernameStatus.taken) return l10n.usernameTaken;
-        return null;
-      },
-      decoration: InputDecoration(
-        labelText: l10n.usernameLabel,
-        helperText: helper,
-        helperStyle: helperColor == null
-            ? null
-            : Theme.of(context).textTheme.bodySmall
-                  ?.copyWith(color: helperColor),
-        errorText: _usernameStatus == _UsernameStatus.taken
-            ? l10n.usernameTaken
-            : null,
-        suffixIcon: suffix == null
-            ? null
-            : Semantics(liveRegion: true, label: helper, child: suffix),
-      ),
-    );
-  }
-}
-
-class _LowerCaseFormatter extends TextInputFormatter {
-  const _LowerCaseFormatter();
-
-  @override
-  TextEditingValue formatEditUpdate(
-    TextEditingValue oldValue,
-    TextEditingValue newValue,
-  ) => newValue.copyWith(text: newValue.text.toLowerCase());
 }

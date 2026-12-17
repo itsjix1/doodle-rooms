@@ -9,11 +9,15 @@ class AuthScaffold extends StatelessWidget {
     super.key,
     required this.title,
     this.subtitle,
+    this.actions,
     required this.children,
   });
 
   final String title;
   final String? subtitle;
+
+  /// App bar actions, at the end.
+  final List<Widget>? actions;
   final List<Widget> children;
 
   static const double _maxContentWidth = 480;
@@ -23,7 +27,7 @@ class AuthScaffold extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
 
     return Scaffold(
-      appBar: AppBar(),
+      appBar: AppBar(actions: actions),
       body: SafeArea(
         top: false,
         child: GestureDetector(

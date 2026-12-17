@@ -14,6 +14,20 @@ enum AuthFailure {
   tooManyRequests,
   signUpRejected,
   signUpDisabled,
+
+  /// Google sign-in failed (not cancelled: cancelling is not an error).
+  googleSignInFailed,
+
+  // Account completion (complete_profile).
+  invalidUsername,
+  invalidDisplayName,
+  invalidBirthDate,
+  tooYoung,
+  profileAlreadyExists,
+
+  /// No signed-in user, or the account no longer exists.
+  notSignedIn,
+
   network,
   unknown,
 }

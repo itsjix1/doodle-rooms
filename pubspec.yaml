@@ -42,6 +42,8 @@ dependencies:
   cupertino_ui: ^1.1.8
   supabase_flutter: ^2.18.5
   http: ^1.7.0
+  google_sign_in: ^7.2.0
+  crypto: ^3.0.8
 
 dev_dependencies:
   flutter_test:
@@ -62,6 +64,9 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   generate: true
+
+  assets:
+    - assets/images/
 
   fonts:
     - family: ReadexPro

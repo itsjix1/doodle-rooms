@@ -10,6 +10,7 @@ import '../domain/auth_validators.dart';
 import 'auth_messages.dart';
 import 'widgets/auth_scaffold.dart';
 import 'widgets/form_error_banner.dart';
+import 'widgets/google_sign_in_button.dart';
 import 'widgets/loading_button.dart';
 import 'widgets/password_field.dart';
 
@@ -26,8 +27,11 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   final _passwordController = TextEditingController();
 
   bool _submitting = false;
+  bool _googleBusy = false;
   bool _submitted = false;
   AuthFailure? _failure;
+
+  bool get _busy => _submitting || _googleBusy;
 
   @override
   void dispose() {
@@ -90,6 +94,15 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
       title: l10n.signInTitle,
       subtitle: l10n.signInSubtitle,
       children: [
+        ContinueWithGoogleButton(
+          enabled: !_submitting,
+          onStart: () => setState(() => _failure = null),
+          onBusyChanged: (busy) => setState(() => _googleBusy = busy),
+          onFailure: (failure) => setState(() => _failure = failure),
+        ),
+        const SizedBox(height: 20),
+        const OrDivider(),
+        const SizedBox(height: 20),
         AutofillGroup(
           child: Form(
             key: _formKey,
@@ -129,7 +142,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
         Align(
           alignment: AlignmentDirectional.centerEnd,
           child: TextButton(
-            onPressed: _submitting
+            onPressed: _busy
                 ? null
                 : () => context.go(
                     AppRoutes.forgotPasswordFor(
@@ -147,7 +160,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
         LoadingButton(
           label: l10n.signInSubmit,
           loading: _submitting,
-          onPressed: _submit,
+          onPressed: _googleBusy ? null : _submit,
         ),
         const SizedBox(height: 12),
         Wrap(
@@ -156,9 +169,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
           children: [
             Text(l10n.noAccountPrompt),
             TextButton(
-              onPressed: _submitting
-                  ? null
-                  : () => context.go(AppRoutes.signUp),
+              onPressed: _busy ? null : () => context.go(AppRoutes.signUp),
               child: Text(l10n.welcomeCreateAccount),
             ),
           ],
