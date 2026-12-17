@@ -10,6 +10,8 @@ void main() {
     AppRoutes.create,
     AppRoutes.profile,
     AppRoutes.join,
+    AppRoutes.quickMatch,
+    '/board/some-id',
   ];
   const openRoutes = [AppRoutes.home, AppRoutes.community, AppRoutes.profile];
 
@@ -47,6 +49,19 @@ void main() {
         redirect(AppRoutes.join, signedIn: false),
         '${AppRoutes.welcome}?from=%2Fjoin',
       );
+      expect(
+        redirect(AppRoutes.quickMatch, signedIn: false),
+        '${AppRoutes.welcome}?from=%2Fquick-match',
+      );
+    });
+
+    test('rooms are gated and come back after signing in', () {
+      final room = AppRoutes.boardPath('b-1');
+      expect(
+        redirect(room, signedIn: false),
+        AppRoutes.withReturn(AppRoutes.welcome, room),
+      );
+      expect(redirect(AppRoutes.signIn, signedIn: true, returnTo: room), room);
     });
 
     test('routes nested under account routes are gated too', () {

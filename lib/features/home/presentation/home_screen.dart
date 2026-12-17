@@ -8,12 +8,12 @@ import '../../../core/widgets/floating_nav_bar.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../auth/presentation/account_gate.dart';
-import '../data/sample_home_data.dart';
-import 'widgets/board_tile.dart';
+import '../../boards/application/boards_providers.dart';
 import 'widgets/create_board_card.dart';
 import 'widgets/guest_boards_prompt.dart';
 import 'widgets/home_header.dart';
 import 'widgets/join_option_card.dart';
+import 'widgets/my_boards_section.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -42,94 +42,80 @@ class HomeScreen extends ConsumerWidget {
 
     return SafeArea(
       bottom: false,
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(
-          20,
-          16,
-          20,
-          FloatingNavBar.reservedHeight,
-        ),
-        children: [
-          HomeHeader(
-            userName: profile?.displayName,
-            isGuest: isGuest,
-            avatarColor: profile?.avatarColor ?? AppColors.lavender,
-            hasUnreadNotifications: sampleHasUnreadNotifications,
-            onNotificationsPressed: () => _showComingSoon(context),
+      child: RefreshIndicator(
+        color: AppColors.ink,
+        onRefresh: () async {
+          if (isGuest) return;
+          try {
+            ref.invalidate(myBoardsProvider);
+            await ref.read(myBoardsProvider.future);
+          } catch (_) {
+            // The boards section shows the error with a retry button.
+          }
+        },
+        child: ListView(
+          // Pull to refresh even when the content is shorter than the screen.
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(
+            20,
+            16,
+            20,
+            FloatingNavBar.reservedHeight,
           ),
-          const SizedBox(height: 24),
-          CreateBoardCard(onCreate: () => openGated(AppRoutes.create)),
-          const SizedBox(height: 14),
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(
-                  child: JoinOptionCard(
-                    title: l10n.joinByCodeTitle,
-                    subtitle: l10n.joinByCodeSubtitle,
-                    icon: Icons.tag_rounded,
-                    color: AppColors.lavender,
-                    onTap: () => openGated(AppRoutes.join, push: true),
-                  ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: JoinOptionCard(
-                    title: l10n.joinRandomTitle,
-                    subtitle: l10n.joinRandomSubtitle,
-                    icon: Icons.shuffle_rounded,
-                    color: AppColors.mustard,
-                    onTap: () => openGated(AppRoutes.join, push: true),
-                  ),
-                ),
-              ],
+          children: [
+            HomeHeader(
+              userName: profile?.displayName,
+              isGuest: isGuest,
+              avatarColor: profile?.avatarColor ?? AppColors.lavender,
+              // No notifications yet.
+              hasUnreadNotifications: false,
+              onNotificationsPressed: () => _showComingSoon(context),
             ),
-          ),
-          const SizedBox(height: 28),
-          Row(
-            children: [
-              Expanded(
-                child: Semantics(
-                  header: true,
-                  child: Text(
-                    l10n.activeBoardsTitle,
-                    style: textTheme.titleLarge,
-                  ),
-                ),
-              ),
-              if (!isGuest)
-                TextButton(
-                  onPressed: () => _showComingSoon(context),
-                  child: Text(l10n.viewAll),
-                ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          if (isGuest)
-            GuestBoardsPrompt(
-              onSignUp: () => context.go(
-                AppRoutes.withReturn(AppRoutes.signUp, AppRoutes.home),
-              ),
-            )
-          else
+            const SizedBox(height: 24),
+            CreateBoardCard(onCreate: () => openGated(AppRoutes.create)),
+            const SizedBox(height: 14),
             IntrinsicHeight(
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  for (var i = 0; i < sampleActiveBoards.length; i++) ...[
-                    if (i > 0) const SizedBox(width: 14),
-                    Expanded(
-                      child: BoardTile(
-                        board: sampleActiveBoards[i],
-                        onTap: () => _showComingSoon(context),
-                      ),
+                  Expanded(
+                    child: JoinOptionCard(
+                      title: l10n.joinByCodeTitle,
+                      subtitle: l10n.joinByCodeSubtitle,
+                      icon: Icons.tag_rounded,
+                      color: AppColors.lavender,
+                      onTap: () => openGated(AppRoutes.join, push: true),
                     ),
-                  ],
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: JoinOptionCard(
+                      title: l10n.joinRandomTitle,
+                      subtitle: l10n.joinRandomSubtitle,
+                      icon: Icons.shuffle_rounded,
+                      color: AppColors.mustard,
+                      onTap: () => openGated(AppRoutes.quickMatch, push: true),
+                    ),
+                  ),
                 ],
               ),
             ),
-        ],
+            const SizedBox(height: 28),
+            Semantics(
+              header: true,
+              child: Text(l10n.activeBoardsTitle, style: textTheme.titleLarge),
+            ),
+            const SizedBox(height: 12),
+            if (isGuest)
+              GuestBoardsPrompt(
+                onSignUp: () => context.go(
+                  AppRoutes.withReturn(AppRoutes.signUp, AppRoutes.home),
+                ),
+              )
+            else
+              MyBoardsSection(onCreate: () => openGated(AppRoutes.create)),
+          ],
+        ),
       ),
     );
   }

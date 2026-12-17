@@ -3,12 +3,14 @@ import 'package:doodle_rooms/core/localization/locale_provider.dart';
 import 'package:doodle_rooms/core/router/app_router.dart';
 import 'package:doodle_rooms/core/router/app_routes.dart';
 import 'package:doodle_rooms/features/auth/application/auth_providers.dart';
+import 'package:doodle_rooms/features/boards/application/boards_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'helpers/fake_auth_repository.dart';
+import 'helpers/fake_boards_repository.dart';
 
 void main() {
   Future<ProviderContainer> pumpApp(
@@ -24,6 +26,7 @@ void main() {
         authRepositoryProvider.overrideWithValue(
           repository ?? FakeAuthRepository.signedIn(),
         ),
+        boardsRepositoryProvider.overrideWithValue(FakeBoardsRepository()),
       ],
     );
     addTearDown(container.dispose);
@@ -92,10 +95,7 @@ void main() {
     final semantics = tester.ensureSemantics();
     await pumpApp(tester);
 
-    expect(
-      find.bySemanticsLabel('الإشعارات، لديك إشعارات جديدة'),
-      findsOneWidget,
-    );
+    expect(find.bySemanticsLabel('الإشعارات'), findsOneWidget);
     expect(find.bySemanticsLabel('الصورة الشخصية لـسارة'), findsOneWidget);
     expect(find.bySemanticsLabel('المجتمع'), findsOneWidget);
 
@@ -136,7 +136,7 @@ void main() {
       expect(find.text('أهلاً بك'), findsOneWidget);
       expect(find.text('إنشاء لوحة جديدة'), findsOneWidget);
       expect(find.text('هنا ستظهر لوحاتك'), findsOneWidget);
-      expect(find.text('عرض الكل'), findsNothing);
+      expect(find.text('لا توجد لوحات نشطة بعد'), findsNothing);
       expect(find.text('غرف الرسم'), findsNothing);
       expect(repository.fetchProfileCalls, 0);
     });
@@ -245,7 +245,7 @@ void main() {
       await repository.signOut();
       await pumpApp(tester, repository: repository);
 
-      await tester.tap(find.bySemanticsLabel('الملف الشخصي').first);
+      await tester.tap(find.bySemanticsLabel('حسابي').first);
       await tester.pumpAndSettle();
       expect(find.text('أنت تتصفح كضيف'), findsOneWidget);
       expect(find.text('تسجيل الخروج'), findsNothing);
@@ -263,7 +263,7 @@ void main() {
     ) async {
       await pumpApp(tester, repository: FakeAuthRepository());
 
-      await tester.tap(find.bySemanticsLabel('الملف الشخصي').first);
+      await tester.tap(find.bySemanticsLabel('حسابي').first);
       await tester.pumpAndSettle();
       await tester.tap(find.text('English'));
       await tester.pumpAndSettle();
@@ -357,7 +357,7 @@ void main() {
       final repository = FakeAuthRepository.signedIn();
       await pumpApp(tester, repository: repository);
 
-      await tester.tap(find.bySemanticsLabel('الملف الشخصي').first);
+      await tester.tap(find.bySemanticsLabel('حسابي').first);
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('تسجيل الخروج'));
       await tester.tap(find.text('تسجيل الخروج'));

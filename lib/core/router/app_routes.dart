@@ -1,3 +1,5 @@
+import '../../features/boards/domain/board.dart';
+
 /// Route paths used with go_router.
 abstract final class AppRoutes {
   static const String home = '/home';
@@ -5,6 +7,16 @@ abstract final class AppRoutes {
   static const String create = '/create';
   static const String profile = '/profile';
   static const String join = '/join';
+  static const String quickMatch = '/quick-match';
+
+  /// A board's room is `/board/<id>`; see [boardPath].
+  static const String board = '/board';
+
+  /// Query parameter of [create] preselecting the visibility (`public`).
+  static const String visibilityParam = 'visibility';
+
+  /// Query parameter of [join] prefilling the code.
+  static const String codeParam = 'code';
 
   /// Account completion for users signed in without a profile (Google).
   /// Carries the return path in [fromParam], like the auth routes.
@@ -31,7 +43,7 @@ abstract final class AppRoutes {
   /// Routes that need an account. Guests who open one are sent to
   /// [welcome] with a return path. Sub-routes are gated too, so future room
   /// routes nested under these are covered; add new top-level ones here.
-  static const Set<String> accountRoutes = {create, join};
+  static const Set<String> accountRoutes = {create, join, quickMatch, board};
 
   /// Query parameter carrying an email address between auth screens.
   static const String emailParam = 'email';
@@ -54,6 +66,16 @@ abstract final class AppRoutes {
       : Uri(
           path: forgotPassword,
           queryParameters: {emailParam: email},
+        ).toString();
+
+  static String boardPath(String boardId) =>
+      '$board/${Uri.encodeComponent(boardId)}';
+
+  static String createWith({BoardVisibility? visibility}) => visibility == null
+      ? create
+      : Uri(
+          path: create,
+          queryParameters: {visibilityParam: visibility.name},
         ).toString();
 
   /// [authRoute] with a return path for after signing in or signing up.

@@ -57,26 +57,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get activeBoardsTitle => 'My active boards';
 
   @override
-  String get viewAll => 'View all';
-
-  @override
   String boardMembers(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
       other: '$count members',
       one: '1 member',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String boardEditedAgo(int minutes) {
-    String _temp0 = intl.Intl.pluralLogic(
-      minutes,
-      locale: localeName,
-      other: 'Edited $minutes minutes ago',
-      one: 'Edited 1 minute ago',
     );
     return '$_temp0';
   }
@@ -154,8 +140,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get usernameLabel => 'Username';
 
   @override
-  String get usernameHelper =>
-      '3–20 characters: lowercase English letters, numbers and _';
+  String get usernameHelper => '3–20 characters: a–z, 0–9 and _';
 
   @override
   String get usernameChecking => 'Checking availability…';
@@ -472,4 +457,355 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get authErrorNotSignedIn =>
       'Your session has ended. Please sign in again.';
+
+  @override
+  String get boardActiveJustNow => 'Just now';
+
+  @override
+  String boardActiveMinutesAgo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count minutes ago',
+      one: '1 minute ago',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String boardActiveHoursAgo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count hours ago',
+      one: '1 hour ago',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String boardActiveDaysAgo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days ago',
+      one: '1 day ago',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get myBoardsEmptyTitle => 'No active boards yet';
+
+  @override
+  String get myBoardsEmptyMessage =>
+      'Create a new board or join your friends with a code.';
+
+  @override
+  String get myBoardsError => 'Couldn\'t load your boards.';
+
+  @override
+  String get myBoardsLoading => 'Loading your boards';
+
+  @override
+  String get boardTypeFree => 'Free draw';
+
+  @override
+  String get boardTypeFreeDescription =>
+      'An open canvas to draw on together, any way you like.';
+
+  @override
+  String get boardTypeScrapbook => 'Scrapbook';
+
+  @override
+  String get boardTypeScrapbookDescription =>
+      'A private book to collect your drawings and memories.';
+
+  @override
+  String get boardTypeChallenge => 'Challenge';
+
+  @override
+  String get boardTypeChallengeDescription =>
+      'Everyone draws the same theme. May the best idea win!';
+
+  @override
+  String get soonBadge => 'Soon';
+
+  @override
+  String get createBoardSubtitle =>
+      'Pick how you\'ll draw, then invite your friends.';
+
+  @override
+  String get boardTypeLabel => 'Board type';
+
+  @override
+  String get boardTitleLabel => 'Board name';
+
+  @override
+  String get boardTitleShuffle => 'Suggest another name';
+
+  @override
+  String boardTitleIdea(String index) {
+    String _temp0 = intl.Intl.selectLogic(index, {
+      '0': 'Cats in space',
+      '1': 'Summer sketches',
+      '2': 'Dream city',
+      '3': 'Color garden',
+      '4': 'Under the sea',
+      '5': 'Cute monsters',
+      '6': 'Trip to the moon',
+      '7': 'Friends\' doodles',
+      '8': 'Candy world',
+      'other': 'Happy dinosaurs',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get errorBoardTitleEmpty => 'Give your board a name.';
+
+  @override
+  String errorBoardTitleTooLong(int max) {
+    return 'The board name can\'t be longer than $max characters.';
+  }
+
+  @override
+  String get playersLabel => 'Players';
+
+  @override
+  String playersCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count players',
+      one: '1 player',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get visibilityLabel => 'Privacy';
+
+  @override
+  String get visibilityPrivate => 'Private';
+
+  @override
+  String get visibilityPublic => 'Public';
+
+  @override
+  String get visibilityPrivateHint => 'Only people with the code can join.';
+
+  @override
+  String get visibilityPublicHint =>
+      'Anyone can join it through “Random join”.';
+
+  @override
+  String get boardInfoVoice => 'Voice chat is only available in private rooms.';
+
+  @override
+  String boardInfoExpiry(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Rooms end automatically after $days days of inactivity.',
+      one: 'Rooms end automatically after 1 day of inactivity.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get createBoardSubmit => 'Create board';
+
+  @override
+  String get joinCodeHeading => 'Enter the board code';
+
+  @override
+  String get joinCodeMessage =>
+      'Ask your friends for the 6-character code of their board.';
+
+  @override
+  String get joinCodeFieldLabel => 'Board code';
+
+  @override
+  String get joinCodeHelper => 'English letters and numbers';
+
+  @override
+  String get joinCodePaste => 'Paste';
+
+  @override
+  String get joinCodeSubmit => 'Join';
+
+  @override
+  String get quickMatchSearching => 'Finding a room for you…';
+
+  @override
+  String get quickMatchEmptyTitle => 'No open rooms right now';
+
+  @override
+  String get quickMatchEmptyMessage =>
+      'Create a public board and others can join you.';
+
+  @override
+  String get quickMatchCreatePublic => 'Create a public board';
+
+  @override
+  String get boardCodeLabel => 'Code';
+
+  @override
+  String get copyCode => 'Copy code';
+
+  @override
+  String get codeCopied => 'Code copied.';
+
+  @override
+  String get shareBoard => 'Share';
+
+  @override
+  String boardShareText(String title, String code) {
+    return 'Join me on “$title” in Doodle Rooms! Code: $code';
+  }
+
+  @override
+  String boardSeats(int count, int max) {
+    return '$count of $max';
+  }
+
+  @override
+  String get membersTitle => 'Members';
+
+  @override
+  String get adminBadge => 'Admin';
+
+  @override
+  String memberYou(String name) {
+    return '$name (you)';
+  }
+
+  @override
+  String memberAdminLabel(String name) {
+    return '$name, admin';
+  }
+
+  @override
+  String get canvasComingSoon => 'Drawing is coming soon';
+
+  @override
+  String get canvasComingSoonMessage =>
+      'Invite your friends now, and you\'ll be able to draw together soon.';
+
+  @override
+  String get roomMenuLabel => 'Board options';
+
+  @override
+  String get leaveBoard => 'Leave board';
+
+  @override
+  String get leaveBoardConfirmTitle => 'Leave this board?';
+
+  @override
+  String get leaveBoardConfirmMessage =>
+      'You can come back with the code while the board is active.';
+
+  @override
+  String get leaveBoardConfirm => 'Leave';
+
+  @override
+  String get cancel => 'Cancel';
+
+  @override
+  String get manageMembers => 'Manage members';
+
+  @override
+  String memberActionsLabel(String name) {
+    return 'Options for $name';
+  }
+
+  @override
+  String get promoteMember => 'Make admin';
+
+  @override
+  String promoteConfirmTitle(String name) {
+    return 'Make $name an admin?';
+  }
+
+  @override
+  String get promoteConfirmMessage =>
+      'Admins can manage the members of the board.';
+
+  @override
+  String get promoteConfirm => 'Make admin';
+
+  @override
+  String get removeMember => 'Remove from board';
+
+  @override
+  String removeConfirmTitle(String name) {
+    return 'Remove $name?';
+  }
+
+  @override
+  String get removeConfirmMessage =>
+      'They can join again only if they have the code.';
+
+  @override
+  String get removeConfirm => 'Remove';
+
+  @override
+  String get roomNotFound =>
+      'This board doesn\'t exist, or you\'re no longer a member.';
+
+  @override
+  String get roomLoadError => 'Couldn\'t open this board.';
+
+  @override
+  String get backToHome => 'Back to home';
+
+  @override
+  String get boardErrorProfileRequired =>
+      'Finish setting up your account first.';
+
+  @override
+  String get boardErrorInvalidTitle =>
+      'This name can\'t be used. Try another one.';
+
+  @override
+  String get boardErrorInvalidSettings =>
+      'Check the board settings and try again.';
+
+  @override
+  String get boardErrorTypeNotAvailable =>
+      'This board type isn\'t available yet.';
+
+  @override
+  String boardErrorTooManyBoards(int max) {
+    return 'You\'ve reached the limit of $max active boards. Leave one to create a new one.';
+  }
+
+  @override
+  String get boardErrorNotFound =>
+      'We couldn\'t find a board with this code. Check it and try again.';
+
+  @override
+  String get boardErrorFull => 'This board is full.';
+
+  @override
+  String get boardErrorClosed => 'This board has ended and can\'t be joined.';
+
+  @override
+  String get boardErrorNotAMember =>
+      'You\'re no longer a member of this board.';
+
+  @override
+  String get boardErrorNotAdmin => 'Only admins can do this.';
+
+  @override
+  String get boardErrorMemberNotFound =>
+      'This member is no longer on the board.';
+
+  @override
+  String get boardErrorCannotRemoveSelf =>
+      'You can\'t remove yourself. Use “Leave board” instead.';
+
+  @override
+  String get myBoardsEmptyAction => 'Start your first board';
 }

@@ -3,13 +3,14 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../l10n/app_localizations.dart';
-import '../../domain/board_summary.dart';
+import '../../../boards/domain/board.dart';
+import '../../../boards/presentation/board_messages.dart';
 
-/// Card preview of an active board.
+/// Card preview of one of the user's active boards.
 class BoardTile extends StatelessWidget {
   const BoardTile({super.key, required this.board, required this.onTap});
 
-  final BoardSummary board;
+  final MyBoard board;
   final VoidCallback onTap;
 
   @override
@@ -19,6 +20,7 @@ class BoardTile extends StatelessWidget {
     final mutedStyle = textTheme.bodySmall?.copyWith(
       color: AppColors.mutedText,
     );
+    final details = board.board;
 
     return Semantics(
       button: true,
@@ -38,13 +40,28 @@ class BoardTile extends StatelessWidget {
                     height: 110,
                     width: double.infinity,
                     decoration: BoxDecoration(
-                      color: board.previewColor,
+                      color: boardAccentColor(details.id),
                       borderRadius: AppRadius.smAll,
                     ),
-                    child: Icon(
-                      board.previewIcon,
-                      size: 44,
-                      color: AppColors.ink,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        Icon(
+                          boardTypeIcon(details.type),
+                          size: 44,
+                          color: AppColors.ink,
+                        ),
+                        if (details.visibility == BoardVisibility.private)
+                          const PositionedDirectional(
+                            top: 8,
+                            end: 8,
+                            child: Icon(
+                              Icons.lock_rounded,
+                              size: 18,
+                              color: AppColors.ink,
+                            ),
+                          ),
+                      ],
                     ),
                   ),
                 ),
@@ -54,7 +71,7 @@ class BoardTile extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        board.title,
+                        details.title,
                         style: textTheme.titleSmall,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -79,11 +96,23 @@ class BoardTile extends StatelessWidget {
                         ],
                       ),
                       const SizedBox(height: 2),
-                      Text(
-                        l10n.boardEditedAgo(board.minutesSinceEdit),
-                        style: mutedStyle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.schedule_rounded,
+                            size: 16,
+                            color: AppColors.mutedText,
+                          ),
+                          const SizedBox(width: 4),
+                          Flexible(
+                            child: Text(
+                              l10n.boardActiveAgo(details.lastActivityAt),
+                              style: mutedStyle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),

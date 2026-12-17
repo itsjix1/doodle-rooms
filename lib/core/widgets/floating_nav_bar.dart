@@ -121,12 +121,17 @@ class _NavItem extends StatelessWidget {
                   ),
                   if (selected) ...[
                     const SizedBox(width: 6),
+                    // Shrinks a long label (large text settings, long
+                    // translations) instead of cutting it off.
                     Flexible(
-                      child: Text(
-                        item.label,
-                        style: labelStyle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          item.label,
+                          style: labelStyle,
+                          maxLines: 1,
+                          softWrap: false,
+                        ),
                       ),
                     ),
                   ],

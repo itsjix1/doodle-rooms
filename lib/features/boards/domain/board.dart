@@ -1,0 +1,159 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../auth/domain/profile.dart' show parseHexColor;
+
+/// Kind of board. Only [free] can be created for now.
+enum BoardType {
+  free,
+  scrapbook,
+  challenge;
+
+  /// Types that can be created in this version of the app.
+  bool get isAvailable => this == BoardType.free;
+
+  static BoardType fromName(String? name) => BoardType.values.firstWhere(
+    (type) => type.name == name,
+    orElse: () => BoardType.free,
+  );
+}
+
+enum BoardVisibility {
+  private,
+  public;
+
+  static BoardVisibility fromName(String? name) =>
+      name == 'public' ? BoardVisibility.public : BoardVisibility.private;
+}
+
+enum BoardStatus {
+  active,
+  finished,
+  expired;
+
+  static BoardStatus fromName(String? name) => BoardStatus.values.firstWhere(
+    (status) => status.name == name,
+    orElse: () => BoardStatus.expired,
+  );
+}
+
+enum BoardRole {
+  admin,
+  member;
+
+  static BoardRole fromName(String? name) =>
+      name == 'admin' ? BoardRole.admin : BoardRole.member;
+}
+
+/// Limits shared with the database (see the boards migration).
+const int kBoardTitleMaxLength = 40;
+const int kBoardMinPlayers = 2;
+const int kBoardMaxPlayers = 4;
+
+/// Days without activity after which a board ends.
+const int kBoardInactivityDays = 7;
+
+/// A board (room), as returned by the board RPCs and the boards table.
+class Board {
+  const Board({
+    required this.id,
+    required this.code,
+    required this.type,
+    required this.title,
+    required this.maxPlayers,
+    required this.visibility,
+    required this.status,
+    required this.ownerId,
+    required this.lastActivityAt,
+    required this.createdAt,
+  });
+
+  factory Board.fromJson(Map<String, dynamic> json) => Board(
+    id: json['id'] as String,
+    code: json['code'] as String,
+    type: BoardType.fromName(json['type'] as String?),
+    title: json['title'] as String,
+    maxPlayers: (json['max_players'] as num).toInt(),
+    visibility: BoardVisibility.fromName(json['visibility'] as String?),
+    status: BoardStatus.fromName(json['status'] as String?),
+    ownerId: json['owner_id'] as String,
+    lastActivityAt: DateTime.parse(json['last_activity_at'] as String),
+    createdAt: DateTime.parse(json['created_at'] as String),
+  );
+
+  final String id;
+  final String code;
+  final BoardType type;
+  final String title;
+  final int maxPlayers;
+  final BoardVisibility visibility;
+  final BoardStatus status;
+  final String ownerId;
+  final DateTime lastActivityAt;
+  final DateTime createdAt;
+}
+
+/// One of the current user's boards, as listed by `my_boards()`.
+class MyBoard {
+  const MyBoard({
+    required this.board,
+    required this.role,
+    required this.memberCount,
+  });
+
+  factory MyBoard.fromJson(Map<String, dynamic> json) => MyBoard(
+    board: Board.fromJson(json),
+    role: BoardRole.fromName(json['role'] as String?),
+    memberCount: (json['member_count'] as num).toInt(),
+  );
+
+  final Board board;
+  final BoardRole role;
+  final int memberCount;
+}
+
+/// A member of a board with their public profile fields.
+class BoardMember {
+  const BoardMember({
+    required this.userId,
+    required this.role,
+    required this.joinedAt,
+    required this.username,
+    required this.displayName,
+    required this.avatarColor,
+  });
+
+  factory BoardMember.fromJson(Map<String, dynamic> json) => BoardMember(
+    userId: json['user_id'] as String,
+    role: BoardRole.fromName(json['role'] as String?),
+    joinedAt: DateTime.parse(json['joined_at'] as String),
+    username: json['username'] as String,
+    displayName: json['display_name'] as String,
+    avatarColor: parseHexColor(json['avatar_color'] as String?),
+  );
+
+  final String userId;
+  final BoardRole role;
+  final DateTime joinedAt;
+  final String username;
+  final String displayName;
+  final Color avatarColor;
+
+  bool get isAdmin => role == BoardRole.admin;
+}
+
+/// Everything the room screen shows: the board and its members, earliest
+/// joined first.
+class BoardRoom {
+  const BoardRoom({required this.board, required this.members});
+
+  final Board board;
+  final List<BoardMember> members;
+
+  /// Role of [userId] in this board, or null when they are not a member.
+  BoardRole? roleOf(String? userId) {
+    for (final member in members) {
+      if (member.userId == userId) return member.role;
+    }
+    return null;
+  }
+}

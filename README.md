@@ -4,9 +4,10 @@ A collaborative drawing app where friends sketch together on shared boards in
 real time. Arabic is the primary language, with full right-to-left support and
 an English option.
 
-> Status: foundation plus accounts: email (sign-up with a 6-digit email code,
-> sign-in and password reset) and native Google sign-in with an account
-> completion step. Rooms and drawing come in later phases.
+> Status: foundation, accounts (email with a 6-digit code, password reset,
+> native Google sign-in with an account completion step) and boards: create a
+> board, join by code, quick match into a public board, "my boards" on home
+> and the room screen with members. Drawing comes in a later phase.
 
 ## Tech stack
 
@@ -33,8 +34,10 @@ lib/
   features/
     auth/                   Sign-up, email code, sign-in, password reset,
                             Google sign-in and account completion
-    home/                   Home screen, its widgets and sample data
-    create/ join/ community/ profile/   Placeholder screens
+    boards/                 Boards (rooms): create, join by code, quick match,
+                            room screen and member management
+    home/                   Home screen and its widgets
+    community/ profile/     Placeholder screens
   l10n/                     ARB files and generated localizations
 assets/fonts/               Readex Pro TTF files and OFL.txt
 assets/images/              Google "G" logo (Google's pre-approved asset)
@@ -68,6 +71,11 @@ of the Google Cloud "Web application" OAuth client:
   "GOOGLE_WEB_CLIENT_ID": "<id>.apps.googleusercontent.com"
 }
 ```
+
+Apply the SQL files in `supabase/migrations` in order. Boards count as
+closed after 7 days without activity; to also mark them `expired` in the
+table, schedule `public.expire_inactive_boards()` (for example with pg_cron,
+see the comment at the top of the boards migration).
 
 Google sign-in also needs, in Google Cloud, an Android OAuth client for the
 package `com.jix.doodle_rooms` with the SHA-1 of your signing key, and in

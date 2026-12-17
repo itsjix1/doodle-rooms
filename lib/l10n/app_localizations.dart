@@ -182,23 +182,11 @@ abstract class AppLocalizations {
   /// **'My active boards'**
   String get activeBoardsTitle;
 
-  /// Link to see the full list.
-  ///
-  /// In en, this message translates to:
-  /// **'View all'**
-  String get viewAll;
-
   /// Number of members in a board.
   ///
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 member} other{{count} members}}'**
   String boardMembers(int count);
-
-  /// How long ago a board was last edited.
-  ///
-  /// In en, this message translates to:
-  /// **'{minutes, plural, =1{Edited 1 minute ago} other{Edited {minutes} minutes ago}}'**
-  String boardEditedAgo(int minutes);
 
   /// Bottom navigation: home tab.
   ///
@@ -218,7 +206,7 @@ abstract class AppLocalizations {
   /// **'Create'**
   String get navCreate;
 
-  /// Bottom navigation: profile tab.
+  /// Bottom navigation: profile tab. Keep it short: it must fit the selected pill.
   ///
   /// In en, this message translates to:
   /// **'Profile'**
@@ -344,10 +332,10 @@ abstract class AppLocalizations {
   /// **'Username'**
   String get usernameLabel;
 
-  /// Username field helper text.
+  /// Username field helper text. Keep the no-break space before _ so it never sits alone on a line.
   ///
   /// In en, this message translates to:
-  /// **'3–20 characters: lowercase English letters, numbers and _'**
+  /// **'3–20 characters: a–z, 0–9 and _'**
   String get usernameHelper;
 
   /// Shown while checking if a username is free.
@@ -895,6 +883,522 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your session has ended. Please sign in again.'**
   String get authErrorNotSignedIn;
+
+  /// Last activity on a board, less than a minute ago. Shown after a clock icon.
+  ///
+  /// In en, this message translates to:
+  /// **'Just now'**
+  String get boardActiveJustNow;
+
+  /// How long ago a board last had activity, in minutes. Shown after a clock icon.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 minute ago} other{{count} minutes ago}}'**
+  String boardActiveMinutesAgo(int count);
+
+  /// How long ago a board last had activity, in hours. Shown after a clock icon.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 hour ago} other{{count} hours ago}}'**
+  String boardActiveHoursAgo(int count);
+
+  /// How long ago a board last had activity, in days. Shown after a clock icon.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day ago} other{{count} days ago}}'**
+  String boardActiveDaysAgo(int count);
+
+  /// Home: shown when the user has no active boards.
+  ///
+  /// In en, this message translates to:
+  /// **'No active boards yet'**
+  String get myBoardsEmptyTitle;
+
+  /// Home: message under the empty boards title.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a new board or join your friends with a code.'**
+  String get myBoardsEmptyMessage;
+
+  /// Home: the list of boards failed to load.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load your boards.'**
+  String get myBoardsError;
+
+  /// Semantic label of the boards placeholder while loading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading your boards'**
+  String get myBoardsLoading;
+
+  /// Board type: an open canvas.
+  ///
+  /// In en, this message translates to:
+  /// **'Free draw'**
+  String get boardTypeFree;
+
+  /// Description of the free draw board type.
+  ///
+  /// In en, this message translates to:
+  /// **'An open canvas to draw on together, any way you like.'**
+  String get boardTypeFreeDescription;
+
+  /// Board type: a private shared scrapbook.
+  ///
+  /// In en, this message translates to:
+  /// **'Scrapbook'**
+  String get boardTypeScrapbook;
+
+  /// Description of the scrapbook board type.
+  ///
+  /// In en, this message translates to:
+  /// **'A private book to collect your drawings and memories.'**
+  String get boardTypeScrapbookDescription;
+
+  /// Board type: a drawing challenge.
+  ///
+  /// In en, this message translates to:
+  /// **'Challenge'**
+  String get boardTypeChallenge;
+
+  /// Description of the challenge board type.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone draws the same theme. May the best idea win!'**
+  String get boardTypeChallengeDescription;
+
+  /// Badge on features that are not available yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Soon'**
+  String get soonBadge;
+
+  /// Subtitle of the create board screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick how you\'ll draw, then invite your friends.'**
+  String get createBoardSubtitle;
+
+  /// Create board: heading of the type cards.
+  ///
+  /// In en, this message translates to:
+  /// **'Board type'**
+  String get boardTypeLabel;
+
+  /// Create board: title field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Board name'**
+  String get boardTitleLabel;
+
+  /// Semantic label of the button that suggests another board name.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggest another name'**
+  String get boardTitleShuffle;
+
+  /// Suggested board names, picked at random. index is 0 to 9.
+  ///
+  /// In en, this message translates to:
+  /// **'{index, select, 0{Cats in space} 1{Summer sketches} 2{Dream city} 3{Color garden} 4{Under the sea} 5{Cute monsters} 6{Trip to the moon} 7{Friends\' doodles} 8{Candy world} other{Happy dinosaurs}}'**
+  String boardTitleIdea(String index);
+
+  /// Create board: the title is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Give your board a name.'**
+  String get errorBoardTitleEmpty;
+
+  /// Create board: the title is too long.
+  ///
+  /// In en, this message translates to:
+  /// **'The board name can\'t be longer than {max} characters.'**
+  String errorBoardTitleTooLong(int max);
+
+  /// Create board: heading of the player count choice.
+  ///
+  /// In en, this message translates to:
+  /// **'Players'**
+  String get playersLabel;
+
+  /// Semantic label of a player count choice.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 player} other{{count} players}}'**
+  String playersCount(int count);
+
+  /// Create board: heading of the visibility choice.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy'**
+  String get visibilityLabel;
+
+  /// Board visibility: only people with the code can join.
+  ///
+  /// In en, this message translates to:
+  /// **'Private'**
+  String get visibilityPrivate;
+
+  /// Board visibility: anyone can join through random join.
+  ///
+  /// In en, this message translates to:
+  /// **'Public'**
+  String get visibilityPublic;
+
+  /// Explains the private visibility.
+  ///
+  /// In en, this message translates to:
+  /// **'Only people with the code can join.'**
+  String get visibilityPrivateHint;
+
+  /// Explains the public visibility.
+  ///
+  /// In en, this message translates to:
+  /// **'Anyone can join it through “Random join”.'**
+  String get visibilityPublicHint;
+
+  /// Create board: info note about voice chat.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice chat is only available in private rooms.'**
+  String get boardInfoVoice;
+
+  /// Create board: info note about rooms ending after inactivity.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =1{Rooms end automatically after 1 day of inactivity.} other{Rooms end automatically after {days} days of inactivity.}}'**
+  String boardInfoExpiry(int days);
+
+  /// Create board: submit button.
+  ///
+  /// In en, this message translates to:
+  /// **'Create board'**
+  String get createBoardSubmit;
+
+  /// Join screen heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the board code'**
+  String get joinCodeHeading;
+
+  /// Join screen message under the heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask your friends for the 6-character code of their board.'**
+  String get joinCodeMessage;
+
+  /// Join screen: code field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Board code'**
+  String get joinCodeFieldLabel;
+
+  /// Join screen: helper text under the code field.
+  ///
+  /// In en, this message translates to:
+  /// **'English letters and numbers'**
+  String get joinCodeHelper;
+
+  /// Join screen: button that pastes the code from the clipboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste'**
+  String get joinCodePaste;
+
+  /// Join screen: submit button.
+  ///
+  /// In en, this message translates to:
+  /// **'Join'**
+  String get joinCodeSubmit;
+
+  /// Quick match: shown while looking for a room.
+  ///
+  /// In en, this message translates to:
+  /// **'Finding a room for you…'**
+  String get quickMatchSearching;
+
+  /// Quick match: no public board has a free seat.
+  ///
+  /// In en, this message translates to:
+  /// **'No open rooms right now'**
+  String get quickMatchEmptyTitle;
+
+  /// Quick match: message under the empty title.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a public board and others can join you.'**
+  String get quickMatchEmptyMessage;
+
+  /// Quick match: button that opens the create screen with public selected.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a public board'**
+  String get quickMatchCreatePublic;
+
+  /// Room: label before the board code.
+  ///
+  /// In en, this message translates to:
+  /// **'Code'**
+  String get boardCodeLabel;
+
+  /// Room: semantic label of the copy code button.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy code'**
+  String get copyCode;
+
+  /// Room: confirmation after copying the code.
+  ///
+  /// In en, this message translates to:
+  /// **'Code copied.'**
+  String get codeCopied;
+
+  /// Room: semantic label of the share button.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get shareBoard;
+
+  /// Text shared to invite friends. The code must stay last.
+  ///
+  /// In en, this message translates to:
+  /// **'Join me on “{title}” in Doodle Rooms! Code: {code}'**
+  String boardShareText(String title, String code);
+
+  /// Room: members out of the maximum number of players.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of {max}'**
+  String boardSeats(int count, int max);
+
+  /// Room: members heading and sheet title.
+  ///
+  /// In en, this message translates to:
+  /// **'Members'**
+  String get membersTitle;
+
+  /// Badge next to board admins.
+  ///
+  /// In en, this message translates to:
+  /// **'Admin'**
+  String get adminBadge;
+
+  /// The current user in a member list.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} (you)'**
+  String memberYou(String name);
+
+  /// Semantic label of an admin avatar.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, admin'**
+  String memberAdminLabel(String name);
+
+  /// Room: placeholder where the canvas will be.
+  ///
+  /// In en, this message translates to:
+  /// **'Drawing is coming soon'**
+  String get canvasComingSoon;
+
+  /// Room: message under the canvas placeholder.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite your friends now, and you\'ll be able to draw together soon.'**
+  String get canvasComingSoonMessage;
+
+  /// Room: semantic label of the options menu.
+  ///
+  /// In en, this message translates to:
+  /// **'Board options'**
+  String get roomMenuLabel;
+
+  /// Room menu: leave the board.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave board'**
+  String get leaveBoard;
+
+  /// Title of the leave confirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave this board?'**
+  String get leaveBoardConfirmTitle;
+
+  /// Message of the leave confirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'You can come back with the code while the board is active.'**
+  String get leaveBoardConfirmMessage;
+
+  /// Confirm button of the leave confirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave'**
+  String get leaveBoardConfirm;
+
+  /// Cancel button of dialogs.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancel;
+
+  /// Room menu: opens the members sheet (admins only).
+  ///
+  /// In en, this message translates to:
+  /// **'Manage members'**
+  String get manageMembers;
+
+  /// Semantic label of the menu next to a member.
+  ///
+  /// In en, this message translates to:
+  /// **'Options for {name}'**
+  String memberActionsLabel(String name);
+
+  /// Members sheet: make a member an admin.
+  ///
+  /// In en, this message translates to:
+  /// **'Make admin'**
+  String get promoteMember;
+
+  /// Title of the promote confirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'Make {name} an admin?'**
+  String promoteConfirmTitle(String name);
+
+  /// Message of the promote confirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'Admins can manage the members of the board.'**
+  String get promoteConfirmMessage;
+
+  /// Confirm button of the promote confirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'Make admin'**
+  String get promoteConfirm;
+
+  /// Members sheet: remove a member.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from board'**
+  String get removeMember;
+
+  /// Title of the remove confirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}?'**
+  String removeConfirmTitle(String name);
+
+  /// Message of the remove confirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'They can join again only if they have the code.'**
+  String get removeConfirmMessage;
+
+  /// Confirm button of the remove confirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get removeConfirm;
+
+  /// Room: the board cannot be opened.
+  ///
+  /// In en, this message translates to:
+  /// **'This board doesn\'t exist, or you\'re no longer a member.'**
+  String get roomNotFound;
+
+  /// Room: loading the board failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open this board.'**
+  String get roomLoadError;
+
+  /// Button that returns to the home screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to home'**
+  String get backToHome;
+
+  /// Board error: the account has no profile yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish setting up your account first.'**
+  String get boardErrorProfileRequired;
+
+  /// Board error: the server rejected the title.
+  ///
+  /// In en, this message translates to:
+  /// **'This name can\'t be used. Try another one.'**
+  String get boardErrorInvalidTitle;
+
+  /// Board error: invalid type, players or visibility.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the board settings and try again.'**
+  String get boardErrorInvalidSettings;
+
+  /// Board error: the board type cannot be created yet.
+  ///
+  /// In en, this message translates to:
+  /// **'This board type isn\'t available yet.'**
+  String get boardErrorTypeNotAvailable;
+
+  /// Board error: the user owns too many active boards.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ve reached the limit of {max} active boards. Leave one to create a new one.'**
+  String boardErrorTooManyBoards(int max);
+
+  /// Board error: no board with this code.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t find a board with this code. Check it and try again.'**
+  String get boardErrorNotFound;
+
+  /// Board error: no free seat.
+  ///
+  /// In en, this message translates to:
+  /// **'This board is full.'**
+  String get boardErrorFull;
+
+  /// Board error: the board is finished or expired.
+  ///
+  /// In en, this message translates to:
+  /// **'This board has ended and can\'t be joined.'**
+  String get boardErrorClosed;
+
+  /// Board error: the user is not a member.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re no longer a member of this board.'**
+  String get boardErrorNotAMember;
+
+  /// Board error: the action needs an admin.
+  ///
+  /// In en, this message translates to:
+  /// **'Only admins can do this.'**
+  String get boardErrorNotAdmin;
+
+  /// Board error: the member already left.
+  ///
+  /// In en, this message translates to:
+  /// **'This member is no longer on the board.'**
+  String get boardErrorMemberNotFound;
+
+  /// Board error: an admin tried to remove themselves.
+  ///
+  /// In en, this message translates to:
+  /// **'You can\'t remove yourself. Use “Leave board” instead.'**
+  String get boardErrorCannotRemoveSelf;
+
+  /// Home: button of the empty boards state.
+  ///
+  /// In en, this message translates to:
+  /// **'Start your first board'**
+  String get myBoardsEmptyAction;
 }
 
 class _AppLocalizationsDelegate

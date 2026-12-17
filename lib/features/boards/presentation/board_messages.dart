@@ -1,0 +1,80 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/theme/app_colors.dart';
+import '../../../l10n/app_localizations.dart';
+import '../domain/board.dart';
+import '../domain/board_failure.dart';
+
+/// Most active boards a user may own; matches the database limit.
+const int kMaxActiveBoards = 10;
+
+/// Localized text for boards.
+extension BoardMessages on AppLocalizations {
+  String boardFailureMessage(BoardFailure failure) => switch (failure) {
+    BoardFailure.notSignedIn => authErrorNotSignedIn,
+    BoardFailure.profileRequired => boardErrorProfileRequired,
+    BoardFailure.invalidTitle => boardErrorInvalidTitle,
+    BoardFailure.invalidSettings => boardErrorInvalidSettings,
+    BoardFailure.typeNotAvailable => boardErrorTypeNotAvailable,
+    BoardFailure.tooManyBoards => boardErrorTooManyBoards(kMaxActiveBoards),
+    BoardFailure.boardNotFound => boardErrorNotFound,
+    BoardFailure.boardFull => boardErrorFull,
+    BoardFailure.boardClosed => boardErrorClosed,
+    BoardFailure.noBoardAvailable => quickMatchEmptyTitle,
+    BoardFailure.notAMember => boardErrorNotAMember,
+    BoardFailure.notAdmin => boardErrorNotAdmin,
+    BoardFailure.memberNotFound => boardErrorMemberNotFound,
+    BoardFailure.cannotRemoveSelf => boardErrorCannotRemoveSelf,
+    BoardFailure.network => authErrorNetwork,
+    BoardFailure.unknown => authErrorUnknown,
+  };
+
+  String boardTypeName(BoardType type) => switch (type) {
+    BoardType.free => boardTypeFree,
+    BoardType.scrapbook => boardTypeScrapbook,
+    BoardType.challenge => boardTypeChallenge,
+  };
+
+  String boardTypeDescription(BoardType type) => switch (type) {
+    BoardType.free => boardTypeFreeDescription,
+    BoardType.scrapbook => boardTypeScrapbookDescription,
+    BoardType.challenge => boardTypeChallengeDescription,
+  };
+
+  String visibilityName(BoardVisibility visibility) => switch (visibility) {
+    BoardVisibility.private => visibilityPrivate,
+    BoardVisibility.public => visibilityPublic,
+  };
+
+  /// "Active 5 minutes ago" for a board's last activity.
+  String boardActiveAgo(DateTime lastActivityAt, {DateTime? now}) {
+    final elapsed = (now ?? DateTime.now()).difference(lastActivityAt);
+    if (elapsed.inMinutes < 1) return boardActiveJustNow;
+    if (elapsed.inHours < 1) return boardActiveMinutesAgo(elapsed.inMinutes);
+    if (elapsed.inDays < 1) return boardActiveHoursAgo(elapsed.inHours);
+    return boardActiveDaysAgo(elapsed.inDays);
+  }
+}
+
+/// Error for anything caught from the boards repository.
+BoardFailure boardFailureOf(Object error) =>
+    error is BoardFailureException ? error.failure : BoardFailure.unknown;
+
+IconData boardTypeIcon(BoardType type) => switch (type) {
+  BoardType.free => Icons.gesture_rounded,
+  BoardType.scrapbook => Icons.auto_stories_rounded,
+  BoardType.challenge => Icons.emoji_events_rounded,
+};
+
+/// A stable accent colour for a board, so each tile keeps its colour.
+Color boardAccentColor(String boardId) {
+  const palette = [
+    AppColors.lavender,
+    AppColors.mustard,
+    AppColors.pink,
+    AppColors.orange,
+    AppColors.lavenderDark,
+  ];
+  final hash = boardId.codeUnits.fold<int>(0, (sum, unit) => sum + unit);
+  return palette[hash % palette.length];
+}

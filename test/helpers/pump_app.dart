@@ -2,16 +2,25 @@ import 'package:doodle_rooms/app.dart';
 import 'package:doodle_rooms/core/localization/locale_provider.dart';
 import 'package:doodle_rooms/core/router/app_router.dart';
 import 'package:doodle_rooms/features/auth/application/auth_providers.dart';
+import 'package:doodle_rooms/features/boards/application/boards_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'fake_auth_repository.dart';
+import 'fake_boards_repository.dart';
 
-/// Pumps the whole app on a phone-sized screen with [repository].
+/// Texts sent to the share sheet by [pumpApp]'s fake.
+typedef SharedTexts = List<String>;
+
+/// Pumps the whole app on a phone-sized screen with [repository] and
+/// [boards] (an empty [FakeBoardsRepository] by default). Shared texts go
+/// to [shared] instead of the system share sheet.
 Future<ProviderContainer> pumpApp(
   WidgetTester tester, {
   required FakeAuthRepository repository,
+  FakeBoardsRepository? boards,
+  SharedTexts? shared,
   Locale? locale,
 }) async {
   tester.view.physicalSize = const Size(1080, 2400);
@@ -19,7 +28,13 @@ Future<ProviderContainer> pumpApp(
   addTearDown(tester.view.reset);
 
   final container = ProviderContainer(
-    overrides: [authRepositoryProvider.overrideWithValue(repository)],
+    overrides: [
+      authRepositoryProvider.overrideWithValue(repository),
+      boardsRepositoryProvider.overrideWithValue(
+        boards ?? FakeBoardsRepository(),
+      ),
+      shareTextProvider.overrideWithValue((text) async => shared?.add(text)),
+    ],
   );
   addTearDown(container.dispose);
   if (locale != null) {

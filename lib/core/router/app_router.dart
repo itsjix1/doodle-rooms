@@ -9,10 +9,13 @@ import '../../features/auth/presentation/sign_in_screen.dart';
 import '../../features/auth/presentation/sign_up_screen.dart';
 import '../../features/auth/presentation/verify_email_screen.dart';
 import '../../features/auth/presentation/welcome_screen.dart';
+import '../../features/boards/domain/board.dart';
+import '../../features/boards/presentation/board_room_screen.dart';
+import '../../features/boards/presentation/create_board_screen.dart';
+import '../../features/boards/presentation/join_board_screen.dart';
+import '../../features/boards/presentation/quick_match_screen.dart';
 import '../../features/community/presentation/community_screen.dart';
-import '../../features/create/presentation/create_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
-import '../../features/join/presentation/join_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
 import 'app_routes.dart';
 import 'app_shell.dart';
@@ -139,7 +142,17 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: AppRoutes.create,
-                builder: (context, state) => const CreateScreen(),
+                builder: (context, state) {
+                  final visibility = BoardVisibility.fromName(
+                    state.uri.queryParameters[AppRoutes.visibilityParam],
+                  );
+                  // A new preset (quick match's "create a public board")
+                  // starts a fresh form.
+                  return CreateBoardScreen(
+                    key: ValueKey(visibility),
+                    initialVisibility: visibility,
+                  );
+                },
               ),
             ],
           ),
@@ -155,7 +168,18 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.join,
-        builder: (context, state) => const JoinScreen(),
+        builder: (context, state) => JoinBoardScreen(
+          initialCode: state.uri.queryParameters[AppRoutes.codeParam] ?? '',
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.quickMatch,
+        builder: (context, state) => const QuickMatchScreen(),
+      ),
+      GoRoute(
+        path: '${AppRoutes.board}/:id',
+        builder: (context, state) =>
+            BoardRoomScreen(boardId: state.pathParameters['id']!),
       ),
       GoRoute(
         path: AppRoutes.onboarding,

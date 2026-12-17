@@ -1,0 +1,51 @@
+import 'dart:async';
+
+import 'package:http/http.dart' as http;
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../domain/board_failure.dart';
+
+/// Error codes raised by the board RPCs as the exception message. See
+/// `supabase/migrations/*_create_boards.sql`.
+const Map<String, BoardFailure> boardRpcErrorCodes = {
+  'not_authenticated': BoardFailure.notSignedIn,
+  'profile_required': BoardFailure.profileRequired,
+  'invalid_type': BoardFailure.invalidSettings,
+  'invalid_visibility': BoardFailure.invalidSettings,
+  'invalid_max_players': BoardFailure.invalidSettings,
+  'scrapbook_must_be_private': BoardFailure.invalidSettings,
+  'type_not_available': BoardFailure.typeNotAvailable,
+  'invalid_title': BoardFailure.invalidTitle,
+  'too_many_boards': BoardFailure.tooManyBoards,
+  'board_not_found': BoardFailure.boardNotFound,
+  'board_full': BoardFailure.boardFull,
+  'board_closed': BoardFailure.boardClosed,
+  'no_board_available': BoardFailure.noBoardAvailable,
+  'not_a_member': BoardFailure.notAMember,
+  'not_admin': BoardFailure.notAdmin,
+  'member_not_found': BoardFailure.memberNotFound,
+  'cannot_remove_self': BoardFailure.cannotRemoveSelf,
+};
+
+/// Maps any error thrown while talking to the board RPCs to a
+/// [BoardFailure]. Unknown errors map to [BoardFailure.unknown].
+BoardFailure mapBoardError(Object error) {
+  if (error is BoardFailureException) return error.failure;
+  if (error is PostgrestException) {
+    final known = boardRpcErrorCodes[error.message];
+    if (known != null) return known;
+    // invalid_text_representation: a board id that is not a UUID.
+    if (error.code == '22P02') return BoardFailure.boardNotFound;
+    // PostgREST rejects an expired or invalid session with these.
+    if (error.code == 'PGRST301' || error.code == 'PGRST303') {
+      return BoardFailure.notSignedIn;
+    }
+    return BoardFailure.unknown;
+  }
+  if (error is AuthRetryableFetchException) return BoardFailure.network;
+  if (error is AuthException) return BoardFailure.notSignedIn;
+  if (error is http.ClientException || error is TimeoutException) {
+    return BoardFailure.network;
+  }
+  return BoardFailure.unknown;
+}

@@ -56,9 +56,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get activeBoardsTitle => 'لوحاتي النشطة';
 
   @override
-  String get viewAll => 'عرض الكل';
-
-  @override
   String boardMembers(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -74,20 +71,6 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String boardEditedAgo(int minutes) {
-    String _temp0 = intl.Intl.pluralLogic(
-      minutes,
-      locale: localeName,
-      other: 'عُدِّلت قبل $minutes دقيقة',
-      many: 'عُدِّلت قبل $minutes دقيقة',
-      few: 'عُدِّلت قبل $minutes دقائق',
-      two: 'عُدِّلت قبل دقيقتين',
-      one: 'عُدِّلت قبل دقيقة',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String get navHome => 'الرئيسية';
 
   @override
@@ -97,7 +80,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get navCreate => 'إنشاء';
 
   @override
-  String get navProfile => 'الملف الشخصي';
+  String get navProfile => 'حسابي';
 
   @override
   String get createScreenTitle => 'لوحة جديدة';
@@ -160,8 +143,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get usernameLabel => 'اسم المستخدم';
 
   @override
-  String get usernameHelper =>
-      'من 3 إلى 20 حرفًا: أحرف إنجليزية صغيرة وأرقام و _';
+  String get usernameHelper => 'من 3 إلى 20 حرفًا: ⁦a–z⁩ و ⁦0–9⁩ و _';
 
   @override
   String get usernameChecking => 'جارٍ التحقق من التوفر…';
@@ -482,4 +464,364 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get authErrorNotSignedIn =>
       'انتهت جلستك. يُرجى تسجيل الدخول مرة أخرى.';
+
+  @override
+  String get boardActiveJustNow => 'الآن';
+
+  @override
+  String boardActiveMinutesAgo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'قبل $count دقيقة',
+      many: 'قبل $count دقيقة',
+      few: 'قبل $count دقائق',
+      two: 'قبل دقيقتين',
+      one: 'قبل دقيقة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String boardActiveHoursAgo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'قبل $count ساعة',
+      many: 'قبل $count ساعة',
+      few: 'قبل $count ساعات',
+      two: 'قبل ساعتين',
+      one: 'قبل ساعة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String boardActiveDaysAgo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'قبل $count يوم',
+      many: 'قبل $count يومًا',
+      few: 'قبل $count أيام',
+      two: 'قبل يومين',
+      one: 'قبل يوم',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get myBoardsEmptyTitle => 'لا توجد لوحات نشطة بعد';
+
+  @override
+  String get myBoardsEmptyMessage =>
+      'أنشئ لوحة جديدة أو انضم إلى أصدقائك بالكود.';
+
+  @override
+  String get myBoardsError => 'تعذّر تحميل لوحاتك.';
+
+  @override
+  String get myBoardsLoading => 'جارٍ تحميل لوحاتك';
+
+  @override
+  String get boardTypeFree => 'رسم حر';
+
+  @override
+  String get boardTypeFreeDescription =>
+      'لوحة مفتوحة ترسمون عليها معًا كما تشاؤون.';
+
+  @override
+  String get boardTypeScrapbook => 'دفتر القصاصات';
+
+  @override
+  String get boardTypeScrapbookDescription =>
+      'دفتر خاص تجمعون فيه رسوماتكم وذكرياتكم.';
+
+  @override
+  String get boardTypeChallenge => 'تحدٍّ';
+
+  @override
+  String get boardTypeChallengeDescription =>
+      'ارسموا الموضوع نفسه، والفوز لأجمل فكرة!';
+
+  @override
+  String get soonBadge => 'قريبًا';
+
+  @override
+  String get createBoardSubtitle => 'اختر طريقة الرسم ثم ادعُ أصدقاءك.';
+
+  @override
+  String get boardTypeLabel => 'نوع اللوحة';
+
+  @override
+  String get boardTitleLabel => 'اسم اللوحة';
+
+  @override
+  String get boardTitleShuffle => 'اقتراح اسم آخر';
+
+  @override
+  String boardTitleIdea(String index) {
+    String _temp0 = intl.Intl.selectLogic(index, {
+      '0': 'قطط في الفضاء',
+      '1': 'رسومات الصيف',
+      '2': 'مدينة الأحلام',
+      '3': 'حديقة الألوان',
+      '4': 'مغامرة تحت البحر',
+      '5': 'وحوش لطيفة',
+      '6': 'رحلة إلى القمر',
+      '7': 'خربشات الأصدقاء',
+      '8': 'عالم الحلوى',
+      'other': 'ديناصورات مرحة',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get errorBoardTitleEmpty => 'اكتب اسمًا للوحة.';
+
+  @override
+  String errorBoardTitleTooLong(int max) {
+    return 'يجب ألا يتجاوز اسم اللوحة $max حرفًا.';
+  }
+
+  @override
+  String get playersLabel => 'عدد اللاعبين';
+
+  @override
+  String playersCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count لاعب',
+      many: '$count لاعبًا',
+      few: '$count لاعبين',
+      two: 'لاعبان',
+      one: 'لاعب واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get visibilityLabel => 'الخصوصية';
+
+  @override
+  String get visibilityPrivate => 'خاصة';
+
+  @override
+  String get visibilityPublic => 'عامة';
+
+  @override
+  String get visibilityPrivateHint => 'لا ينضم إليها إلا من لديه الكود.';
+
+  @override
+  String get visibilityPublicHint =>
+      'يمكن لأي شخص الانضمام إليها عبر «انضمام عشوائي».';
+
+  @override
+  String get boardInfoVoice => 'الدردشة الصوتية متاحة في الغرف الخاصة فقط.';
+
+  @override
+  String boardInfoExpiry(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'تنتهي الغرف تلقائيًا بعد $days يوم من عدم النشاط.',
+      many: 'تنتهي الغرف تلقائيًا بعد $days يومًا من عدم النشاط.',
+      few: 'تنتهي الغرف تلقائيًا بعد $days أيام من عدم النشاط.',
+      two: 'تنتهي الغرف تلقائيًا بعد يومين من عدم النشاط.',
+      one: 'تنتهي الغرف تلقائيًا بعد يوم واحد من عدم النشاط.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get createBoardSubmit => 'إنشاء اللوحة';
+
+  @override
+  String get joinCodeHeading => 'أدخل كود اللوحة';
+
+  @override
+  String get joinCodeMessage =>
+      'اطلب من أصدقائك كود لوحتهم المكوّن من 6 خانات.';
+
+  @override
+  String get joinCodeFieldLabel => 'كود اللوحة';
+
+  @override
+  String get joinCodeHelper => 'حروف إنجليزية وأرقام';
+
+  @override
+  String get joinCodePaste => 'لصق';
+
+  @override
+  String get joinCodeSubmit => 'انضمام';
+
+  @override
+  String get quickMatchSearching => 'نبحث لك عن غرفة…';
+
+  @override
+  String get quickMatchEmptyTitle => 'لا توجد غرف عامة متاحة الآن';
+
+  @override
+  String get quickMatchEmptyMessage =>
+      'أنشئ لوحة عامة ليتمكن الآخرون من الانضمام إليك.';
+
+  @override
+  String get quickMatchCreatePublic => 'إنشاء لوحة عامة';
+
+  @override
+  String get boardCodeLabel => 'الكود';
+
+  @override
+  String get copyCode => 'نسخ الكود';
+
+  @override
+  String get codeCopied => 'نُسخ الكود.';
+
+  @override
+  String get shareBoard => 'مشاركة';
+
+  @override
+  String boardShareText(String title, String code) {
+    return 'انضم إليّ في لوحة «$title» على غرف الرسم! الكود: $code';
+  }
+
+  @override
+  String boardSeats(int count, int max) {
+    return '$count من $max';
+  }
+
+  @override
+  String get membersTitle => 'الأعضاء';
+
+  @override
+  String get adminBadge => 'مشرف';
+
+  @override
+  String memberYou(String name) {
+    return '$name (أنت)';
+  }
+
+  @override
+  String memberAdminLabel(String name) {
+    return '$name، مشرف';
+  }
+
+  @override
+  String get canvasComingSoon => 'الرسم قادم قريبًا';
+
+  @override
+  String get canvasComingSoonMessage =>
+      'ادعُ أصدقاءك الآن، وستتمكنون من الرسم معًا قريبًا.';
+
+  @override
+  String get roomMenuLabel => 'خيارات اللوحة';
+
+  @override
+  String get leaveBoard => 'مغادرة اللوحة';
+
+  @override
+  String get leaveBoardConfirmTitle => 'مغادرة هذه اللوحة؟';
+
+  @override
+  String get leaveBoardConfirmMessage =>
+      'يمكنك العودة بالكود ما دامت اللوحة نشطة.';
+
+  @override
+  String get leaveBoardConfirm => 'مغادرة';
+
+  @override
+  String get cancel => 'إلغاء';
+
+  @override
+  String get manageMembers => 'إدارة الأعضاء';
+
+  @override
+  String memberActionsLabel(String name) {
+    return 'خيارات $name';
+  }
+
+  @override
+  String get promoteMember => 'تعيين مشرفًا';
+
+  @override
+  String promoteConfirmTitle(String name) {
+    return 'تعيين $name مشرفًا؟';
+  }
+
+  @override
+  String get promoteConfirmMessage => 'يستطيع المشرفون إدارة أعضاء اللوحة.';
+
+  @override
+  String get promoteConfirm => 'تعيين';
+
+  @override
+  String get removeMember => 'إزالة من اللوحة';
+
+  @override
+  String removeConfirmTitle(String name) {
+    return 'إزالة $name؟';
+  }
+
+  @override
+  String get removeConfirmMessage =>
+      'لن يتمكن من العودة إلا إذا كان لديه الكود.';
+
+  @override
+  String get removeConfirm => 'إزالة';
+
+  @override
+  String get roomNotFound => 'هذه اللوحة غير موجودة، أو لم تعد عضوًا فيها.';
+
+  @override
+  String get roomLoadError => 'تعذّر فتح هذه اللوحة.';
+
+  @override
+  String get backToHome => 'العودة إلى الرئيسية';
+
+  @override
+  String get boardErrorProfileRequired => 'أكمل إعداد حسابك أولًا.';
+
+  @override
+  String get boardErrorInvalidTitle =>
+      'لا يمكن استخدام هذا الاسم. جرّب اسمًا آخر.';
+
+  @override
+  String get boardErrorInvalidSettings =>
+      'تحقّق من إعدادات اللوحة وحاول مرة أخرى.';
+
+  @override
+  String get boardErrorTypeNotAvailable => 'هذا النوع من اللوحات غير متاح بعد.';
+
+  @override
+  String boardErrorTooManyBoards(int max) {
+    return 'وصلت إلى الحد الأقصى للوحات النشطة ($max). غادر إحدى لوحاتك لتنشئ لوحة جديدة.';
+  }
+
+  @override
+  String get boardErrorNotFound =>
+      'لم نجد لوحة بهذا الكود. تحقّق منه وحاول مرة أخرى.';
+
+  @override
+  String get boardErrorFull => 'هذه اللوحة ممتلئة.';
+
+  @override
+  String get boardErrorClosed =>
+      'انتهت هذه اللوحة ولم يعد ممكنًا الانضمام إليها.';
+
+  @override
+  String get boardErrorNotAMember => 'لم تعد عضوًا في هذه اللوحة.';
+
+  @override
+  String get boardErrorNotAdmin => 'هذا الإجراء متاح للمشرفين فقط.';
+
+  @override
+  String get boardErrorMemberNotFound => 'هذا العضو لم يعد في اللوحة.';
+
+  @override
+  String get boardErrorCannotRemoveSelf =>
+      'لا يمكنك إزالة نفسك. استخدم «مغادرة اللوحة» بدلًا من ذلك.';
+
+  @override
+  String get myBoardsEmptyAction => 'ابدأ لوحتك الأولى';
 }

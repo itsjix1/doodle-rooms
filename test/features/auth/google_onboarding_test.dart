@@ -202,7 +202,7 @@ void main() {
           reason: route,
         );
       }
-      expect(find.bySemanticsLabel('الملف الشخصي'), findsNothing);
+      expect(find.bySemanticsLabel('حسابي'), findsNothing);
 
       await tester.tap(find.text('تسجيل الخروج'));
       await tester.pumpAndSettle();
