@@ -109,6 +109,46 @@ abstract final class AppTheme {
           textStyle: textTheme.labelLarge,
         ),
       ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: AppColors.surface,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 20,
+          vertical: 16,
+        ),
+        labelStyle: textTheme.bodyLarge?.copyWith(color: AppColors.mutedText),
+        floatingLabelStyle: textTheme.bodyLarge?.copyWith(
+          color: AppColors.ink,
+          fontWeight: FontWeight.w600,
+        ),
+        helperStyle: textTheme.bodySmall?.copyWith(color: AppColors.mutedText),
+        helperMaxLines: 3,
+        errorStyle: textTheme.bodySmall?.copyWith(color: AppColors.error),
+        errorMaxLines: 3,
+        border: const OutlineInputBorder(
+          borderRadius: AppRadius.smAll,
+          borderSide: BorderSide(color: AppColors.outline, width: 1.5),
+        ),
+        enabledBorder: const OutlineInputBorder(
+          borderRadius: AppRadius.smAll,
+          borderSide: BorderSide(color: AppColors.outline, width: 1.5),
+        ),
+        focusedBorder: const OutlineInputBorder(
+          borderRadius: AppRadius.smAll,
+          borderSide: BorderSide(color: AppColors.ink, width: 2),
+        ),
+        errorBorder: const OutlineInputBorder(
+          borderRadius: AppRadius.smAll,
+          borderSide: BorderSide(color: AppColors.error, width: 1.5),
+        ),
+        focusedErrorBorder: const OutlineInputBorder(
+          borderRadius: AppRadius.smAll,
+          borderSide: BorderSide(color: AppColors.error, width: 2),
+        ),
+      ),
+      progressIndicatorTheme: const ProgressIndicatorThemeData(
+        color: AppColors.ink,
+      ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
         backgroundColor: AppColors.ink,

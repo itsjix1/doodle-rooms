@@ -8,11 +8,14 @@ class HomeHeader extends StatelessWidget {
   const HomeHeader({
     super.key,
     required this.userName,
+    this.avatarColor = AppColors.lavender,
     required this.hasUnreadNotifications,
     required this.onNotificationsPressed,
   });
 
-  final String userName;
+  /// Null while the profile is loading or unavailable.
+  final String? userName;
+  final Color avatarColor;
   final bool hasUnreadNotifications;
   final VoidCallback onNotificationsPressed;
 
@@ -20,24 +23,27 @@ class HomeHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final textTheme = Theme.of(context).textTheme;
-    final initial = userName.isEmpty ? '?' : userName.characters.first;
+    final name = userName?.trim() ?? '';
+    final hasName = name.isNotEmpty;
 
     return Row(
       children: [
         Semantics(
           container: true,
           image: true,
-          label: l10n.profileAvatarLabel(userName),
+          label: hasName ? l10n.profileAvatarLabel(name) : l10n.navProfile,
           excludeSemantics: true,
           child: Container(
             width: 52,
             height: 52,
             alignment: Alignment.center,
-            decoration: const BoxDecoration(
-              color: AppColors.lavender,
+            decoration: BoxDecoration(
+              color: avatarColor,
               shape: BoxShape.circle,
             ),
-            child: Text(initial, style: textTheme.titleLarge),
+            child: hasName
+                ? Text(name.characters.first, style: textTheme.titleLarge)
+                : const Icon(Icons.person_rounded, color: AppColors.ink),
           ),
         ),
         const SizedBox(width: 12),
@@ -46,7 +52,7 @@ class HomeHeader extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                l10n.homeGreeting(userName),
+                hasName ? l10n.homeGreeting(name) : l10n.homeGreetingNoName,
                 style: textTheme.titleLarge,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,

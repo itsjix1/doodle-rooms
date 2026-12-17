@@ -277,6 +277,468 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'English'**
   String get languageEnglish;
+
+  /// Home greeting while the user's name is not available.
+  ///
+  /// In en, this message translates to:
+  /// **'Hi!'**
+  String get homeGreetingNoName;
+
+  /// Short tagline on the welcome screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw together with friends in shared rooms.'**
+  String get welcomeTagline;
+
+  /// Welcome screen button that opens sign-up.
+  ///
+  /// In en, this message translates to:
+  /// **'Create account'**
+  String get welcomeCreateAccount;
+
+  /// Welcome screen button and links that open sign-in.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get welcomeSignIn;
+
+  /// Sign-up screen title.
+  ///
+  /// In en, this message translates to:
+  /// **'Create your account'**
+  String get signUpTitle;
+
+  /// Sign-up screen subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'It only takes a minute.'**
+  String get signUpSubtitle;
+
+  /// Sign-up form submit button.
+  ///
+  /// In en, this message translates to:
+  /// **'Create account'**
+  String get signUpSubmit;
+
+  /// Shown before the sign-in link on the sign-up screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Already have an account?'**
+  String get haveAccountPrompt;
+
+  /// Display name field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Display name'**
+  String get displayNameLabel;
+
+  /// Display name field helper text.
+  ///
+  /// In en, this message translates to:
+  /// **'How your friends will see you'**
+  String get displayNameHelper;
+
+  /// Username field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Username'**
+  String get usernameLabel;
+
+  /// Username field helper text.
+  ///
+  /// In en, this message translates to:
+  /// **'3–20 characters: lowercase English letters, numbers and _'**
+  String get usernameHelper;
+
+  /// Shown while checking if a username is free.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking availability…'**
+  String get usernameChecking;
+
+  /// Shown when the username is free.
+  ///
+  /// In en, this message translates to:
+  /// **'This username is available'**
+  String get usernameAvailable;
+
+  /// Shown when the username is already used.
+  ///
+  /// In en, this message translates to:
+  /// **'This username is taken. Try another one.'**
+  String get usernameTaken;
+
+  /// Shown when the availability check fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t check availability right now.'**
+  String get usernameCheckFailed;
+
+  /// Email field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get emailLabel;
+
+  /// Password field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get passwordLabel;
+
+  /// Password field helper text.
+  ///
+  /// In en, this message translates to:
+  /// **'At least {min} characters'**
+  String passwordHelper(int min);
+
+  /// Semantic label of the button that reveals the password.
+  ///
+  /// In en, this message translates to:
+  /// **'Show password'**
+  String get showPassword;
+
+  /// Semantic label of the button that hides the password.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide password'**
+  String get hidePassword;
+
+  /// Birth date field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Date of birth'**
+  String get birthDateLabel;
+
+  /// Birth date field hint when empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Select your date of birth'**
+  String get birthDateHint;
+
+  /// Birth date privacy note.
+  ///
+  /// In en, this message translates to:
+  /// **'Only used to confirm your age. Never shown to others.'**
+  String get birthDateHelper;
+
+  /// Validation: display name empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a display name.'**
+  String get errorDisplayNameEmpty;
+
+  /// Validation: display name too long.
+  ///
+  /// In en, this message translates to:
+  /// **'Display name can be at most {max} characters.'**
+  String errorDisplayNameTooLong(int max);
+
+  /// Validation: username empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a username.'**
+  String get errorUsernameEmpty;
+
+  /// Validation: username too short.
+  ///
+  /// In en, this message translates to:
+  /// **'Username must be at least {min} characters.'**
+  String errorUsernameTooShort(int min);
+
+  /// Validation: username too long.
+  ///
+  /// In en, this message translates to:
+  /// **'Username can be at most {max} characters.'**
+  String errorUsernameTooLong(int max);
+
+  /// Validation: username has invalid characters.
+  ///
+  /// In en, this message translates to:
+  /// **'Use only lowercase English letters, numbers and _.'**
+  String get errorUsernameInvalid;
+
+  /// Validation: email empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your email.'**
+  String get errorEmailEmpty;
+
+  /// Validation: email invalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid email address.'**
+  String get errorEmailInvalid;
+
+  /// Validation: password empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a password.'**
+  String get errorPasswordEmpty;
+
+  /// Validation: password too short.
+  ///
+  /// In en, this message translates to:
+  /// **'Password must be at least {min} characters.'**
+  String errorPasswordTooShort(int min);
+
+  /// Validation: confirm password differs.
+  ///
+  /// In en, this message translates to:
+  /// **'Passwords don\'t match.'**
+  String get errorPasswordsDontMatch;
+
+  /// Validation: birth date missing.
+  ///
+  /// In en, this message translates to:
+  /// **'Select your date of birth.'**
+  String get errorBirthDateMissing;
+
+  /// Validation: birth date in the future.
+  ///
+  /// In en, this message translates to:
+  /// **'Date of birth can\'t be in the future.'**
+  String get errorBirthDateInFuture;
+
+  /// Validation: user is younger than the minimum age.
+  ///
+  /// In en, this message translates to:
+  /// **'Sorry, you need to be at least {age} to join. We\'d love to see you when you\'re older!'**
+  String errorTooYoung(int age);
+
+  /// Validation: verification code is not 6 digits.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the 6-digit code.'**
+  String get errorOtpInvalid;
+
+  /// Verify email screen title.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your email'**
+  String get verifyEmailTitle;
+
+  /// Verify email instructions, followed by the email address.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the 6-digit code we sent to:'**
+  String get verifyEmailMessage;
+
+  /// Verification code field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Verification code'**
+  String get codeFieldLabel;
+
+  /// Button that submits a verification code.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify'**
+  String get verifyButton;
+
+  /// Button that sends a new code.
+  ///
+  /// In en, this message translates to:
+  /// **'Resend code'**
+  String get resendCode;
+
+  /// Disabled resend button with the remaining cooldown.
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds, plural, =1{Resend code in 1 second} other{Resend code in {seconds} seconds}}'**
+  String resendCodeIn(int seconds);
+
+  /// Confirmation after resending a code.
+  ///
+  /// In en, this message translates to:
+  /// **'We sent you a new code.'**
+  String get codeResent;
+
+  /// Sign-in screen title.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome back'**
+  String get signInTitle;
+
+  /// Sign-in screen subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to keep drawing.'**
+  String get signInSubtitle;
+
+  /// Sign-in form submit button.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get signInSubmit;
+
+  /// Link from sign-in to password reset.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot password?'**
+  String get forgotPasswordLink;
+
+  /// Shown before the sign-up link on the sign-in screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Don\'t have an account?'**
+  String get noAccountPrompt;
+
+  /// Shown when signing in before confirming the email.
+  ///
+  /// In en, this message translates to:
+  /// **'Your email isn\'t confirmed yet. Enter the code we sent you.'**
+  String get emailNotConfirmedCodeSent;
+
+  /// Password reset screen title.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset your password'**
+  String get forgotPasswordTitle;
+
+  /// Password reset, email step instructions.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your account email and we\'ll send you a 6-digit code.'**
+  String get forgotPasswordEmailMessage;
+
+  /// Password reset, send code button.
+  ///
+  /// In en, this message translates to:
+  /// **'Send code'**
+  String get sendCodeButton;
+
+  /// Password reset, code step instructions, followed by the email address.
+  ///
+  /// In en, this message translates to:
+  /// **'If an account exists for this email, we sent a 6-digit code to:'**
+  String get forgotPasswordCodeMessage;
+
+  /// Password reset, go back to the email step.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a different email'**
+  String get useDifferentEmail;
+
+  /// Password reset, new password step title.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a new password'**
+  String get newPasswordTitle;
+
+  /// New password field label.
+  ///
+  /// In en, this message translates to:
+  /// **'New password'**
+  String get newPasswordLabel;
+
+  /// Confirm password field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm password'**
+  String get confirmPasswordLabel;
+
+  /// Password reset, save button.
+  ///
+  /// In en, this message translates to:
+  /// **'Save password'**
+  String get savePasswordButton;
+
+  /// Confirmation after changing the password.
+  ///
+  /// In en, this message translates to:
+  /// **'Your password has been updated.'**
+  String get passwordUpdated;
+
+  /// Profile screen sign-out button.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get signOut;
+
+  /// Auth error: wrong email or password.
+  ///
+  /// In en, this message translates to:
+  /// **'Incorrect email or password.'**
+  String get authErrorInvalidCredentials;
+
+  /// Auth error: email not confirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Please confirm your email first.'**
+  String get authErrorEmailNotConfirmed;
+
+  /// Auth error: email already registered.
+  ///
+  /// In en, this message translates to:
+  /// **'An account with this email already exists. Try signing in.'**
+  String get authErrorEmailAlreadyRegistered;
+
+  /// Auth error: weak password.
+  ///
+  /// In en, this message translates to:
+  /// **'This password is too weak. Try a longer one that mixes letters and numbers.'**
+  String get authErrorWeakPassword;
+
+  /// Auth error: new password equals the old one.
+  ///
+  /// In en, this message translates to:
+  /// **'Your new password must be different from your old one.'**
+  String get authErrorSamePassword;
+
+  /// Auth error: wrong or expired code.
+  ///
+  /// In en, this message translates to:
+  /// **'This code is incorrect or has expired.'**
+  String get authErrorInvalidCode;
+
+  /// Auth error: invalid email.
+  ///
+  /// In en, this message translates to:
+  /// **'This email address isn\'t valid.'**
+  String get authErrorInvalidEmail;
+
+  /// Auth error: rate limited.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts. Please wait a moment and try again.'**
+  String get authErrorTooManyRequests;
+
+  /// Auth error: the server rejected the sign-up data.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t create your account. Please check your details and try again.'**
+  String get authErrorSignUpRejected;
+
+  /// Auth error: sign-ups disabled.
+  ///
+  /// In en, this message translates to:
+  /// **'New sign-ups are closed right now.'**
+  String get authErrorSignUpDisabled;
+
+  /// Auth error: network problem.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection. Check your internet and try again.'**
+  String get authErrorNetwork;
+
+  /// Auth error: anything unexpected.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Please try again.'**
+  String get authErrorUnknown;
+
+  /// Title shown when the app configuration is missing.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t start the app'**
+  String get configErrorTitle;
+
+  /// Message shown when the app configuration is missing.
+  ///
+  /// In en, this message translates to:
+  /// **'The app can\'t connect to its server right now. Please update the app or try again later.'**
+  String get configErrorMessage;
 }
 
 class _AppLocalizationsDelegate

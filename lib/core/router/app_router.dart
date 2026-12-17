@@ -1,6 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
+import '../../features/auth/application/auth_providers.dart';
+import '../../features/auth/presentation/forgot_password_screen.dart';
+import '../../features/auth/presentation/sign_in_screen.dart';
+import '../../features/auth/presentation/sign_up_screen.dart';
+import '../../features/auth/presentation/verify_email_screen.dart';
+import '../../features/auth/presentation/welcome_screen.dart';
 import '../../features/community/presentation/community_screen.dart';
 import '../../features/create/presentation/create_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
@@ -8,12 +15,58 @@ import '../../features/join/presentation/join_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
 import 'app_routes.dart';
 import 'app_shell.dart';
+import 'auth_redirect.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
+  // Re-runs the redirect when the auth state changes, without rebuilding
+  // the router (which would reset navigation).
+  final refresh = ValueNotifier<int>(0);
+  ref.listen(isSignedInProvider, (_, _) => refresh.value++);
+  ref.listen(passwordRecoveryProvider, (_, _) => refresh.value++);
+
+  String emailFrom(GoRouterState state) =>
+      state.uri.queryParameters[AppRoutes.emailParam] ?? '';
+
   final router = GoRouter(
     initialLocation: AppRoutes.home,
+    refreshListenable: refresh,
+    redirect: (context, state) => authRedirect(
+      location: state.matchedLocation,
+      isSignedIn: ref.read(isSignedInProvider),
+      isRecoveringPassword: ref.read(passwordRecoveryProvider),
+    ),
     routes: [
       GoRoute(path: '/', redirect: (_, _) => AppRoutes.home),
+      GoRoute(
+        path: AppRoutes.welcome,
+        builder: (context, state) => const WelcomeScreen(),
+        routes: [
+          GoRoute(
+            path: 'sign-up',
+            builder: (context, state) => const SignUpScreen(),
+            routes: [
+              GoRoute(
+                path: 'verify-email',
+                redirect: (context, state) =>
+                    emailFrom(state).isEmpty ? AppRoutes.signUp : null,
+                builder: (context, state) =>
+                    VerifyEmailScreen(email: emailFrom(state)),
+              ),
+            ],
+          ),
+          GoRoute(
+            path: 'sign-in',
+            builder: (context, state) => const SignInScreen(),
+            routes: [
+              GoRoute(
+                path: 'forgot-password',
+                builder: (context, state) =>
+                    ForgotPasswordScreen(initialEmail: emailFrom(state)),
+              ),
+            ],
+          ),
+        ],
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) =>
             AppShell(navigationShell: navigationShell),
@@ -58,6 +111,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
     ],
   );
-  ref.onDispose(router.dispose);
+  ref.onDispose(() {
+    router.dispose();
+    refresh.dispose();
+  });
   return router;
 });

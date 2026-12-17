@@ -119,4 +119,268 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get languageEnglish => 'English';
+
+  @override
+  String get homeGreetingNoName => 'Hi!';
+
+  @override
+  String get welcomeTagline => 'Draw together with friends in shared rooms.';
+
+  @override
+  String get welcomeCreateAccount => 'Create account';
+
+  @override
+  String get welcomeSignIn => 'Sign in';
+
+  @override
+  String get signUpTitle => 'Create your account';
+
+  @override
+  String get signUpSubtitle => 'It only takes a minute.';
+
+  @override
+  String get signUpSubmit => 'Create account';
+
+  @override
+  String get haveAccountPrompt => 'Already have an account?';
+
+  @override
+  String get displayNameLabel => 'Display name';
+
+  @override
+  String get displayNameHelper => 'How your friends will see you';
+
+  @override
+  String get usernameLabel => 'Username';
+
+  @override
+  String get usernameHelper =>
+      '3–20 characters: lowercase English letters, numbers and _';
+
+  @override
+  String get usernameChecking => 'Checking availability…';
+
+  @override
+  String get usernameAvailable => 'This username is available';
+
+  @override
+  String get usernameTaken => 'This username is taken. Try another one.';
+
+  @override
+  String get usernameCheckFailed => 'Couldn\'t check availability right now.';
+
+  @override
+  String get emailLabel => 'Email';
+
+  @override
+  String get passwordLabel => 'Password';
+
+  @override
+  String passwordHelper(int min) {
+    return 'At least $min characters';
+  }
+
+  @override
+  String get showPassword => 'Show password';
+
+  @override
+  String get hidePassword => 'Hide password';
+
+  @override
+  String get birthDateLabel => 'Date of birth';
+
+  @override
+  String get birthDateHint => 'Select your date of birth';
+
+  @override
+  String get birthDateHelper =>
+      'Only used to confirm your age. Never shown to others.';
+
+  @override
+  String get errorDisplayNameEmpty => 'Enter a display name.';
+
+  @override
+  String errorDisplayNameTooLong(int max) {
+    return 'Display name can be at most $max characters.';
+  }
+
+  @override
+  String get errorUsernameEmpty => 'Choose a username.';
+
+  @override
+  String errorUsernameTooShort(int min) {
+    return 'Username must be at least $min characters.';
+  }
+
+  @override
+  String errorUsernameTooLong(int max) {
+    return 'Username can be at most $max characters.';
+  }
+
+  @override
+  String get errorUsernameInvalid =>
+      'Use only lowercase English letters, numbers and _.';
+
+  @override
+  String get errorEmailEmpty => 'Enter your email.';
+
+  @override
+  String get errorEmailInvalid => 'Enter a valid email address.';
+
+  @override
+  String get errorPasswordEmpty => 'Enter a password.';
+
+  @override
+  String errorPasswordTooShort(int min) {
+    return 'Password must be at least $min characters.';
+  }
+
+  @override
+  String get errorPasswordsDontMatch => 'Passwords don\'t match.';
+
+  @override
+  String get errorBirthDateMissing => 'Select your date of birth.';
+
+  @override
+  String get errorBirthDateInFuture => 'Date of birth can\'t be in the future.';
+
+  @override
+  String errorTooYoung(int age) {
+    return 'Sorry, you need to be at least $age to join. We\'d love to see you when you\'re older!';
+  }
+
+  @override
+  String get errorOtpInvalid => 'Enter the 6-digit code.';
+
+  @override
+  String get verifyEmailTitle => 'Check your email';
+
+  @override
+  String get verifyEmailMessage => 'Enter the 6-digit code we sent to:';
+
+  @override
+  String get codeFieldLabel => 'Verification code';
+
+  @override
+  String get verifyButton => 'Verify';
+
+  @override
+  String get resendCode => 'Resend code';
+
+  @override
+  String resendCodeIn(int seconds) {
+    String _temp0 = intl.Intl.pluralLogic(
+      seconds,
+      locale: localeName,
+      other: 'Resend code in $seconds seconds',
+      one: 'Resend code in 1 second',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get codeResent => 'We sent you a new code.';
+
+  @override
+  String get signInTitle => 'Welcome back';
+
+  @override
+  String get signInSubtitle => 'Sign in to keep drawing.';
+
+  @override
+  String get signInSubmit => 'Sign in';
+
+  @override
+  String get forgotPasswordLink => 'Forgot password?';
+
+  @override
+  String get noAccountPrompt => 'Don\'t have an account?';
+
+  @override
+  String get emailNotConfirmedCodeSent =>
+      'Your email isn\'t confirmed yet. Enter the code we sent you.';
+
+  @override
+  String get forgotPasswordTitle => 'Reset your password';
+
+  @override
+  String get forgotPasswordEmailMessage =>
+      'Enter your account email and we\'ll send you a 6-digit code.';
+
+  @override
+  String get sendCodeButton => 'Send code';
+
+  @override
+  String get forgotPasswordCodeMessage =>
+      'If an account exists for this email, we sent a 6-digit code to:';
+
+  @override
+  String get useDifferentEmail => 'Use a different email';
+
+  @override
+  String get newPasswordTitle => 'Choose a new password';
+
+  @override
+  String get newPasswordLabel => 'New password';
+
+  @override
+  String get confirmPasswordLabel => 'Confirm password';
+
+  @override
+  String get savePasswordButton => 'Save password';
+
+  @override
+  String get passwordUpdated => 'Your password has been updated.';
+
+  @override
+  String get signOut => 'Sign out';
+
+  @override
+  String get authErrorInvalidCredentials => 'Incorrect email or password.';
+
+  @override
+  String get authErrorEmailNotConfirmed => 'Please confirm your email first.';
+
+  @override
+  String get authErrorEmailAlreadyRegistered =>
+      'An account with this email already exists. Try signing in.';
+
+  @override
+  String get authErrorWeakPassword =>
+      'This password is too weak. Try a longer one that mixes letters and numbers.';
+
+  @override
+  String get authErrorSamePassword =>
+      'Your new password must be different from your old one.';
+
+  @override
+  String get authErrorInvalidCode => 'This code is incorrect or has expired.';
+
+  @override
+  String get authErrorInvalidEmail => 'This email address isn\'t valid.';
+
+  @override
+  String get authErrorTooManyRequests =>
+      'Too many attempts. Please wait a moment and try again.';
+
+  @override
+  String get authErrorSignUpRejected =>
+      'We couldn\'t create your account. Please check your details and try again.';
+
+  @override
+  String get authErrorSignUpDisabled => 'New sign-ups are closed right now.';
+
+  @override
+  String get authErrorNetwork =>
+      'No connection. Check your internet and try again.';
+
+  @override
+  String get authErrorUnknown => 'Something went wrong. Please try again.';
+
+  @override
+  String get configErrorTitle => 'Can\'t start the app';
+
+  @override
+  String get configErrorMessage =>
+      'The app can\'t connect to its server right now. Please update the app or try again later.';
 }

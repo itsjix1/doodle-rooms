@@ -1,13 +1,11 @@
 // SAMPLE DATA: static placeholder content used only to build the home
-// screen UI. Replace with real user and board data once the backend exists.
+// screen UI. Replace with real notification and board data once those
+// features exist. The user's name now comes from their profile.
 
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../domain/board_summary.dart';
-
-/// Sample display name for the signed-in user.
-const String sampleUserName = 'سارة';
 
 /// Sample flag for the notification dot.
 const bool sampleHasUnreadNotifications = true;

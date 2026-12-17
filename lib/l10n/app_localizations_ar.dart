@@ -125,4 +125,274 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get languageEnglish => 'English';
+
+  @override
+  String get homeGreetingNoName => 'أهلاً!';
+
+  @override
+  String get welcomeTagline => 'ارسم مع أصدقائك معًا في غرف مشتركة.';
+
+  @override
+  String get welcomeCreateAccount => 'إنشاء حساب';
+
+  @override
+  String get welcomeSignIn => 'تسجيل الدخول';
+
+  @override
+  String get signUpTitle => 'أنشئ حسابك';
+
+  @override
+  String get signUpSubtitle => 'لن يستغرق الأمر سوى دقيقة.';
+
+  @override
+  String get signUpSubmit => 'إنشاء الحساب';
+
+  @override
+  String get haveAccountPrompt => 'لديك حساب بالفعل؟';
+
+  @override
+  String get displayNameLabel => 'الاسم الظاهر';
+
+  @override
+  String get displayNameHelper => 'الاسم الذي سيراه أصدقاؤك';
+
+  @override
+  String get usernameLabel => 'اسم المستخدم';
+
+  @override
+  String get usernameHelper =>
+      'من 3 إلى 20 حرفًا: أحرف إنجليزية صغيرة وأرقام و _';
+
+  @override
+  String get usernameChecking => 'جارٍ التحقق من التوفر…';
+
+  @override
+  String get usernameAvailable => 'اسم المستخدم هذا متاح';
+
+  @override
+  String get usernameTaken => 'اسم المستخدم هذا محجوز. جرّب اسمًا آخر.';
+
+  @override
+  String get usernameCheckFailed => 'تعذّر التحقق من التوفر الآن.';
+
+  @override
+  String get emailLabel => 'البريد الإلكتروني';
+
+  @override
+  String get passwordLabel => 'كلمة المرور';
+
+  @override
+  String passwordHelper(int min) {
+    return '$min أحرف على الأقل';
+  }
+
+  @override
+  String get showPassword => 'إظهار كلمة المرور';
+
+  @override
+  String get hidePassword => 'إخفاء كلمة المرور';
+
+  @override
+  String get birthDateLabel => 'تاريخ الميلاد';
+
+  @override
+  String get birthDateHint => 'اختر تاريخ ميلادك';
+
+  @override
+  String get birthDateHelper => 'يُستخدم فقط للتحقق من عمرك، ولن يظهر لأي أحد.';
+
+  @override
+  String get errorDisplayNameEmpty => 'أدخل الاسم الظاهر.';
+
+  @override
+  String errorDisplayNameTooLong(int max) {
+    return 'يجب ألا يتجاوز الاسم الظاهر $max حرفًا.';
+  }
+
+  @override
+  String get errorUsernameEmpty => 'اختر اسم مستخدم.';
+
+  @override
+  String errorUsernameTooShort(int min) {
+    return 'يجب أن يتكوّن اسم المستخدم من $min أحرف على الأقل.';
+  }
+
+  @override
+  String errorUsernameTooLong(int max) {
+    return 'يجب ألا يتجاوز اسم المستخدم $max حرفًا.';
+  }
+
+  @override
+  String get errorUsernameInvalid =>
+      'استخدم أحرفًا إنجليزية صغيرة وأرقامًا والشرطة السفلية (_) فقط.';
+
+  @override
+  String get errorEmailEmpty => 'أدخل بريدك الإلكتروني.';
+
+  @override
+  String get errorEmailInvalid => 'أدخل عنوان بريد إلكتروني صحيحًا.';
+
+  @override
+  String get errorPasswordEmpty => 'أدخل كلمة المرور.';
+
+  @override
+  String errorPasswordTooShort(int min) {
+    return 'يجب أن تتكوّن كلمة المرور من $min أحرف على الأقل.';
+  }
+
+  @override
+  String get errorPasswordsDontMatch => 'كلمتا المرور غير متطابقتين.';
+
+  @override
+  String get errorBirthDateMissing => 'اختر تاريخ ميلادك.';
+
+  @override
+  String get errorBirthDateInFuture =>
+      'لا يمكن أن يكون تاريخ الميلاد في المستقبل.';
+
+  @override
+  String errorTooYoung(int age) {
+    return 'عذرًا، يجب أن يكون عمرك $age عامًا على الأقل للانضمام. يسعدنا انضمامك إلينا عندما تكبر!';
+  }
+
+  @override
+  String get errorOtpInvalid => 'أدخل الرمز المكوّن من 6 أرقام.';
+
+  @override
+  String get verifyEmailTitle => 'تحقّق من بريدك الإلكتروني';
+
+  @override
+  String get verifyEmailMessage =>
+      'أدخل الرمز المكوّن من 6 أرقام الذي أرسلناه إلى:';
+
+  @override
+  String get codeFieldLabel => 'رمز التحقق';
+
+  @override
+  String get verifyButton => 'تحقّق';
+
+  @override
+  String get resendCode => 'إعادة إرسال الرمز';
+
+  @override
+  String resendCodeIn(int seconds) {
+    String _temp0 = intl.Intl.pluralLogic(
+      seconds,
+      locale: localeName,
+      other: 'إعادة الإرسال بعد $seconds ثانية',
+      many: 'إعادة الإرسال بعد $seconds ثانية',
+      few: 'إعادة الإرسال بعد $seconds ثوانٍ',
+      two: 'إعادة الإرسال بعد ثانيتين',
+      one: 'إعادة الإرسال بعد ثانية واحدة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get codeResent => 'أرسلنا إليك رمزًا جديدًا.';
+
+  @override
+  String get signInTitle => 'مرحبًا بعودتك';
+
+  @override
+  String get signInSubtitle => 'سجّل الدخول لتواصل الرسم.';
+
+  @override
+  String get signInSubmit => 'تسجيل الدخول';
+
+  @override
+  String get forgotPasswordLink => 'نسيت كلمة المرور؟';
+
+  @override
+  String get noAccountPrompt => 'ليس لديك حساب؟';
+
+  @override
+  String get emailNotConfirmedCodeSent =>
+      'لم يُؤكَّد بريدك الإلكتروني بعد. أدخل الرمز الذي أرسلناه إليك.';
+
+  @override
+  String get forgotPasswordTitle => 'إعادة تعيين كلمة المرور';
+
+  @override
+  String get forgotPasswordEmailMessage =>
+      'أدخل البريد الإلكتروني لحسابك وسنرسل إليك رمزًا مكوّنًا من 6 أرقام.';
+
+  @override
+  String get sendCodeButton => 'إرسال الرمز';
+
+  @override
+  String get forgotPasswordCodeMessage =>
+      'إذا كان هناك حساب بهذا البريد، فقد أرسلنا رمزًا مكوّنًا من 6 أرقام إلى:';
+
+  @override
+  String get useDifferentEmail => 'استخدام بريد إلكتروني آخر';
+
+  @override
+  String get newPasswordTitle => 'اختر كلمة مرور جديدة';
+
+  @override
+  String get newPasswordLabel => 'كلمة المرور الجديدة';
+
+  @override
+  String get confirmPasswordLabel => 'تأكيد كلمة المرور';
+
+  @override
+  String get savePasswordButton => 'حفظ كلمة المرور';
+
+  @override
+  String get passwordUpdated => 'تم تحديث كلمة المرور.';
+
+  @override
+  String get signOut => 'تسجيل الخروج';
+
+  @override
+  String get authErrorInvalidCredentials =>
+      'البريد الإلكتروني أو كلمة المرور غير صحيحة.';
+
+  @override
+  String get authErrorEmailNotConfirmed =>
+      'يُرجى تأكيد بريدك الإلكتروني أولًا.';
+
+  @override
+  String get authErrorEmailAlreadyRegistered =>
+      'يوجد حساب بهذا البريد الإلكتروني بالفعل. جرّب تسجيل الدخول.';
+
+  @override
+  String get authErrorWeakPassword =>
+      'كلمة المرور هذه ضعيفة. جرّب كلمة أطول تجمع بين الأحرف والأرقام.';
+
+  @override
+  String get authErrorSamePassword =>
+      'يجب أن تختلف كلمة المرور الجديدة عن القديمة.';
+
+  @override
+  String get authErrorInvalidCode => 'هذا الرمز غير صحيح أو انتهت صلاحيته.';
+
+  @override
+  String get authErrorInvalidEmail => 'عنوان البريد الإلكتروني هذا غير صالح.';
+
+  @override
+  String get authErrorTooManyRequests =>
+      'محاولات كثيرة جدًا. يُرجى الانتظار قليلًا ثم المحاولة مرة أخرى.';
+
+  @override
+  String get authErrorSignUpRejected =>
+      'تعذّر إنشاء حسابك. يُرجى مراجعة بياناتك والمحاولة مرة أخرى.';
+
+  @override
+  String get authErrorSignUpDisabled => 'التسجيل الجديد مغلق حاليًا.';
+
+  @override
+  String get authErrorNetwork =>
+      'لا يوجد اتصال. تحقّق من الإنترنت وحاول مرة أخرى.';
+
+  @override
+  String get authErrorUnknown => 'حدث خطأ ما. يُرجى المحاولة مرة أخرى.';
+
+  @override
+  String get configErrorTitle => 'تعذّر تشغيل التطبيق';
+
+  @override
+  String get configErrorMessage =>
+      'لا يمكن للتطبيق الاتصال بالخادم حاليًا. يُرجى تحديث التطبيق أو المحاولة لاحقًا.';
 }

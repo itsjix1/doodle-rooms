@@ -51,3 +51,6 @@ app.*.map.json
 .env
 .env.*
 !.env.example
+
+# Supabase keys passed with --dart-define-from-file (see env.example.json)
+env.json

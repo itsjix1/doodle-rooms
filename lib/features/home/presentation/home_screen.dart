@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -5,13 +6,14 @@ import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/floating_nav_bar.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../auth/application/auth_providers.dart';
 import '../data/sample_home_data.dart';
 import 'widgets/board_tile.dart';
 import 'widgets/create_board_card.dart';
 import 'widgets/home_header.dart';
 import 'widgets/join_option_card.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
   void _showComingSoon(BuildContext context) {
@@ -24,9 +26,10 @@ class HomeScreen extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final textTheme = Theme.of(context).textTheme;
+    final profile = ref.watch(currentProfileProvider).value;
 
     return SafeArea(
       bottom: false,
@@ -39,7 +42,8 @@ class HomeScreen extends StatelessWidget {
         ),
         children: [
           HomeHeader(
-            userName: sampleUserName,
+            userName: profile?.displayName,
+            avatarColor: profile?.avatarColor ?? AppColors.lavender,
             hasUnreadNotifications: sampleHasUnreadNotifications,
             onNotificationsPressed: () => _showComingSoon(context),
           ),
