@@ -5,7 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/placeholder_view.dart';
+import '../../../core/widgets/task_scaffold.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../auth/presentation/widgets/loading_button.dart';
 import '../application/boards_providers.dart';
 import '../domain/board.dart';
 import '../domain/board_failure.dart';
@@ -55,45 +57,55 @@ class _QuickMatchScreenState extends ConsumerState<QuickMatchScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
 
-    return Scaffold(
-      appBar: AppBar(
-        leading: BackButton(
-          onPressed: () =>
-              context.canPop() ? context.pop() : context.go(AppRoutes.home),
-        ),
-        title: Text(l10n.joinRandomTitle),
-      ),
-      body: SafeArea(
-        child: switch (_failure) {
-          null => const _Searching(),
-          BoardFailure.noBoardAvailable => PlaceholderView(
-            icon: Icons.weekend_rounded,
-            title: l10n.quickMatchEmptyTitle,
-            message: l10n.quickMatchEmptyMessage,
-            accentColor: AppColors.mustard,
-            footer: Column(
-              children: [
-                FilledButton.icon(
-                  onPressed: () => context.go(
-                    AppRoutes.createWith(visibility: BoardVisibility.public),
-                  ),
-                  icon: const Icon(Icons.add_rounded),
-                  label: Text(l10n.quickMatchCreatePublic),
-                ),
-                const SizedBox(height: 12),
-                OutlinedButton(onPressed: _search, child: Text(l10n.retry)),
-              ],
+    final failure = _failure;
+
+    return TaskScaffold(
+      title: l10n.joinRandomTitle,
+      bottomAction: switch (failure) {
+        null => null,
+        BoardFailure.noBoardAvailable => Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            FilledButton.icon(
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(54),
+              ),
+              // Quick match makes way for the create screen, so closing
+              // that returns to where the search started.
+              onPressed: () => context.pushReplacement(
+                AppRoutes.createWith(visibility: BoardVisibility.public),
+              ),
+              icon: const Icon(Icons.add_rounded),
+              label: Text(l10n.quickMatchCreatePublic),
             ),
-          ),
-          final failure => PlaceholderView(
-            icon: Icons.cloud_off_rounded,
-            title: l10n.joinRandomTitle,
-            message: l10n.boardFailureMessage(failure),
-            accentColor: AppColors.pink,
-            footer: FilledButton(onPressed: _search, child: Text(l10n.retry)),
-          ),
-        },
-      ),
+            const SizedBox(height: 10),
+            OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(54),
+              ),
+              onPressed: _search,
+              child: Text(l10n.retry),
+            ),
+          ],
+        ),
+        _ => LoadingButton(label: l10n.retry, onPressed: _search),
+      },
+      body: switch (failure) {
+        null => const _Searching(),
+        BoardFailure.noBoardAvailable => PlaceholderView(
+          icon: Icons.weekend_rounded,
+          title: l10n.quickMatchEmptyTitle,
+          message: l10n.quickMatchEmptyMessage,
+          accentColor: AppColors.mustard,
+        ),
+        final failure => PlaceholderView(
+          icon: Icons.cloud_off_rounded,
+          title: l10n.joinRandomTitle,
+          message: l10n.boardFailureMessage(failure),
+          accentColor: AppColors.pink,
+        ),
+      },
     );
   }
 }

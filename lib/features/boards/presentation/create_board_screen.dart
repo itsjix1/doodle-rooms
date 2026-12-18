@@ -7,8 +7,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
-import '../../../core/widgets/floating_nav_bar.dart';
 import '../../../core/widgets/pill_label.dart';
+import '../../../core/widgets/task_scaffold.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../auth/presentation/widgets/form_error_banner.dart';
 import '../../auth/presentation/widgets/loading_button.dart';
@@ -99,9 +99,9 @@ class _CreateBoardScreenState extends ConsumerState<CreateBoardScreen> {
           );
       ref.invalidate(myBoardsProvider);
       if (!mounted) return;
-      setState(() => _loading = false);
-      _suggestTitle();
-      context.go(AppRoutes.boardPath(board.id));
+      // The room takes this screen's place: back from it returns to where
+      // creating started.
+      context.pushReplacement(AppRoutes.boardPath(board.id));
     } catch (error) {
       if (!mounted) return;
       setState(() {
@@ -116,37 +116,40 @@ class _CreateBoardScreenState extends ConsumerState<CreateBoardScreen> {
     final l10n = AppLocalizations.of(context);
     final textTheme = Theme.of(context).textTheme;
 
-    return SafeArea(
-      bottom: false,
-      child: Form(
+    return TaskScaffold(
+      closeIcon: true,
+      title: l10n.createScreenTitle,
+      bottomAction: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (_failure != null) ...[
+            FormErrorBanner(message: l10n.boardFailureMessage(_failure!)),
+            const SizedBox(height: 12),
+          ],
+          LoadingButton(
+            label: l10n.createBoardSubmit,
+            loading: _loading,
+            onPressed: _submit,
+          ),
+        ],
+      ),
+      body: Form(
         key: _formKey,
         // Not a lazy ListView: every field must exist for the form to
         // validate it.
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(
-            20,
-            16,
-            20,
-            FloatingNavBar.reservedHeight,
-          ),
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Semantics(
-                header: true,
-                child: Text(
-                  l10n.createScreenTitle,
-                  style: textTheme.headlineSmall,
-                ),
-              ),
-              const SizedBox(height: 4),
               Text(
                 l10n.createBoardSubtitle,
                 style: textTheme.bodyMedium?.copyWith(
                   color: AppColors.mutedText,
                 ),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 20),
               _SectionLabel(l10n.boardTypeLabel),
               for (final type in BoardType.values) ...[
                 _BoardTypeCard(
@@ -235,16 +238,6 @@ class _CreateBoardScreenState extends ConsumerState<CreateBoardScreen> {
               ),
               const SizedBox(height: 20),
               const _BoardInfoNote(),
-              const SizedBox(height: 24),
-              if (_failure != null) ...[
-                FormErrorBanner(message: l10n.boardFailureMessage(_failure!)),
-                const SizedBox(height: 16),
-              ],
-              LoadingButton(
-                label: l10n.createBoardSubmit,
-                loading: _loading,
-                onPressed: _submit,
-              ),
             ],
           ),
         ),

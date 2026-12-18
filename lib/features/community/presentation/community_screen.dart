@@ -16,7 +16,7 @@ class CommunityScreen extends StatelessWidget {
     return SafeArea(
       bottom: false,
       child: Padding(
-        padding: const EdgeInsets.only(bottom: FloatingNavBar.reservedHeight),
+        padding: EdgeInsets.only(bottom: ShellScrollPadding.of(context)),
         child: PlaceholderView(
           icon: Icons.groups_rounded,
           title: l10n.communityScreenTitle,

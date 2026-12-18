@@ -14,6 +14,7 @@ import 'widgets/guest_boards_prompt.dart';
 import 'widgets/home_header.dart';
 import 'widgets/join_option_card.dart';
 import 'widgets/my_boards_section.dart';
+import 'widgets/practice_canvas_card.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -56,11 +57,11 @@ class HomeScreen extends ConsumerWidget {
         child: ListView(
           // Pull to refresh even when the content is shorter than the screen.
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(
+          padding: EdgeInsets.fromLTRB(
             20,
             16,
             20,
-            FloatingNavBar.reservedHeight,
+            ShellScrollPadding.of(context),
           ),
           children: [
             HomeHeader(
@@ -72,7 +73,9 @@ class HomeScreen extends ConsumerWidget {
               onNotificationsPressed: () => _showComingSoon(context),
             ),
             const SizedBox(height: 24),
-            CreateBoardCard(onCreate: () => openGated(AppRoutes.create)),
+            CreateBoardCard(
+              onCreate: () => openGated(AppRoutes.create, push: true),
+            ),
             const SizedBox(height: 14),
             IntrinsicHeight(
               child: Row(
@@ -100,6 +103,9 @@ class HomeScreen extends ConsumerWidget {
                 ],
               ),
             ),
+            const SizedBox(height: 14),
+            // Open to guests: nothing is sent or kept.
+            PracticeCanvasCard(onTap: () => context.push(AppRoutes.practice)),
             const SizedBox(height: 28),
             Semantics(
               header: true,
@@ -113,7 +119,9 @@ class HomeScreen extends ConsumerWidget {
                 ),
               )
             else
-              MyBoardsSection(onCreate: () => openGated(AppRoutes.create)),
+              MyBoardsSection(
+                onCreate: () => openGated(AppRoutes.create, push: true),
+              ),
           ],
         ),
       ),

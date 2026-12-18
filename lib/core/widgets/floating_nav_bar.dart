@@ -27,12 +27,22 @@ class FloatingNavBar extends StatelessWidget {
     required this.onSelected,
   });
 
-  /// Vertical space content should leave free so it is not hidden behind
-  /// the bar (bar height plus its outer margin).
-  static const double reservedHeight = _barHeight + _bottomMargin + 16;
+  /// Height of the bar itself.
+  static const double barHeight = 68;
 
-  static const double _barHeight = 68;
-  static const double _bottomMargin = 12;
+  /// Gap between the bar and the bottom of the safe area (above the
+  /// system gesture bar or navigation buttons).
+  static const double bottomMargin = 12;
+
+  /// Extra space between the last scrolled item and the top of the bar.
+  static const double contentGap = 24;
+
+  /// Bottom padding a scrollable screen behind the bar needs so its last
+  /// item can scroll fully above it: the bar, its margin, the system
+  /// bottom inset ([systemInset]) and [contentGap]. Screens read it with
+  /// [ShellScrollPadding.of].
+  static double scrollPaddingFor(double systemInset) =>
+      barHeight + bottomMargin + systemInset + contentGap;
 
   final List<FloatingNavBarItem> items;
   final int selectedIndex;
@@ -42,9 +52,9 @@ class FloatingNavBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return SafeArea(
       top: false,
-      minimum: const EdgeInsets.fromLTRB(20, 0, 20, _bottomMargin),
       child: Container(
-        height: _barHeight,
+        margin: const EdgeInsets.fromLTRB(20, 0, 20, bottomMargin),
+        height: barHeight,
         padding: const EdgeInsets.all(8),
         decoration: const BoxDecoration(
           color: AppColors.ink,
@@ -143,4 +153,31 @@ class _NavItem extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The bottom padding every scrollable screen inside the shell uses, given
+/// by the shell (see [FloatingNavBar.scrollPaddingFor]).
+///
+/// The shell measures the system inset itself: inside its scaffold's body
+/// the bottom padding is already replaced by the bar's height.
+class ShellScrollPadding extends InheritedWidget {
+  const ShellScrollPadding({
+    super.key,
+    required this.bottom,
+    required super.child,
+  });
+
+  final double bottom;
+
+  /// The padding for [context]'s screen; computed from its own insets
+  /// outside the shell.
+  static double of(BuildContext context) =>
+      context
+          .dependOnInheritedWidgetOfExactType<ShellScrollPadding>()
+          ?.bottom ??
+      FloatingNavBar.scrollPaddingFor(MediaQuery.paddingOf(context).bottom);
+
+  @override
+  bool updateShouldNotify(ShellScrollPadding oldWidget) =>
+      bottom != oldWidget.bottom;
 }

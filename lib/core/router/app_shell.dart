@@ -7,23 +7,38 @@ import 'app_routes.dart';
 import '../widgets/floating_nav_bar.dart';
 
 /// Scaffold shared by the bottom navigation tabs.
+///
+/// Home, community and profile are branches of the shell. "Create" is not:
+/// it opens the create screen as a full-screen route on top, so the
+/// selected tab stays the one the user came from.
 class AppShell extends StatelessWidget {
   const AppShell({super.key, required this.navigationShell});
 
   final StatefulNavigationShell navigationShell;
 
-  static const int _createIndex = 2;
+  /// Position of the create item in the bar.
+  static const int _createItem = 2;
 
-  void _onSelected(BuildContext context, int index) {
-    void open() => navigationShell.goBranch(
-      index,
-      initialLocation: index == navigationShell.currentIndex,
-    );
-    if (index == _createIndex) {
-      requireAccount(context, open, returnTo: AppRoutes.create);
-    } else {
-      open();
+  /// Shell branch of a bar item (the create item has none).
+  static int _branchOf(int item) => item > _createItem ? item - 1 : item;
+
+  /// Bar item of a shell branch.
+  static int _itemOf(int branch) => branch >= _createItem ? branch + 1 : branch;
+
+  void _onSelected(BuildContext context, int item) {
+    if (item == _createItem) {
+      requireAccount(
+        context,
+        () => context.push(AppRoutes.create),
+        returnTo: AppRoutes.create,
+      );
+      return;
     }
+    final branch = _branchOf(item);
+    navigationShell.goBranch(
+      branch,
+      initialLocation: branch == navigationShell.currentIndex,
+    );
   }
 
   @override
@@ -32,9 +47,14 @@ class AppShell extends StatelessWidget {
 
     return Scaffold(
       extendBody: true,
-      body: navigationShell,
+      body: ShellScrollPadding(
+        bottom: FloatingNavBar.scrollPaddingFor(
+          MediaQuery.paddingOf(context).bottom,
+        ),
+        child: navigationShell,
+      ),
       bottomNavigationBar: FloatingNavBar(
-        selectedIndex: navigationShell.currentIndex,
+        selectedIndex: _itemOf(navigationShell.currentIndex),
         onSelected: (index) => _onSelected(context, index),
         items: [
           FloatingNavBarItem(

@@ -3,6 +3,9 @@ import 'package:doodle_rooms/core/localization/locale_provider.dart';
 import 'package:doodle_rooms/core/router/app_router.dart';
 import 'package:doodle_rooms/features/auth/application/auth_providers.dart';
 import 'package:doodle_rooms/features/boards/application/boards_providers.dart';
+import 'package:doodle_rooms/features/boards/data/boards_repository.dart';
+import 'package:doodle_rooms/features/canvas/data/draft_store.dart';
+import 'package:doodle_rooms/features/canvas/data/strokes_repository.dart';
 import 'package:doodle_rooms/features/canvas/application/canvas_providers.dart';
 import 'package:doodle_rooms/features/live/application/live_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -13,6 +16,7 @@ import 'fake_auth_repository.dart';
 import 'fake_boards_repository.dart';
 import 'fake_realtime.dart';
 import 'fake_strokes_repository.dart';
+import 'memory_room_tips_store.dart';
 
 /// Texts sent to the share sheet by [pumpApp]'s fake.
 typedef SharedTexts = List<String>;
@@ -21,15 +25,17 @@ typedef SharedTexts = List<String>;
 /// [boards] (an empty [FakeBoardsRepository] by default), [strokes] and
 /// [drafts] (empty fakes by default), and [realtime] for the live channels
 /// (a fake hub by default; nothing touches the network). Shared texts go to
-/// [shared] instead of the system share sheet.
+/// [shared] instead of the system share sheet. Room tips are remembered in
+/// [tips]; by default every user has already seen them.
 Future<ProviderContainer> pumpApp(
   WidgetTester tester, {
   required FakeAuthRepository repository,
-  FakeBoardsRepository? boards,
-  FakeStrokesRepository? strokes,
-  MemoryDraftStore? drafts,
+  BoardsRepository? boards,
+  StrokesRepository? strokes,
+  DraftStore? drafts,
   FakeRealtimeHub? realtime,
   SharedTexts? shared,
+  MemoryRoomTipsStore? tips,
   Locale? locale,
 }) async {
   tester.view.physicalSize = const Size(1080, 2400);
@@ -50,6 +56,9 @@ Future<ProviderContainer> pumpApp(
         (realtime ?? FakeRealtimeHub()).open,
       ),
       shareTextProvider.overrideWithValue((text) async => shared?.add(text)),
+      roomTipsStoreProvider.overrideWithValue(
+        tips ?? MemoryRoomTipsStore(seenByEveryone: true),
+      ),
     ],
   );
   addTearDown(container.dispose);

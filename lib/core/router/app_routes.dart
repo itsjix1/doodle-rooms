@@ -9,6 +9,9 @@ abstract final class AppRoutes {
   static const String join = '/join';
   static const String quickMatch = '/quick-match';
 
+  /// Local canvas for trying the tools; open to guests.
+  static const String practice = '/practice';
+
   /// A board's room is `/board/<id>`; see [boardPath].
   static const String board = '/board';
 

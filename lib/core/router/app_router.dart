@@ -14,6 +14,7 @@ import '../../features/boards/presentation/board_room_screen.dart';
 import '../../features/boards/presentation/create_board_screen.dart';
 import '../../features/boards/presentation/join_board_screen.dart';
 import '../../features/boards/presentation/quick_match_screen.dart';
+import '../../features/canvas/presentation/practice_canvas_screen.dart';
 import '../../features/community/presentation/community_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
@@ -141,30 +142,27 @@ final routerProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: AppRoutes.create,
-                builder: (context, state) {
-                  final visibility = BoardVisibility.fromName(
-                    state.uri.queryParameters[AppRoutes.visibilityParam],
-                  );
-                  // A new preset (quick match's "create a public board")
-                  // starts a fresh form.
-                  return CreateBoardScreen(
-                    key: ValueKey(visibility),
-                    initialVisibility: visibility,
-                  );
-                },
-              ),
-            ],
-          ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
                 path: AppRoutes.profile,
                 builder: (context, state) => const ProfileScreen(),
               ),
             ],
           ),
         ],
+      ),
+      // Task screens: full-screen routes above the shell, without the
+      // bottom navigation.
+      GoRoute(
+        path: AppRoutes.create,
+        builder: (context, state) {
+          final visibility = BoardVisibility.fromName(
+            state.uri.queryParameters[AppRoutes.visibilityParam],
+          );
+          return CreateBoardScreen(initialVisibility: visibility);
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.practice,
+        builder: (context, state) => const PracticeCanvasScreen(),
       ),
       GoRoute(
         path: AppRoutes.join,

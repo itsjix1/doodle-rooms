@@ -3,10 +3,16 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../auth/application/auth_providers.dart';
 import '../data/boards_repository.dart';
+import '../data/room_tips_store.dart';
 import '../domain/board.dart';
 
 final boardsRepositoryProvider = Provider<BoardsRepository>(
   (ref) => SupabaseBoardsRepository(ref.watch(supabaseClientProvider)),
+);
+
+/// Whether each user has seen the first-time room tips.
+final roomTipsStoreProvider = Provider<RoomTipsStore>(
+  (ref) => SharedPrefsRoomTipsStore(),
 );
 
 /// The screens show an error with a retry button instead of retrying on

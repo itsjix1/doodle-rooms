@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/coach_marks.dart';
 import '../../../core/widgets/pill_label.dart';
 import '../../../core/widgets/placeholder_view.dart';
 import '../../../l10n/app_localizations.dart';
@@ -28,7 +29,7 @@ import 'widgets/finish_vote_widgets.dart';
 import 'widgets/member_avatar.dart';
 import 'widgets/members_sheet.dart';
 
-enum _RoomAction { share, members, voteFinish, cancelVote, leave }
+enum _RoomAction { share, members, voteFinish, cancelVote, tips, leave }
 
 /// A board's room: the shared canvas with its tools, the members, and the
 /// board code.
@@ -40,6 +41,9 @@ enum _RoomAction { share, members, voteFinish, cancelVote, leave }
 /// While the board is live, a [BoardLiveSession] shows the other members'
 /// strokes and pens as they draw and who is in the room. Members vote to
 /// finish the board from the menu; a finished board opens read-only.
+///
+/// The first time a user opens a live room, short tips point at the code,
+/// the tools, the save button and the menu; the menu can show them again.
 class BoardRoomScreen extends ConsumerStatefulWidget {
   const BoardRoomScreen({super.key, required this.boardId});
 
@@ -63,6 +67,18 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
   bool? _wasLive;
   bool _celebrated = false;
   bool _voting = false;
+
+  /// The first-time tips are on screen.
+  bool _showingTips = false;
+
+  /// Whether the tips were already considered for this visit.
+  bool _tipsChecked = false;
+
+  // What the tips point at.
+  final _codeKey = GlobalKey(debugLabel: 'roomCode');
+  final _toolsKey = GlobalKey(debugLabel: 'roomTools');
+  final _saveKey = GlobalKey(debugLabel: 'roomSave');
+  final _menuKey = GlobalKey(debugLabel: 'roomMenu');
 
   @override
   void initState() {
@@ -126,6 +142,7 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
 
     final me = room.members.where((m) => m.userId == userId).firstOrNull;
     if (me == null) return;
+    _maybeShowTips(userId);
     final existing = _live;
     if (existing != null) {
       existing.updateMembers(room.members);
@@ -142,6 +159,35 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
       onMembersStale: () => ref.invalidate(boardRoomProvider(widget.boardId)),
     );
     _rebuild();
+  }
+
+  /// Shows the tips once per user, the first time they open a live room.
+  Future<void> _maybeShowTips(String userId) async {
+    if (_tipsChecked) return;
+    _tipsChecked = true;
+    final bool seen;
+    try {
+      seen = await ref.read(roomTipsStoreProvider).hasSeen(userId);
+    } catch (_) {
+      // Preferences unavailable: better no tips than tips every time.
+      return;
+    }
+    if (seen || !mounted) return;
+    // After the room has drawn the elements the tips point at.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _session?.readOnly != false) return;
+      if (ref.read(boardRoomProvider(widget.boardId)).value?.board.isLive() ??
+          false) {
+        setState(() => _showingTips = true);
+      }
+    });
+  }
+
+  void _finishTips() {
+    setState(() => _showingTips = false);
+    final userId = ref.read(authUserIdProvider);
+    if (userId == null) return;
+    ref.read(roomTipsStoreProvider).markSeen(userId).ignore();
   }
 
   void _closeLive() {
@@ -319,115 +365,168 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
       listenable: Listenable.merge([session, live]),
       builder: (context, _) {
         final hasUnsaved = session?.hasUnsaved ?? false;
+        final showTips = _showingTips && data != null && !readOnly;
         return PopScope(
           // Unsaved strokes: ask first. Opened without a page below (go):
-          // system back goes home instead of leaving the app.
-          canPop: !hasUnsaved && context.canPop(),
+          // system back goes home instead of leaving the app. While the
+          // tips are open, back closes them.
+          canPop: !showTips && !hasUnsaved && context.canPop(),
           onPopInvokedWithResult: (didPop, _) {
             if (didPop) return;
-            hasUnsaved ? _requestClose() : context.go(AppRoutes.home);
+            if (showTips) {
+              _finishTips();
+            } else if (hasUnsaved) {
+              _requestClose();
+            } else {
+              context.go(AppRoutes.home);
+            }
           },
-          child: Scaffold(
-            appBar: AppBar(
-              toolbarHeight: 64,
-              leading: BackButton(onPressed: _requestClose),
-              // Next to the back button, so a long title gives way to the
-              // save button instead of running under it.
-              centerTitle: false,
-              titleSpacing: 0,
-              title: data == null ? null : _RoomTitle(board: data.board),
-              actions: [
-                if (data != null && session != null && !readOnly)
-                  SaveDrawingButton(
-                    unsavedCount: session.unsavedCount,
-                    saving: session.isSaving,
-                    onPressed: _save,
-                  ),
-                if (data != null && !readOnly)
-                  PopupMenuButton<_RoomAction>(
-                    tooltip: l10n.roomMenuLabel,
-                    icon: const Icon(Icons.more_vert_rounded),
-                    onSelected: (action) => switch (action) {
-                      _RoomAction.share => _share(data.board),
-                      _RoomAction.members => _openMembers(),
-                      _RoomAction.voteFinish => _voteFinish(),
-                      _RoomAction.cancelVote => _changeVote(vote: false),
-                      _RoomAction.leave => _leave(),
-                    },
-                    itemBuilder: (context) => [
-                      PopupMenuItem(
-                        value: _RoomAction.share,
-                        child: ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          leading: const Icon(Icons.ios_share_rounded),
-                          title: Text(l10n.shareBoard),
-                        ),
+          child: Stack(
+            children: [
+              Scaffold(
+                appBar: AppBar(
+                  toolbarHeight: 64,
+                  leading: BackButton(onPressed: _requestClose),
+                  // Next to the back button, so a long title gives way to the
+                  // save button instead of running under it.
+                  centerTitle: false,
+                  titleSpacing: 0,
+                  title: data == null
+                      ? null
+                      : _RoomTitle(board: data.board, codeKey: _codeKey),
+                  actions: [
+                    if (data != null && session != null && !readOnly)
+                      SaveDrawingButton(
+                        key: _saveKey,
+                        unsavedCount: session.unsavedCount,
+                        saving: session.isSaving,
+                        onPressed: _save,
                       ),
-                      if (isAdmin)
-                        PopupMenuItem(
-                          value: _RoomAction.members,
-                          child: ListTile(
-                            contentPadding: EdgeInsets.zero,
-                            leading: const Icon(Icons.manage_accounts_outlined),
-                            title: Text(l10n.manageMembers),
+                    if (data != null && !readOnly)
+                      PopupMenuButton<_RoomAction>(
+                        key: _menuKey,
+                        tooltip: l10n.roomMenuLabel,
+                        icon: const Icon(Icons.more_vert_rounded),
+                        onSelected: (action) => switch (action) {
+                          _RoomAction.share => _share(data.board),
+                          _RoomAction.members => _openMembers(),
+                          _RoomAction.voteFinish => _voteFinish(),
+                          _RoomAction.cancelVote => _changeVote(vote: false),
+                          _RoomAction.tips => setState(
+                            () => _showingTips = true,
                           ),
-                        ),
-                      if (votes != null)
-                        PopupMenuItem(
-                          value: voted
-                              ? _RoomAction.cancelVote
-                              : _RoomAction.voteFinish,
-                          enabled: !_voting,
-                          child: ListTile(
-                            contentPadding: EdgeInsets.zero,
-                            leading: Icon(
-                              voted
-                                  ? Icons.outlined_flag_rounded
-                                  : Icons.flag_rounded,
-                            ),
-                            title: Text(
-                              voted ? l10n.finishCancelVote : l10n.finishVote,
+                          _RoomAction.leave => _leave(),
+                        },
+                        itemBuilder: (context) => [
+                          PopupMenuItem(
+                            value: _RoomAction.share,
+                            child: ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              leading: const Icon(Icons.ios_share_rounded),
+                              title: Text(l10n.shareBoard),
                             ),
                           ),
-                        ),
-                      PopupMenuItem(
-                        value: _RoomAction.leave,
-                        child: ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          leading: const Icon(
-                            Icons.logout_rounded,
-                            color: AppColors.error,
+                          if (isAdmin)
+                            PopupMenuItem(
+                              value: _RoomAction.members,
+                              child: ListTile(
+                                contentPadding: EdgeInsets.zero,
+                                leading: const Icon(
+                                  Icons.manage_accounts_outlined,
+                                ),
+                                title: Text(l10n.manageMembers),
+                              ),
+                            ),
+                          if (votes != null)
+                            PopupMenuItem(
+                              value: voted
+                                  ? _RoomAction.cancelVote
+                                  : _RoomAction.voteFinish,
+                              enabled: !_voting,
+                              child: ListTile(
+                                contentPadding: EdgeInsets.zero,
+                                leading: Icon(
+                                  voted
+                                      ? Icons.outlined_flag_rounded
+                                      : Icons.flag_rounded,
+                                ),
+                                title: Text(
+                                  voted
+                                      ? l10n.finishCancelVote
+                                      : l10n.finishVote,
+                                ),
+                              ),
+                            ),
+                          PopupMenuItem(
+                            value: _RoomAction.tips,
+                            child: ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              leading: const Icon(
+                                Icons.lightbulb_outline_rounded,
+                              ),
+                              title: Text(l10n.tipsShow),
+                            ),
                           ),
-                          title: Text(
-                            l10n.leaveBoard,
-                            style: const TextStyle(color: AppColors.error),
+                          PopupMenuItem(
+                            value: _RoomAction.leave,
+                            child: ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              leading: const Icon(
+                                Icons.logout_rounded,
+                                color: AppColors.error,
+                              ),
+                              title: Text(
+                                l10n.leaveBoard,
+                                style: const TextStyle(color: AppColors.error),
+                              ),
+                            ),
                           ),
-                        ),
+                        ],
                       ),
-                    ],
-                  ),
-                const SizedBox(width: 4),
-              ],
-            ),
-            body: SafeArea(
-              top: false,
-              child: switch (room) {
-                AsyncValue(value: final BoardRoom room) when session != null =>
-                  _RoomBody(
-                    room: room,
-                    session: session,
-                    live: readOnly ? null : live,
-                    votes: votes,
-                    readOnly: readOnly,
-                  ),
-                AsyncValue(error: final Object error) => _RoomError(
-                  failure: boardFailureOf(error),
-                  onRetry: () =>
-                      ref.invalidate(boardRoomProvider(widget.boardId)),
+                    const SizedBox(width: 4),
+                  ],
                 ),
-                _ => const Center(child: CircularProgressIndicator()),
-              },
-            ),
+                body: SafeArea(
+                  top: false,
+                  child: switch (room) {
+                    AsyncValue(value: final BoardRoom room)
+                        when session != null =>
+                      _RoomBody(
+                        room: room,
+                        session: session,
+                        live: readOnly ? null : live,
+                        votes: votes,
+                        readOnly: readOnly,
+                        toolsKey: _toolsKey,
+                      ),
+                    AsyncValue(error: final Object error) => _RoomError(
+                      failure: boardFailureOf(error),
+                      onRetry: () =>
+                          ref.invalidate(boardRoomProvider(widget.boardId)),
+                    ),
+                    _ => const Center(child: CircularProgressIndicator()),
+                  },
+                ),
+              ),
+              if (showTips)
+                Positioned.fill(
+                  child: CoachMarks(
+                    steps: [
+                      CoachMarkStep(
+                        target: _codeKey,
+                        message: l10n.tipRoomCode,
+                      ),
+                      CoachMarkStep(
+                        target: _toolsKey,
+                        message: l10n.tipToolbar,
+                      ),
+                      CoachMarkStep(target: _saveKey, message: l10n.tipSave),
+                      CoachMarkStep(target: _menuKey, message: l10n.tipMenu),
+                    ],
+                    onFinished: _finishTips,
+                  ),
+                ),
+            ],
           ),
         );
       },
@@ -443,9 +542,10 @@ void _showMessage(BuildContext context, String message) {
 
 /// Board title with the code chip under it.
 class _RoomTitle extends StatelessWidget {
-  const _RoomTitle({required this.board});
+  const _RoomTitle({required this.board, required this.codeKey});
 
   final Board board;
+  final Key codeKey;
 
   @override
   Widget build(BuildContext context) {
@@ -461,7 +561,7 @@ class _RoomTitle extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
         ),
         const SizedBox(height: 4),
-        _CodeChip(board: board),
+        _CodeChip(key: codeKey, board: board),
       ],
     );
   }
@@ -469,7 +569,7 @@ class _RoomTitle extends StatelessWidget {
 
 /// The board code; tapping it copies the code.
 class _CodeChip extends StatelessWidget {
-  const _CodeChip({required this.board});
+  const _CodeChip({super.key, required this.board});
 
   final Board board;
 
@@ -553,6 +653,7 @@ class _RoomBody extends StatelessWidget {
     required this.live,
     required this.votes,
     required this.readOnly,
+    required this.toolsKey,
   });
 
   final BoardRoom room;
@@ -560,6 +661,7 @@ class _RoomBody extends StatelessWidget {
   final BoardLiveSession? live;
   final Set<String>? votes;
   final bool readOnly;
+  final Key toolsKey;
 
   @override
   Widget build(BuildContext context) {
@@ -580,7 +682,7 @@ class _RoomBody extends StatelessWidget {
         if (!readOnly)
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
-            child: CanvasTools(controller: session.canvas),
+            child: CanvasTools(key: toolsKey, controller: session.canvas),
           ),
       ],
     );

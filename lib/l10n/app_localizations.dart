@@ -1747,6 +1747,132 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Finished {date}'**
   String finishedOn(DateTime date);
+
+  /// Home: card opening the local practice canvas.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice canvas'**
+  String get practiceCardTitle;
+
+  /// Home: practice canvas card subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Try drawing on your own'**
+  String get practiceCardSubtitle;
+
+  /// Practice canvas: top bar title.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice canvas'**
+  String get practiceScreenTitle;
+
+  /// Practice canvas: banner inviting guests to sign up.
+  ///
+  /// In en, this message translates to:
+  /// **'Like it? Sign up to draw with friends'**
+  String get practiceGuestBanner;
+
+  /// Practice canvas: sign-up button in the guest banner.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign up'**
+  String get practiceSignUp;
+
+  /// Practice canvas: clear the drawing.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get practiceClear;
+
+  /// Practice canvas: clear confirmation title.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear the canvas?'**
+  String get practiceClearTitle;
+
+  /// Practice canvas: clear confirmation message.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything you drew here will be erased.'**
+  String get practiceClearMessage;
+
+  /// Practice canvas: leave confirmation title.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave the practice canvas?'**
+  String get practiceLeaveTitle;
+
+  /// Practice canvas: leave confirmation message.
+  ///
+  /// In en, this message translates to:
+  /// **'Your drawing will be cleared.'**
+  String get practiceLeaveMessage;
+
+  /// Practice canvas: confirm leaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave'**
+  String get practiceLeaveConfirm;
+
+  /// Tooltip of the close button on full-screen tasks.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get closeScreen;
+
+  /// Room menu: replay the first-time tips.
+  ///
+  /// In en, this message translates to:
+  /// **'Show tips'**
+  String get tipsShow;
+
+  /// Room tips: next step.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get tipsNext;
+
+  /// Room tips: skip all steps.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get tipsSkip;
+
+  /// Room tips: close after the last step.
+  ///
+  /// In en, this message translates to:
+  /// **'Got it'**
+  String get tipsDone;
+
+  /// Room tips: step counter for screen readers.
+  ///
+  /// In en, this message translates to:
+  /// **'Tip {step} of {total}'**
+  String tipsStepOf(int step, int total);
+
+  /// Room tips: the board code chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Share the code to invite your friends'**
+  String get tipRoomCode;
+
+  /// Room tips: the drawing toolbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick your tool and color, then draw'**
+  String get tipToolbar;
+
+  /// Room tips: the save button.
+  ///
+  /// In en, this message translates to:
+  /// **'Save your drawing to keep it on the board. Anything unsaved stays a draft.'**
+  String get tipSave;
+
+  /// Room tips: the room menu.
+  ///
+  /// In en, this message translates to:
+  /// **'Vote here to finish the board together'**
+  String get tipMenu;
 }
 
 class _AppLocalizationsDelegate

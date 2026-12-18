@@ -26,11 +26,11 @@ class ProfileScreen extends ConsumerWidget {
         bottom: false,
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(
+            padding: EdgeInsets.fromLTRB(
               20,
               24,
               20,
-              FloatingNavBar.reservedHeight,
+              ShellScrollPadding.of(context),
             ),
             child: const Column(
               children: [
@@ -47,11 +47,11 @@ class ProfileScreen extends ConsumerWidget {
     return SafeArea(
       bottom: false,
       child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(
+        padding: EdgeInsets.fromLTRB(
           20,
           24,
           20,
-          FloatingNavBar.reservedHeight,
+          ShellScrollPadding.of(context),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/task_scaffold.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../auth/presentation/widgets/form_error_banner.dart';
 import '../../auth/presentation/widgets/loading_button.dart';
@@ -88,78 +89,73 @@ class _JoinBoardScreenState extends ConsumerState<JoinBoardScreen> {
     final l10n = AppLocalizations.of(context);
     final textTheme = Theme.of(context).textTheme;
 
-    return Scaffold(
-      appBar: AppBar(
-        // Also shown when the screen was opened directly (for example after
-        // signing in from the account gate), where there is nothing to pop.
-        leading: BackButton(
-          onPressed: () =>
-              context.canPop() ? context.pop() : context.go(AppRoutes.home),
-        ),
-        title: Text(l10n.joinScreenTitle),
+    return TaskScaffold(
+      title: l10n.joinScreenTitle,
+      bottomAction: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (_failure != null) ...[
+            FormErrorBanner(message: l10n.boardFailureMessage(_failure!)),
+            const SizedBox(height: 12),
+          ],
+          LoadingButton(
+            label: l10n.joinCodeSubmit,
+            loading: _loading,
+            onPressed: isCompleteBoardCode(_code) ? _submit : null,
+          ),
+        ],
       ),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
-          children: [
-            ExcludeSemantics(
-              child: Center(
-                child: Container(
-                  width: 88,
-                  height: 88,
-                  decoration: const BoxDecoration(
-                    color: AppColors.lavender,
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.tag_rounded,
-                    size: 40,
-                    color: AppColors.ink,
-                  ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+        children: [
+          ExcludeSemantics(
+            child: Center(
+              child: Container(
+                width: 88,
+                height: 88,
+                decoration: const BoxDecoration(
+                  color: AppColors.lavender,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.tag_rounded,
+                  size: 40,
+                  color: AppColors.ink,
                 ),
               ),
             ),
-            const SizedBox(height: 20),
-            Semantics(
-              header: true,
-              child: Text(
-                l10n.joinCodeHeading,
-                style: textTheme.headlineSmall,
-                textAlign: TextAlign.center,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              l10n.joinCodeMessage,
-              style: textTheme.bodyMedium?.copyWith(color: AppColors.mutedText),
+          ),
+          const SizedBox(height: 20),
+          Semantics(
+            header: true,
+            child: Text(
+              l10n.joinCodeHeading,
+              style: textTheme.headlineSmall,
               textAlign: TextAlign.center,
             ),
-            const SizedBox(height: 28),
-            BoardCodeField(
-              controller: _controller,
-              enabled: !_loading,
-              onSubmitted: (_) => _submit(),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            l10n.joinCodeMessage,
+            style: textTheme.bodyMedium?.copyWith(color: AppColors.mutedText),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 28),
+          BoardCodeField(
+            controller: _controller,
+            enabled: !_loading,
+            onSubmitted: (_) => _submit(),
+          ),
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: TextButton.icon(
+              onPressed: _loading ? null : _paste,
+              icon: const Icon(Icons.content_paste_rounded, size: 20),
+              label: Text(l10n.joinCodePaste),
             ),
-            Align(
-              alignment: AlignmentDirectional.centerEnd,
-              child: TextButton.icon(
-                onPressed: _loading ? null : _paste,
-                icon: const Icon(Icons.content_paste_rounded, size: 20),
-                label: Text(l10n.joinCodePaste),
-              ),
-            ),
-            const SizedBox(height: 12),
-            if (_failure != null) ...[
-              FormErrorBanner(message: l10n.boardFailureMessage(_failure!)),
-              const SizedBox(height: 16),
-            ],
-            LoadingButton(
-              label: l10n.joinCodeSubmit,
-              loading: _loading,
-              onPressed: isCompleteBoardCode(_code) ? _submit : null,
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

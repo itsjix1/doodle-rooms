@@ -1011,4 +1011,70 @@ class AppLocalizationsEn extends AppLocalizations {
 
     return 'Finished $dateString';
   }
+
+  @override
+  String get practiceCardTitle => 'Practice canvas';
+
+  @override
+  String get practiceCardSubtitle => 'Try drawing on your own';
+
+  @override
+  String get practiceScreenTitle => 'Practice canvas';
+
+  @override
+  String get practiceGuestBanner => 'Like it? Sign up to draw with friends';
+
+  @override
+  String get practiceSignUp => 'Sign up';
+
+  @override
+  String get practiceClear => 'Clear';
+
+  @override
+  String get practiceClearTitle => 'Clear the canvas?';
+
+  @override
+  String get practiceClearMessage => 'Everything you drew here will be erased.';
+
+  @override
+  String get practiceLeaveTitle => 'Leave the practice canvas?';
+
+  @override
+  String get practiceLeaveMessage => 'Your drawing will be cleared.';
+
+  @override
+  String get practiceLeaveConfirm => 'Leave';
+
+  @override
+  String get closeScreen => 'Close';
+
+  @override
+  String get tipsShow => 'Show tips';
+
+  @override
+  String get tipsNext => 'Next';
+
+  @override
+  String get tipsSkip => 'Skip';
+
+  @override
+  String get tipsDone => 'Got it';
+
+  @override
+  String tipsStepOf(int step, int total) {
+    return 'Tip $step of $total';
+  }
+
+  @override
+  String get tipRoomCode => 'Share the code to invite your friends';
+
+  @override
+  String get tipToolbar => 'Pick your tool and color, then draw';
+
+  @override
+  String get tipSave =>
+      'Save your drawing to keep it on the board. Anything unsaved stays a draft.';
+
+  @override
+  String get tipMenu => 'Vote here to finish the board together';
 }

@@ -1029,4 +1029,69 @@ class AppLocalizationsAr extends AppLocalizations {
 
     return 'اكتملت $dateString';
   }
+
+  @override
+  String get practiceCardTitle => 'لوحة تجربة';
+
+  @override
+  String get practiceCardSubtitle => 'جرّب الرسم وحدك';
+
+  @override
+  String get practiceScreenTitle => 'لوحة تجربة';
+
+  @override
+  String get practiceGuestBanner => 'أعجبتك؟ سجّل لترسم مع أصدقائك';
+
+  @override
+  String get practiceSignUp => 'سجّل';
+
+  @override
+  String get practiceClear => 'مسح';
+
+  @override
+  String get practiceClearTitle => 'مسح اللوحة؟';
+
+  @override
+  String get practiceClearMessage => 'سيُمحى كل ما رسمته هنا.';
+
+  @override
+  String get practiceLeaveTitle => 'مغادرة لوحة التجربة؟';
+
+  @override
+  String get practiceLeaveMessage => 'سيُمسح رسمك.';
+
+  @override
+  String get practiceLeaveConfirm => 'مغادرة';
+
+  @override
+  String get closeScreen => 'إغلاق';
+
+  @override
+  String get tipsShow => 'عرض التلميحات';
+
+  @override
+  String get tipsNext => 'التالي';
+
+  @override
+  String get tipsSkip => 'تخطّي';
+
+  @override
+  String get tipsDone => 'فهمت';
+
+  @override
+  String tipsStepOf(int step, int total) {
+    return 'التلميح $step من $total';
+  }
+
+  @override
+  String get tipRoomCode => 'شارك الكود لدعوة أصدقائك';
+
+  @override
+  String get tipToolbar => 'اختر أداتك ولونك وارسم';
+
+  @override
+  String get tipSave => 'احفظ رسمك ليبقى في اللوحة؛ غير المحفوظ يبقى مسودة';
+
+  @override
+  String get tipMenu => 'من هنا تصوّتون لإنهاء اللوحة';
 }
