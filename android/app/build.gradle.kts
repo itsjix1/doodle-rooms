@@ -6,7 +6,9 @@ plugins {
 
 android {
     namespace = "com.jix.doodle_rooms"
-    compileSdk = flutter.compileSdkVersion
+    // permission_handler_android (needed for the microphone permission)
+    // requires compiling against Android API 37 or newer.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
