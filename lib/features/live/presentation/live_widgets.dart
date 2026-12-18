@@ -195,7 +195,10 @@ class _Cursor extends StatelessWidget {
 
 /// Small pill over the canvas while the live connection is restored.
 class LiveReconnectingPill extends StatelessWidget {
-  const LiveReconnectingPill({super.key});
+  const LiveReconnectingPill({super.key, this.label});
+
+  /// Defaults to the live connection's message.
+  final String? label;
 
   @override
   Widget build(BuildContext context) {
@@ -230,7 +233,7 @@ class LiveReconnectingPill extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Text(
-                l10n.liveReconnecting,
+                label ?? l10n.liveReconnecting,
                 style: textTheme.labelMedium?.copyWith(
                   color: AppColors.mutedText,
                 ),

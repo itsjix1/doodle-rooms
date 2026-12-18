@@ -176,7 +176,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(boards.cancelVoteCalls, [boardId]);
       expect(chip('1/3 للإنهاء'), findsNothing);
-      expect(find.text('3 من 4'), findsOneWidget, reason: 'seats are back');
+      // A private room: voice has the rest of the row, no seats.
+      expect(find.text('3 من 4'), findsNothing);
     });
 
     testWidgets('cancelling the dialog does not vote', (tester) async {

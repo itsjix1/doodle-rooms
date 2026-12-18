@@ -1873,6 +1873,210 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Vote here to finish the board together'**
   String get tipMenu;
+
+  /// Voice: panel title and voice bar label.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice'**
+  String get voiceTitle;
+
+  /// Room: note in public rooms, where there is no voice.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice is available in private rooms only'**
+  String get voicePublicNote;
+
+  /// Room: button joining the voice chat.
+  ///
+  /// In en, this message translates to:
+  /// **'Join voice'**
+  String get voiceJoin;
+
+  /// Room: voice bar while connecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Joining voice…'**
+  String get voiceJoining;
+
+  /// Voice: button leaving the voice chat.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave voice'**
+  String get voiceLeave;
+
+  /// Voice: button turning the microphone on.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on microphone'**
+  String get voiceMicTurnOn;
+
+  /// Voice: button turning the microphone off.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off microphone'**
+  String get voiceMicTurnOff;
+
+  /// Voice: button muting all incoming voices on this device.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute all voices'**
+  String get voiceDeafen;
+
+  /// Voice: button unmuting incoming voices.
+  ///
+  /// In en, this message translates to:
+  /// **'Unmute voices'**
+  String get voiceUndeafen;
+
+  /// Voice: opens the voice panel (accessibility label).
+  ///
+  /// In en, this message translates to:
+  /// **'Voice settings'**
+  String get voiceOpenPanel;
+
+  /// Voice: shown while the voice connection is restored.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnecting voice…'**
+  String get voiceReconnecting;
+
+  /// Voice: voice was left after the app stayed in the background.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice paused while you were away'**
+  String get voiceDropped;
+
+  /// Voice: button joining the voice chat again.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejoin voice'**
+  String get voiceRejoin;
+
+  /// Voice panel: the member is speaking.
+  ///
+  /// In en, this message translates to:
+  /// **'Speaking'**
+  String get voiceSpeaking;
+
+  /// Voice panel: the member's microphone is on.
+  ///
+  /// In en, this message translates to:
+  /// **'Mic on'**
+  String get voiceMicOn;
+
+  /// Voice panel: the member's microphone is off.
+  ///
+  /// In en, this message translates to:
+  /// **'Mic off'**
+  String get voiceMicOff;
+
+  /// Voice panel: the user muted this member locally.
+  ///
+  /// In en, this message translates to:
+  /// **'Muted for you'**
+  String get voiceMutedForYou;
+
+  /// Voice panel: note at the bottom.
+  ///
+  /// In en, this message translates to:
+  /// **'Muting and volume changes only affect you'**
+  String get voiceLocalNote;
+
+  /// Dialog title after the microphone permission was denied.
+  ///
+  /// In en, this message translates to:
+  /// **'Microphone access needed'**
+  String get voicePermissionTitle;
+
+  /// Dialog message after the microphone permission was denied.
+  ///
+  /// In en, this message translates to:
+  /// **'To talk with your friends, allow Doodle Rooms to use the microphone in your device settings. You can still listen without it.'**
+  String get voicePermissionMessage;
+
+  /// Dialog button opening the app settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open settings'**
+  String get voiceOpenSettings;
+
+  /// Dialog button closing the microphone permission dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get voiceNotNow;
+
+  /// Voice error: session expired.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in again to use voice.'**
+  String get voiceFailureNotAuthenticated;
+
+  /// Voice error: not a member.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re no longer a member of this board.'**
+  String get voiceFailureNotAMember;
+
+  /// Voice error: board closed.
+  ///
+  /// In en, this message translates to:
+  /// **'This board has closed.'**
+  String get voiceFailureBoardClosed;
+
+  /// Voice error: rate limited.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts. Wait a minute and try again.'**
+  String get voiceFailureRateLimited;
+
+  /// Voice error: no connection.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t connect. Check your internet and try again.'**
+  String get voiceFailureNetwork;
+
+  /// Voice error: anything else.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice isn\'t available right now. Try again.'**
+  String get voiceFailureUnknown;
+
+  /// Voice bar and panel: how many people are in the voice chat.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No one in voice} =1{1 in voice} other{{count} in voice}}'**
+  String voiceInCount(int count);
+
+  /// Voice panel: the user's own row.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} (you)'**
+  String voiceYou(String name);
+
+  /// Voice panel: accessibility label of a member's volume slider.
+  ///
+  /// In en, this message translates to:
+  /// **'Volume of {name}'**
+  String voiceVolumeOf(String name);
+
+  /// Voice panel: mute a member locally.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute {name} for you'**
+  String voiceMuteMember(String name);
+
+  /// Voice panel: unmute a member locally.
+  ///
+  /// In en, this message translates to:
+  /// **'Unmute {name}'**
+  String voiceUnmuteMember(String name);
+
+  /// Accessibility label of a member avatar while they speak.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, speaking'**
+  String memberSpeakingLabel(String name);
 }
 
 class _AppLocalizationsDelegate

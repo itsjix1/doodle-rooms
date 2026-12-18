@@ -406,7 +406,9 @@ void main() {
       await openRoom(tester, container, board.id);
 
       expect(find.text('قطط في الفضاء'), findsOneWidget);
-      expect(find.text('2 من 4'), findsOneWidget);
+      // A private room: voice takes the place of the seats.
+      expect(find.text('2 من 4'), findsNothing);
+      expect(find.text('انضم إلى الصوت'), findsOneWidget);
       expect(find.text('ABC-234'), findsOneWidget);
       // The user is in the room; Laila is not (no one plays her here).
       expect(find.bySemanticsLabel('سارة، مشرف، في الغرفة'), findsOneWidget);

@@ -19,6 +19,12 @@ import '../../canvas/presentation/room_canvas_widgets.dart';
 import '../../live/application/board_live_session.dart';
 import '../../live/application/live_providers.dart';
 import '../../live/presentation/live_widgets.dart';
+import '../../voice/application/voice_controller.dart';
+import '../../voice/application/voice_providers.dart';
+import '../../voice/domain/voice_failure.dart';
+import '../../voice/presentation/voice_actions.dart';
+import '../../voice/presentation/voice_panel.dart';
+import '../../voice/presentation/voice_strip.dart';
 import '../application/boards_providers.dart';
 import '../domain/board.dart';
 import '../domain/board_code.dart';
@@ -42,6 +48,9 @@ enum _RoomAction { share, members, voteFinish, cancelVote, tips, leave }
 /// strokes and pens as they draw and who is in the room. Members vote to
 /// finish the board from the menu; a finished board opens read-only.
 ///
+/// Members of a private live room can talk in voice ([VoiceController]);
+/// leaving the room leaves voice too.
+///
 /// The first time a user opens a live room, short tips point at the code,
 /// the tools, the save button and the menu; the menu can show them again.
 class BoardRoomScreen extends ConsumerStatefulWidget {
@@ -59,6 +68,10 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
 
   /// While the board is live and the user is one of its members.
   BoardLiveSession? _live;
+
+  /// While the board is private and live and the user is a member.
+  VoiceController? _voice;
+  VoiceStatus? _voiceStatus;
   late final AppLifecycleListener _lifecycle;
   ProviderSubscription<AsyncValue<BoardRoom>>? _roomSubscription;
 
@@ -97,6 +110,7 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
     _lifecycle = AppLifecycleListener(
       onStateChange: (state) {
         if (state != AppLifecycleState.resumed) _session?.flushDraft();
+        _voice?.appLifecycleChanged(state);
       },
     );
     _roomSubscription = ref.listenManual(boardRoomProvider(widget.boardId), (
@@ -111,6 +125,7 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
   void dispose() {
     _lifecycle.dispose();
     _roomSubscription?.close();
+    _closeVoice();
     _live?.dispose();
     _session?.dispose();
     super.dispose();
@@ -127,6 +142,7 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
     if (!live) {
       session.finish();
       _closeLive();
+      _closeVoice();
       if (_wasLive! && room.board.isFinished && !_celebrated) {
         _celebrated = true;
         ref
@@ -143,6 +159,11 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
     final me = room.members.where((m) => m.userId == userId).firstOrNull;
     if (me == null) return;
     _maybeShowTips(userId);
+    if (room.board.visibility == BoardVisibility.private) {
+      _openVoice();
+    } else {
+      _closeVoice();
+    }
     final existing = _live;
     if (existing != null) {
       existing.updateMembers(room.members);
@@ -188,6 +209,61 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
     final userId = ref.read(authUserIdProvider);
     if (userId == null) return;
     ref.read(roomTipsStoreProvider).markSeen(userId).ignore();
+  }
+
+  void _openVoice() {
+    if (_voice != null) return;
+    _voice = VoiceController(
+      boardId: widget.boardId,
+      tokens: ref.read(voiceTokenRepositoryProvider),
+      createRoom: ref.read(voiceRoomFactoryProvider),
+      micPermission: ref.read(micPermissionProvider),
+    )..addListener(_onVoiceChanged);
+    _voiceStatus = VoiceStatus.idle;
+    _rebuild();
+  }
+
+  void _closeVoice() {
+    final voice = _voice;
+    if (voice == null) return;
+    _voice = null;
+    voice
+      ..removeListener(_onVoiceChanged)
+      ..dispose();
+    _rebuild();
+  }
+
+  /// Says why voice failed; a refusal about the board reloads it.
+  void _onVoiceChanged() {
+    final voice = _voice;
+    if (voice == null || !mounted) return;
+    final previous = _voiceStatus;
+    _voiceStatus = voice.status;
+    final failure = voice.failure;
+    if (voice.status != VoiceStatus.failed ||
+        previous == VoiceStatus.failed ||
+        failure == null) {
+      return;
+    }
+    final l10n = AppLocalizations.of(context);
+    ScaffoldMessenger.maybeOf(context)
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(content: Text(l10n.voiceFailureMessage(failure))),
+      );
+    if (failure
+        case VoiceFailure.notAMember ||
+            VoiceFailure.boardClosed ||
+            VoiceFailure.voiceNotAvailable) {
+      ref.invalidate(boardRoomProvider(widget.boardId));
+    }
+  }
+
+  void _openVoicePanel() {
+    final voice = _voice;
+    final members = ref.read(boardRoomProvider(widget.boardId)).value?.members;
+    if (voice == null || members == null) return;
+    showVoicePanel(context, voice: voice, members: members);
   }
 
   void _closeLive() {
@@ -495,6 +571,8 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
                         room: room,
                         session: session,
                         live: readOnly ? null : live,
+                        voice: readOnly ? null : _voice,
+                        onOpenVoicePanel: _openVoicePanel,
                         votes: votes,
                         readOnly: readOnly,
                         toolsKey: _toolsKey,
@@ -651,6 +729,8 @@ class _RoomBody extends StatelessWidget {
     required this.room,
     required this.session,
     required this.live,
+    required this.voice,
+    required this.onOpenVoicePanel,
     required this.votes,
     required this.readOnly,
     required this.toolsKey,
@@ -659,6 +739,8 @@ class _RoomBody extends StatelessWidget {
   final BoardRoom room;
   final BoardCanvasSession session;
   final BoardLiveSession? live;
+  final VoiceController? voice;
+  final VoidCallback onOpenVoicePanel;
   final Set<String>? votes;
   final bool readOnly;
   final Key toolsKey;
@@ -671,13 +753,23 @@ class _RoomBody extends StatelessWidget {
         _MembersStrip(
           room: room,
           online: live?.onlineUserIds,
+          voice: voice,
+          // Voice is for private rooms: public live rooms say so.
+          voiceNote:
+              !readOnly && room.board.visibility == BoardVisibility.public,
+          onOpenVoicePanel: onOpenVoicePanel,
           // Votes of members who are still members.
           votes: votes == null
               ? 0
               : room.members.where((m) => votes.contains(m.userId)).length,
         ),
         Expanded(
-          child: _CanvasArea(session: session, live: live, readOnly: readOnly),
+          child: _CanvasArea(
+            session: session,
+            live: live,
+            voice: voice,
+            readOnly: readOnly,
+          ),
         ),
         if (!readOnly)
           Padding(
@@ -689,13 +781,17 @@ class _RoomBody extends StatelessWidget {
   }
 }
 
-/// Members of the room, under the top bar, with who is in the room now
-/// and the finish votes. The voice controls of a later step go in this
-/// strip, next to each member.
+/// Members of the room, under the top bar, with who is in the room now,
+/// who is talking, and the finish votes. In private live rooms the voice
+/// controls take the rest of the row; public ones say voice is for
+/// private rooms.
 class _MembersStrip extends StatelessWidget {
   const _MembersStrip({
     required this.room,
     required this.online,
+    required this.voice,
+    required this.voiceNote,
+    required this.onOpenVoicePanel,
     required this.votes,
   });
 
@@ -704,14 +800,33 @@ class _MembersStrip extends StatelessWidget {
   /// Members in the room now; null when presence is not known (a finished
   /// board).
   final Set<String>? online;
+  final VoiceController? voice;
+  final bool voiceNote;
+  final VoidCallback onOpenVoicePanel;
   final int votes;
 
   static const double height = 48;
 
   @override
   Widget build(BuildContext context) {
+    final voice = this.voice;
+    if (voice == null) return _build(context, const {});
+    return ListenableBuilder(
+      listenable: voice,
+      builder: (context, _) => _build(context, voice.speakingIds),
+    );
+  }
+
+  Widget _build(BuildContext context, Set<String> speaking) {
     final l10n = AppLocalizations.of(context);
     final online = this.online;
+    final voice = this.voice;
+    final seatsOrVotes = votes > 0
+        ? FinishVoteChip(votes: votes, members: room.members.length)
+        : PillLabel(
+            text: l10n.boardSeats(room.members.length, room.board.maxPlayers),
+            icon: Icons.group_outlined,
+          );
     return SizedBox(
       height: height,
       child: Padding(
@@ -725,21 +840,36 @@ class _MembersStrip extends StatelessWidget {
                   member: member,
                   size: 36,
                   online: online?.contains(member.userId),
+                  speaking: speaking.contains(member.userId),
                 ),
               ),
-            const Spacer(),
-            // The seats are plain to see from the avatars; while members
-            // vote, the votes matter more.
-            if (votes > 0)
-              FinishVoteChip(votes: votes, members: room.members.length)
-            else
-              PillLabel(
-                text: l10n.boardSeats(
-                  room.members.length,
-                  room.board.maxPlayers,
+            if (voice != null) ...[
+              // The seats are plain to see from the avatars: voice gets the
+              // room, next to the votes while members vote.
+              Expanded(
+                child: Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: VoiceStrip(
+                    voice: voice,
+                    onOpenPanel: onOpenVoicePanel,
+                  ),
                 ),
-                icon: Icons.group_outlined,
               ),
+              if (votes > 0) ...[const SizedBox(width: 8), seatsOrVotes],
+            ] else if (voiceNote) ...[
+              // Like voice in private rooms, the note has the seats' place.
+              const Expanded(
+                child: Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: PublicVoiceNote(),
+                ),
+              ),
+              if (votes > 0) ...[const SizedBox(width: 8), seatsOrVotes],
+            ] else ...[
+              const Spacer(),
+              // While members vote, the votes matter more than the seats.
+              seatsOrVotes,
+            ],
           ],
         ),
       ),
@@ -751,11 +881,13 @@ class _CanvasArea extends StatelessWidget {
   const _CanvasArea({
     required this.session,
     required this.live,
+    required this.voice,
     required this.readOnly,
   });
 
   final BoardCanvasSession session;
   final BoardLiveSession? live;
+  final VoiceController? voice;
   final bool readOnly;
 
   @override
@@ -829,6 +961,8 @@ class _CanvasArea extends StatelessWidget {
                         padding: EdgeInsets.only(bottom: 6),
                         child: LiveReconnectingPill(),
                       ),
+                    if (voice case final voice?)
+                      VoiceStatusNotice(voice: voice),
                     if (session.showDraftBanner)
                       DraftBanner(onDismiss: session.dismissDraftBanner),
                   ],

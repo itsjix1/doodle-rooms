@@ -1,0 +1,2 @@
+/* Shown when the app asks for the microphone, for voice chat. */
+"NSMicrophoneUsageDescription" = "يتيح لك الميكروفون التحدث مع أصدقائك في الغرف الخاصة، ويبقى مغلقًا حتى تشغّله بنفسك.";

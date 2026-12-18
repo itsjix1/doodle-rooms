@@ -1077,4 +1077,130 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tipMenu => 'Vote here to finish the board together';
+
+  @override
+  String get voiceTitle => 'Voice';
+
+  @override
+  String get voicePublicNote => 'Voice is available in private rooms only';
+
+  @override
+  String get voiceJoin => 'Join voice';
+
+  @override
+  String get voiceJoining => 'Joining voice…';
+
+  @override
+  String get voiceLeave => 'Leave voice';
+
+  @override
+  String get voiceMicTurnOn => 'Turn on microphone';
+
+  @override
+  String get voiceMicTurnOff => 'Turn off microphone';
+
+  @override
+  String get voiceDeafen => 'Mute all voices';
+
+  @override
+  String get voiceUndeafen => 'Unmute voices';
+
+  @override
+  String get voiceOpenPanel => 'Voice settings';
+
+  @override
+  String get voiceReconnecting => 'Reconnecting voice…';
+
+  @override
+  String get voiceDropped => 'Voice paused while you were away';
+
+  @override
+  String get voiceRejoin => 'Rejoin voice';
+
+  @override
+  String get voiceSpeaking => 'Speaking';
+
+  @override
+  String get voiceMicOn => 'Mic on';
+
+  @override
+  String get voiceMicOff => 'Mic off';
+
+  @override
+  String get voiceMutedForYou => 'Muted for you';
+
+  @override
+  String get voiceLocalNote => 'Muting and volume changes only affect you';
+
+  @override
+  String get voicePermissionTitle => 'Microphone access needed';
+
+  @override
+  String get voicePermissionMessage =>
+      'To talk with your friends, allow Doodle Rooms to use the microphone in your device settings. You can still listen without it.';
+
+  @override
+  String get voiceOpenSettings => 'Open settings';
+
+  @override
+  String get voiceNotNow => 'Not now';
+
+  @override
+  String get voiceFailureNotAuthenticated => 'Sign in again to use voice.';
+
+  @override
+  String get voiceFailureNotAMember =>
+      'You\'re no longer a member of this board.';
+
+  @override
+  String get voiceFailureBoardClosed => 'This board has closed.';
+
+  @override
+  String get voiceFailureRateLimited =>
+      'Too many attempts. Wait a minute and try again.';
+
+  @override
+  String get voiceFailureNetwork =>
+      'Couldn\'t connect. Check your internet and try again.';
+
+  @override
+  String get voiceFailureUnknown =>
+      'Voice isn\'t available right now. Try again.';
+
+  @override
+  String voiceInCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count in voice',
+      one: '1 in voice',
+      zero: 'No one in voice',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String voiceYou(String name) {
+    return '$name (you)';
+  }
+
+  @override
+  String voiceVolumeOf(String name) {
+    return 'Volume of $name';
+  }
+
+  @override
+  String voiceMuteMember(String name) {
+    return 'Mute $name for you';
+  }
+
+  @override
+  String voiceUnmuteMember(String name) {
+    return 'Unmute $name';
+  }
+
+  @override
+  String memberSpeakingLabel(String name) {
+    return '$name, speaking';
+  }
 }

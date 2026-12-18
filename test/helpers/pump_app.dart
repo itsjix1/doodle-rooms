@@ -8,6 +8,7 @@ import 'package:doodle_rooms/features/canvas/data/draft_store.dart';
 import 'package:doodle_rooms/features/canvas/data/strokes_repository.dart';
 import 'package:doodle_rooms/features/canvas/application/canvas_providers.dart';
 import 'package:doodle_rooms/features/live/application/live_providers.dart';
+import 'package:doodle_rooms/features/voice/application/voice_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -16,6 +17,7 @@ import 'fake_auth_repository.dart';
 import 'fake_boards_repository.dart';
 import 'fake_realtime.dart';
 import 'fake_strokes_repository.dart';
+import 'fake_voice.dart';
 import 'memory_room_tips_store.dart';
 
 /// Texts sent to the share sheet by [pumpApp]'s fake.
@@ -26,7 +28,8 @@ typedef SharedTexts = List<String>;
 /// [drafts] (empty fakes by default), and [realtime] for the live channels
 /// (a fake hub by default; nothing touches the network). Shared texts go to
 /// [shared] instead of the system share sheet. Room tips are remembered in
-/// [tips]; by default every user has already seen them.
+/// [tips]; by default every user has already seen them. Voice uses the
+/// fakes of [voice].
 Future<ProviderContainer> pumpApp(
   WidgetTester tester, {
   required FakeAuthRepository repository,
@@ -36,12 +39,14 @@ Future<ProviderContainer> pumpApp(
   FakeRealtimeHub? realtime,
   SharedTexts? shared,
   MemoryRoomTipsStore? tips,
+  FakeVoice? voice,
   Locale? locale,
 }) async {
   tester.view.physicalSize = const Size(1080, 2400);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
 
+  final fakeVoice = voice ?? FakeVoice();
   final container = ProviderContainer(
     overrides: [
       authRepositoryProvider.overrideWithValue(repository),
@@ -59,6 +64,9 @@ Future<ProviderContainer> pumpApp(
       roomTipsStoreProvider.overrideWithValue(
         tips ?? MemoryRoomTipsStore(seenByEveryone: true),
       ),
+      voiceTokenRepositoryProvider.overrideWithValue(fakeVoice.tokens),
+      voiceRoomFactoryProvider.overrideWithValue(fakeVoice.rooms.create),
+      micPermissionProvider.overrideWithValue(fakeVoice.permission),
     ],
   );
   addTearDown(container.dispose);

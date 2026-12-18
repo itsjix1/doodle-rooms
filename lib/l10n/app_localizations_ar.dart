@@ -1094,4 +1094,132 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get tipMenu => 'من هنا تصوّتون لإنهاء اللوحة';
+
+  @override
+  String get voiceTitle => 'الصوت';
+
+  @override
+  String get voicePublicNote => 'الصوت متاح في الغرف الخاصة فقط';
+
+  @override
+  String get voiceJoin => 'انضم إلى الصوت';
+
+  @override
+  String get voiceJoining => 'جارٍ الانضمام إلى الصوت…';
+
+  @override
+  String get voiceLeave => 'مغادرة الصوت';
+
+  @override
+  String get voiceMicTurnOn => 'تشغيل الميكروفون';
+
+  @override
+  String get voiceMicTurnOff => 'إيقاف الميكروفون';
+
+  @override
+  String get voiceDeafen => 'كتم كل الأصوات';
+
+  @override
+  String get voiceUndeafen => 'إلغاء كتم الأصوات';
+
+  @override
+  String get voiceOpenPanel => 'إعدادات الصوت';
+
+  @override
+  String get voiceReconnecting => 'جارٍ إعادة الاتصال بالصوت…';
+
+  @override
+  String get voiceDropped => 'توقف الصوت أثناء غيابك';
+
+  @override
+  String get voiceRejoin => 'العودة إلى الصوت';
+
+  @override
+  String get voiceSpeaking => 'يتحدث';
+
+  @override
+  String get voiceMicOn => 'الميكروفون مفتوح';
+
+  @override
+  String get voiceMicOff => 'الميكروفون مغلق';
+
+  @override
+  String get voiceMutedForYou => 'مكتوم لديك';
+
+  @override
+  String get voiceLocalNote => 'الكتم وتغيير الصوت يؤثران عليك فقط';
+
+  @override
+  String get voicePermissionTitle => 'نحتاج إلى إذن الميكروفون';
+
+  @override
+  String get voicePermissionMessage =>
+      'لتتحدث مع أصدقائك، اسمح للتطبيق باستخدام الميكروفون من إعدادات جهازك. ويمكنك الاستماع دون ذلك.';
+
+  @override
+  String get voiceOpenSettings => 'فتح الإعدادات';
+
+  @override
+  String get voiceNotNow => 'ليس الآن';
+
+  @override
+  String get voiceFailureNotAuthenticated =>
+      'سجّل الدخول مجددًا لاستخدام الصوت.';
+
+  @override
+  String get voiceFailureNotAMember => 'لم تعد عضوًا في هذه اللوحة.';
+
+  @override
+  String get voiceFailureBoardClosed => 'أُغلقت هذه اللوحة.';
+
+  @override
+  String get voiceFailureRateLimited =>
+      'محاولات كثيرة. انتظر دقيقة ثم حاول مجددًا.';
+
+  @override
+  String get voiceFailureNetwork =>
+      'تعذّر الاتصال. تحقّق من الإنترنت وحاول مجددًا.';
+
+  @override
+  String get voiceFailureUnknown => 'الصوت غير متاح الآن. حاول مجددًا.';
+
+  @override
+  String voiceInCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count شخص في الصوت',
+      many: '$count شخصًا في الصوت',
+      few: '$count أشخاص في الصوت',
+      two: 'شخصان في الصوت',
+      one: 'شخص واحد في الصوت',
+      zero: 'لا أحد في الصوت',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String voiceYou(String name) {
+    return '$name (أنت)';
+  }
+
+  @override
+  String voiceVolumeOf(String name) {
+    return 'مستوى صوت $name';
+  }
+
+  @override
+  String voiceMuteMember(String name) {
+    return 'كتم $name لديك';
+  }
+
+  @override
+  String voiceUnmuteMember(String name) {
+    return 'إلغاء كتم $name';
+  }
+
+  @override
+  String memberSpeakingLabel(String name) {
+    return '$name، يتحدث';
+  }
 }
