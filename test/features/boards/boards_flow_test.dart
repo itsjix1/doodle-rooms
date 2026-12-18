@@ -5,6 +5,7 @@ import 'package:doodle_rooms/core/router/app_routes.dart';
 import 'package:doodle_rooms/features/boards/domain/board.dart';
 import 'package:doodle_rooms/features/boards/domain/board_failure.dart';
 import 'package:doodle_rooms/features/boards/presentation/quick_match_screen.dart';
+import 'package:doodle_rooms/features/canvas/presentation/drawing_canvas.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -181,7 +182,7 @@ void main() {
       expect(call.maxPlayers, 2);
       expect(call.visibility, BoardVisibility.public);
       // The room opens, and the new board is on home afterwards.
-      expect(find.text('الرسم قادم قريبًا'), findsOneWidget);
+      expect(find.byType(DrawingCanvas), findsOneWidget);
       expect(find.text('حديقة الألوان'), findsOneWidget);
 
       await tester.tap(find.byType(BackButton));
@@ -265,7 +266,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(boards.joinCalls, ['ABC234']);
-      expect(find.text('الرسم قادم قريبًا'), findsOneWidget);
+      expect(find.byType(DrawingCanvas), findsOneWidget);
 
       // The join screen was replaced: back goes home.
       await tester.tap(find.byType(BackButton));
@@ -340,7 +341,7 @@ void main() {
 
       expect(boards.quickMatchCalls, 1);
       expect(find.text('وحوش لطيفة'), findsOneWidget);
-      expect(find.text('الرسم قادم قريبًا'), findsOneWidget);
+      expect(find.byType(DrawingCanvas), findsOneWidget);
     });
 
     testWidgets('nothing free: offers to create a public board', (
@@ -405,15 +406,11 @@ void main() {
       await openRoom(tester, container, board.id);
 
       expect(find.text('قطط في الفضاء'), findsOneWidget);
-      expect(find.text('رسم حر'), findsOneWidget);
-      expect(find.text('خاصة'), findsOneWidget);
       expect(find.text('2 من 4'), findsOneWidget);
       expect(find.text('ABC-234'), findsOneWidget);
-      expect(find.text('سارة (أنت)'), findsOneWidget);
-      expect(find.text('ليلى'), findsOneWidget);
       expect(find.bySemanticsLabel('سارة، مشرف'), findsOneWidget);
       expect(find.bySemanticsLabel('ليلى'), findsOneWidget);
-      expect(find.text('الرسم قادم قريبًا'), findsOneWidget);
+      expect(find.byType(DrawingCanvas), findsOneWidget);
       semantics.dispose();
     });
 
@@ -439,12 +436,14 @@ void main() {
       final container = await pump(tester, shared: shared);
       await openRoom(tester, container, board.id);
 
-      await tester.tap(find.bySemanticsLabel('نسخ الكود'));
+      // The code chip in the top bar copies it.
+      await tester.tap(find.text('ABC-234'));
       await tester.pumpAndSettle();
       expect(copied, ['ABC234']);
       expect(find.text('نُسخ الكود.'), findsOneWidget);
 
-      await tester.tap(find.bySemanticsLabel('مشاركة'));
+      await openMenu(tester);
+      await tester.tap(find.text('مشاركة'));
       await tester.pumpAndSettle();
       expect(shared, [
         'انضم إليّ في لوحة «قطط في الفضاء» على غرف الرسم! الكود: ABC-234',
@@ -458,8 +457,9 @@ void main() {
       container.read(localeProvider.notifier).setLocale(AppLocales.english);
       await openRoom(tester, container, board.id);
 
-      expect(find.text('Free draw'), findsOneWidget);
-      await tester.tap(find.bySemanticsLabel('Share'));
+      await tester.tap(find.byTooltip('Board options'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Share'));
       await tester.pumpAndSettle();
       expect(shared, [
         'Join me on “Cats in space” in Doodle Rooms! Code: ABC-234',
@@ -606,7 +606,7 @@ void main() {
       await openRoom(tester, container, board.id);
 
       expect(find.text('المتابعة كضيف'), findsOneWidget);
-      expect(find.text('الرسم قادم قريبًا'), findsNothing);
+      expect(find.byType(DrawingCanvas), findsNothing);
       expect(boards.myBoardsCalls, 0);
     });
   });

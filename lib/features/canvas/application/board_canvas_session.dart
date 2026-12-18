@@ -1,0 +1,219 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+
+import '../../boards/domain/board_failure.dart';
+import '../data/draft_store.dart';
+import '../data/strokes_repository.dart';
+import '../domain/save_batches.dart';
+import '../domain/stroke.dart';
+import 'canvas_controller.dart';
+
+enum CanvasLoadState { loading, ready, failed }
+
+/// The drawing of one board for the signed-in user: loads the saved
+/// strokes, saves new ones, and keeps unsaved ones as a draft on the
+/// device.
+///
+/// - [load] fetches every stroke page by page, then puts back the draft
+///   from the last visit (strokes that were saved in the meantime are
+///   skipped).
+/// - [save] sends the unsaved strokes in batches. Each confirmed batch
+///   becomes committed right away; on failure the rest stay unsaved and
+///   saving again is safe, since stroke ids are made on the device and the
+///   server skips ids it already has.
+/// - Unsaved strokes are written to the [DraftStore] shortly after every
+///   change ([draftDelay]), and right away by [flushDraft].
+class BoardCanvasSession extends ChangeNotifier {
+  BoardCanvasSession({
+    required this.boardId,
+    required this.userId,
+    required this._strokes,
+    required this._drafts,
+    CanvasController? canvas,
+    this.draftDelay = const Duration(milliseconds: 700),
+  }) : canvas = canvas ?? CanvasController() {
+    this.canvas
+      ..drawingEnabled = false
+      ..addListener(_onCanvasChanged);
+    _seenUnsavedRevision = this.canvas.document.unsavedRevision;
+  }
+
+  final String boardId;
+  final String userId;
+  final StrokesRepository _strokes;
+  final DraftStore _drafts;
+  final Duration draftDelay;
+
+  /// Owned by the session: disposed with it.
+  final CanvasController canvas;
+
+  CanvasLoadState _loadState = CanvasLoadState.loading;
+  CanvasLoadState get loadState => _loadState;
+
+  BoardFailure? _loadFailure;
+  BoardFailure? get loadFailure => _loadFailure;
+
+  bool _saving = false;
+  bool get isSaving => _saving;
+
+  bool _showDraftBanner = false;
+
+  /// True after strokes from an earlier visit were restored, until they
+  /// are saved, discarded or the banner is dismissed.
+  bool get showDraftBanner => _showDraftBanner;
+
+  int get unsavedCount => canvas.document.unsavedCount;
+  bool get hasUnsaved => canvas.document.hasUnsaved;
+
+  late int _seenUnsavedRevision;
+  Timer? _draftTimer;
+  bool _draftDirty = false;
+  bool _disposed = false;
+
+  String get _draftKey => draftKey(userId: userId, boardId: boardId);
+
+  Future<void> load() async {
+    _loadState = CanvasLoadState.loading;
+    _loadFailure = null;
+    canvas.drawingEnabled = false;
+    notifyListeners();
+    try {
+      final strokes = await fetchAllStrokes(_strokes, boardId);
+      var draft = const <Stroke>[];
+      try {
+        draft = await _drafts.load(_draftKey);
+      } on Object {
+        // An unreadable draft must not keep the board from opening.
+      }
+      if (_disposed) return;
+
+      final document = canvas.document..loadCommitted(strokes);
+      final restored = document.restoreUnsaved(draft);
+      _seenUnsavedRevision = document.unsavedRevision;
+      _showDraftBanner = restored > 0;
+      _loadState = CanvasLoadState.ready;
+      canvas.drawingEnabled = true;
+      // Some draft strokes were saved already: rewrite the draft without
+      // them.
+      if (restored != draft.length) _scheduleDraftWrite();
+      canvas.documentChanged();
+    } on BoardFailureException catch (error) {
+      if (_disposed) return;
+      _loadFailure = error.failure;
+      _loadState = CanvasLoadState.failed;
+      notifyListeners();
+    }
+  }
+
+  Future<BoardFailure?>? _running;
+
+  /// Saves every unsaved stroke. Returns null when everything was saved
+  /// (or there was nothing to save), or why saving stopped; strokes that
+  /// were not saved stay unsaved. Called while a save is running, it waits
+  /// for it and then saves whatever was drawn meanwhile.
+  Future<BoardFailure?> save() async {
+    while (_running != null) {
+      final failure = await _running;
+      if (failure != null) return failure;
+    }
+    if (_disposed ||
+        _loadState != CanvasLoadState.ready ||
+        !canvas.document.hasUnsaved) {
+      return null;
+    }
+    final run = _saveUnsaved();
+    _running = run;
+    try {
+      return await run;
+    } finally {
+      _running = null;
+    }
+  }
+
+  Future<BoardFailure?> _saveUnsaved() async {
+    _saving = true;
+    canvas.historyLocked = true;
+    notifyListeners();
+    try {
+      for (final batch in buildSaveBatches(canvas.document.unsaved)) {
+        final seqs = await _strokes.saveStrokes(boardId, batch);
+        canvas.document.markSaved(seqs);
+        if (!_disposed) canvas.documentChanged();
+      }
+      return null;
+    } on BoardFailureException catch (error) {
+      return error.failure;
+    } finally {
+      _saving = false;
+      if (_disposed) {
+        // The room closed mid-save: keep what is still unsaved.
+        unawaited(_writeDraft());
+      } else {
+        canvas.historyLocked = false;
+        notifyListeners();
+        unawaited(flushDraft());
+      }
+    }
+  }
+
+  /// Writes the draft now instead of after [draftDelay] (before leaving
+  /// the room or when the app goes to the background).
+  Future<void> flushDraft() async {
+    _draftTimer?.cancel();
+    _draftTimer = null;
+    if (!_draftDirty) return;
+    _draftDirty = false;
+    await _writeDraft();
+  }
+
+  /// Throws the unsaved strokes away, here and in the draft.
+  Future<void> discardUnsaved() async {
+    canvas.document.discardUnsaved();
+    canvas.documentChanged();
+    await flushDraft();
+  }
+
+  void dismissDraftBanner() {
+    if (!_showDraftBanner) return;
+    _showDraftBanner = false;
+    notifyListeners();
+  }
+
+  void _onCanvasChanged() {
+    final revision = canvas.document.unsavedRevision;
+    if (revision != _seenUnsavedRevision) {
+      _seenUnsavedRevision = revision;
+      if (!canvas.document.hasUnsaved) _showDraftBanner = false;
+      _scheduleDraftWrite();
+    }
+    notifyListeners();
+  }
+
+  void _scheduleDraftWrite() {
+    if (_loadState != CanvasLoadState.ready) return;
+    _draftDirty = true;
+    _draftTimer?.cancel();
+    _draftTimer = Timer(draftDelay, () => unawaited(flushDraft()));
+  }
+
+  Future<void> _writeDraft() async {
+    try {
+      await _drafts.save(_draftKey, canvas.document.unsaved);
+    } on Object {
+      // Out of space or similar: the strokes are still on screen and can be
+      // saved; nothing useful to tell the user here.
+    }
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _draftTimer?.cancel();
+    if (_draftDirty) unawaited(_writeDraft());
+    canvas
+      ..removeListener(_onCanvasChanged)
+      ..dispose();
+    super.dispose();
+  }
+}

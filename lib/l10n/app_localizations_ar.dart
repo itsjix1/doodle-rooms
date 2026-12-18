@@ -708,13 +708,6 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get canvasComingSoon => 'الرسم قادم قريبًا';
-
-  @override
-  String get canvasComingSoonMessage =>
-      'ادعُ أصدقاءك الآن، وستتمكنون من الرسم معًا قريبًا.';
-
-  @override
   String get roomMenuLabel => 'خيارات اللوحة';
 
   @override
@@ -824,4 +817,124 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get myBoardsEmptyAction => 'ابدأ لوحتك الأولى';
+
+  @override
+  String get canvasLabel => 'لوحة الرسم';
+
+  @override
+  String get canvasLoading => 'جارٍ تحميل الرسم…';
+
+  @override
+  String get canvasLoadError => 'تعذّر تحميل الرسم.';
+
+  @override
+  String get toolPen => 'قلم';
+
+  @override
+  String get toolMarker => 'قلم تظليل';
+
+  @override
+  String get toolEraser => 'ممحاة';
+
+  @override
+  String get undo => 'تراجع';
+
+  @override
+  String get redo => 'إعادة';
+
+  @override
+  String get brushSize => 'حجم الفرشاة';
+
+  @override
+  String get colorBlack => 'أسود';
+
+  @override
+  String get colorWhite => 'أبيض';
+
+  @override
+  String get colorPink => 'وردي';
+
+  @override
+  String get colorOrange => 'برتقالي';
+
+  @override
+  String get colorMustard => 'خردلي';
+
+  @override
+  String get colorTeal => 'أخضر مزرق';
+
+  @override
+  String get colorLavender => 'خزامي';
+
+  @override
+  String get colorPurple => 'بنفسجي';
+
+  @override
+  String get customColor => 'لون مخصص';
+
+  @override
+  String get colorPickerTitle => 'اختر لونًا';
+
+  @override
+  String get colorPickerHue => 'درجة اللون';
+
+  @override
+  String get colorPickerShade => 'السطوع والتشبع';
+
+  @override
+  String get colorPickerDone => 'تم';
+
+  @override
+  String get saveDrawing => 'حفظ';
+
+  @override
+  String saveDrawingLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'حفظ، $count خط غير محفوظ',
+      many: 'حفظ، $count خطًا غير محفوظ',
+      few: 'حفظ، $count خطوط غير محفوظة',
+      two: 'حفظ، خطّان غير محفوظين',
+      one: 'حفظ، خط واحد غير محفوظ',
+      zero: 'حفظ، كل شيء محفوظ',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get savingDrawing => 'جارٍ الحفظ…';
+
+  @override
+  String get drawingSaved => 'تم الحفظ.';
+
+  @override
+  String get saveFailedOffline =>
+      'تعذّر الحفظ لعدم وجود اتصال. رسمك ما زال هنا، حاول مرة أخرى.';
+
+  @override
+  String get boardErrorStrokeLimit =>
+      'امتلأت هذه اللوحة بالرسومات ولا تتّسع للمزيد.';
+
+  @override
+  String get boardErrorInvalidDrawing => 'حدث خطأ في هذا الرسم. حاول مرة أخرى.';
+
+  @override
+  String get draftBanner => 'مسودة غير محفوظة';
+
+  @override
+  String get draftBannerDismiss => 'إخفاء';
+
+  @override
+  String get leaveUnsavedTitle => 'لديك رسم غير محفوظ';
+
+  @override
+  String get leaveUnsavedMessage =>
+      'احفظه في اللوحة، أو احتفظ به كمسودة على هذا الجهاز، أو تجاهله.';
+
+  @override
+  String get leaveKeepDraft => 'الاحتفاظ كمسودة';
+
+  @override
+  String get leaveDiscard => 'تجاهل';
 }

@@ -1196,18 +1196,6 @@ abstract class AppLocalizations {
   /// **'{name}, admin'**
   String memberAdminLabel(String name);
 
-  /// Room: placeholder where the canvas will be.
-  ///
-  /// In en, this message translates to:
-  /// **'Drawing is coming soon'**
-  String get canvasComingSoon;
-
-  /// Room: message under the canvas placeholder.
-  ///
-  /// In en, this message translates to:
-  /// **'Invite your friends now, and you\'ll be able to draw together soon.'**
-  String get canvasComingSoonMessage;
-
   /// Room: semantic label of the options menu.
   ///
   /// In en, this message translates to:
@@ -1399,6 +1387,216 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Start your first board'**
   String get myBoardsEmptyAction;
+
+  /// Room: semantic label of the drawing surface.
+  ///
+  /// In en, this message translates to:
+  /// **'Drawing canvas'**
+  String get canvasLabel;
+
+  /// Room: shown while the strokes load.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading the drawing…'**
+  String get canvasLoading;
+
+  /// Room: loading the strokes failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load the drawing.'**
+  String get canvasLoadError;
+
+  /// Drawing toolbar: pen tool.
+  ///
+  /// In en, this message translates to:
+  /// **'Pen'**
+  String get toolPen;
+
+  /// Drawing toolbar: marker tool (wide, see-through ink).
+  ///
+  /// In en, this message translates to:
+  /// **'Marker'**
+  String get toolMarker;
+
+  /// Drawing toolbar: eraser tool.
+  ///
+  /// In en, this message translates to:
+  /// **'Eraser'**
+  String get toolEraser;
+
+  /// Drawing toolbar: undo the last unsaved stroke.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get undo;
+
+  /// Drawing toolbar: redo a stroke taken back with undo.
+  ///
+  /// In en, this message translates to:
+  /// **'Redo'**
+  String get redo;
+
+  /// Drawing toolbar: button and popover title for the brush size.
+  ///
+  /// In en, this message translates to:
+  /// **'Brush size'**
+  String get brushSize;
+
+  /// Drawing colour name, for screen readers.
+  ///
+  /// In en, this message translates to:
+  /// **'Black'**
+  String get colorBlack;
+
+  /// Drawing colour name, for screen readers.
+  ///
+  /// In en, this message translates to:
+  /// **'White'**
+  String get colorWhite;
+
+  /// Drawing colour name, for screen readers.
+  ///
+  /// In en, this message translates to:
+  /// **'Pink'**
+  String get colorPink;
+
+  /// Drawing colour name, for screen readers.
+  ///
+  /// In en, this message translates to:
+  /// **'Orange'**
+  String get colorOrange;
+
+  /// Drawing colour name, for screen readers.
+  ///
+  /// In en, this message translates to:
+  /// **'Mustard'**
+  String get colorMustard;
+
+  /// Drawing colour name, for screen readers.
+  ///
+  /// In en, this message translates to:
+  /// **'Teal'**
+  String get colorTeal;
+
+  /// Drawing colour name, for screen readers.
+  ///
+  /// In en, this message translates to:
+  /// **'Lavender'**
+  String get colorLavender;
+
+  /// Drawing colour name, for screen readers.
+  ///
+  /// In en, this message translates to:
+  /// **'Purple'**
+  String get colorPurple;
+
+  /// Drawing toolbar: opens the colour picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom color'**
+  String get customColor;
+
+  /// Colour picker: sheet title.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a color'**
+  String get colorPickerTitle;
+
+  /// Colour picker: hue slider label.
+  ///
+  /// In en, this message translates to:
+  /// **'Hue'**
+  String get colorPickerHue;
+
+  /// Colour picker: label of the saturation and brightness square.
+  ///
+  /// In en, this message translates to:
+  /// **'Brightness and saturation'**
+  String get colorPickerShade;
+
+  /// Colour picker: confirm button.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get colorPickerDone;
+
+  /// Room: save button in the top bar; also the save choice when leaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get saveDrawing;
+
+  /// Room: screen reader label of the save button with the number of unsaved strokes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Save, everything is saved} =1{Save, 1 unsaved stroke} other{Save, {count} unsaved strokes}}'**
+  String saveDrawingLabel(int count);
+
+  /// Room: screen reader label of the save button while saving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving…'**
+  String get savingDrawing;
+
+  /// Room: confirmation after saving the drawing.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved.'**
+  String get drawingSaved;
+
+  /// Room: saving failed because of the network.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save: no connection. Your drawing is still here, try again.'**
+  String get saveFailedOffline;
+
+  /// Board error: the board reached its stroke limit.
+  ///
+  /// In en, this message translates to:
+  /// **'This board is full of drawings and can\'t take any more.'**
+  String get boardErrorStrokeLimit;
+
+  /// Board error: the server refused the strokes as malformed.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong with this drawing. Try again.'**
+  String get boardErrorInvalidDrawing;
+
+  /// Room: banner when strokes from an earlier visit were restored from the device.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsaved draft'**
+  String get draftBanner;
+
+  /// Room: screen reader label of the button that hides the draft banner.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide'**
+  String get draftBannerDismiss;
+
+  /// Room: dialog title when leaving with unsaved strokes.
+  ///
+  /// In en, this message translates to:
+  /// **'You have an unsaved drawing'**
+  String get leaveUnsavedTitle;
+
+  /// Room: dialog message when leaving with unsaved strokes.
+  ///
+  /// In en, this message translates to:
+  /// **'Save it to the board, keep it as a draft on this device, or discard it.'**
+  String get leaveUnsavedMessage;
+
+  /// Room: leave dialog choice that keeps the strokes on the device.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep as draft'**
+  String get leaveKeepDraft;
+
+  /// Room: leave dialog choice that throws the unsaved strokes away.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get leaveDiscard;
 }
 
 class _AppLocalizationsDelegate

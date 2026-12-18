@@ -5,8 +5,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../domain/board_failure.dart';
 
-/// Error codes raised by the board RPCs as the exception message. See
-/// `supabase/migrations/*_create_boards.sql`.
+/// Error codes raised by the board and stroke RPCs as the exception
+/// message. See `supabase/migrations/*_create_boards.sql` and
+/// `*_create_board_strokes.sql`.
 const Map<String, BoardFailure> boardRpcErrorCodes = {
   'not_authenticated': BoardFailure.notSignedIn,
   'profile_required': BoardFailure.profileRequired,
@@ -25,6 +26,11 @@ const Map<String, BoardFailure> boardRpcErrorCodes = {
   'not_admin': BoardFailure.notAdmin,
   'member_not_found': BoardFailure.memberNotFound,
   'cannot_remove_self': BoardFailure.cannotRemoveSelf,
+  'board_stroke_limit': BoardFailure.strokeLimit,
+  'invalid_stroke': BoardFailure.invalidDrawing,
+  'too_many_strokes': BoardFailure.invalidDrawing,
+  'payload_too_large': BoardFailure.invalidDrawing,
+  'stroke_id_conflict': BoardFailure.invalidDrawing,
 };
 
 /// Maps any error thrown while talking to the board RPCs to a

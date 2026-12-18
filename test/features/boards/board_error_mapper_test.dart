@@ -34,6 +34,11 @@ void main() {
         'not_admin': BoardFailure.notAdmin,
         'member_not_found': BoardFailure.memberNotFound,
         'cannot_remove_self': BoardFailure.cannotRemoveSelf,
+        'board_stroke_limit': BoardFailure.strokeLimit,
+        'invalid_stroke': BoardFailure.invalidDrawing,
+        'too_many_strokes': BoardFailure.invalidDrawing,
+        'payload_too_large': BoardFailure.invalidDrawing,
+        'stroke_id_conflict': BoardFailure.invalidDrawing,
       };
       expect(boardRpcErrorCodes, expected);
       expected.forEach((code, failure) {

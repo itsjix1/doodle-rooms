@@ -25,6 +25,8 @@ extension BoardMessages on AppLocalizations {
     BoardFailure.notAdmin => boardErrorNotAdmin,
     BoardFailure.memberNotFound => boardErrorMemberNotFound,
     BoardFailure.cannotRemoveSelf => boardErrorCannotRemoveSelf,
+    BoardFailure.strokeLimit => boardErrorStrokeLimit,
+    BoardFailure.invalidDrawing => boardErrorInvalidDrawing,
     BoardFailure.network => authErrorNetwork,
     BoardFailure.unknown => authErrorUnknown,
   };

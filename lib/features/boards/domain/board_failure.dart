@@ -28,6 +28,13 @@ enum BoardFailure {
   memberNotFound,
   cannotRemoveSelf,
 
+  /// The board has as many strokes as it can hold.
+  strokeLimit,
+
+  /// The server refused the drawing as malformed (an app bug, not
+  /// something the user can fix).
+  invalidDrawing,
+
   network,
   unknown,
 }

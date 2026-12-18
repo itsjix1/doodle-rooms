@@ -7,7 +7,10 @@ an English option.
 > Status: foundation, accounts (email with a 6-digit code, password reset,
 > native Google sign-in with an account completion step) and boards: create a
 > board, join by code, quick match into a public board, "my boards" on home
-> and the room screen with members. Drawing comes in a later phase.
+> and the room screen with members, and drawing: pen, marker and eraser on a
+> shared 1080 x 1440 canvas with pan and zoom, saving to the board and
+> unsaved drafts kept on the device. Live drawing with other members comes
+> next.
 
 ## Tech stack
 
@@ -36,6 +39,8 @@ lib/
                             Google sign-in and account completion
     boards/                 Boards (rooms): create, join by code, quick match,
                             room screen and member management
+    canvas/                 Drawing engine (model, gestures, rendering),
+                            saving strokes and device drafts
     home/                   Home screen and its widgets
     community/ profile/     Placeholder screens
   l10n/                     ARB files and generated localizations
@@ -73,9 +78,9 @@ of the Google Cloud "Web application" OAuth client:
 ```
 
 Apply the SQL files in `supabase/migrations` in order. Boards count as
-closed after 7 days without activity; to also mark them `expired` in the
-table, schedule `public.expire_inactive_boards()` (for example with pg_cron,
-see the comment at the top of the boards migration).
+closed after 7 days without activity; the `schedule_board_expiry`
+migration enables pg_cron and runs `public.expire_inactive_boards()` every
+hour to also mark them `expired` in the table.
 
 Google sign-in also needs, in Google Cloud, an Android OAuth client for the
 package `com.jix.doodle_rooms` with the SHA-1 of your signing key, and in

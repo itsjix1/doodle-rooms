@@ -687,13 +687,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get canvasComingSoon => 'Drawing is coming soon';
-
-  @override
-  String get canvasComingSoonMessage =>
-      'Invite your friends now, and you\'ll be able to draw together soon.';
-
-  @override
   String get roomMenuLabel => 'Board options';
 
   @override
@@ -808,4 +801,122 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get myBoardsEmptyAction => 'Start your first board';
+
+  @override
+  String get canvasLabel => 'Drawing canvas';
+
+  @override
+  String get canvasLoading => 'Loading the drawing…';
+
+  @override
+  String get canvasLoadError => 'Couldn\'t load the drawing.';
+
+  @override
+  String get toolPen => 'Pen';
+
+  @override
+  String get toolMarker => 'Marker';
+
+  @override
+  String get toolEraser => 'Eraser';
+
+  @override
+  String get undo => 'Undo';
+
+  @override
+  String get redo => 'Redo';
+
+  @override
+  String get brushSize => 'Brush size';
+
+  @override
+  String get colorBlack => 'Black';
+
+  @override
+  String get colorWhite => 'White';
+
+  @override
+  String get colorPink => 'Pink';
+
+  @override
+  String get colorOrange => 'Orange';
+
+  @override
+  String get colorMustard => 'Mustard';
+
+  @override
+  String get colorTeal => 'Teal';
+
+  @override
+  String get colorLavender => 'Lavender';
+
+  @override
+  String get colorPurple => 'Purple';
+
+  @override
+  String get customColor => 'Custom color';
+
+  @override
+  String get colorPickerTitle => 'Pick a color';
+
+  @override
+  String get colorPickerHue => 'Hue';
+
+  @override
+  String get colorPickerShade => 'Brightness and saturation';
+
+  @override
+  String get colorPickerDone => 'Done';
+
+  @override
+  String get saveDrawing => 'Save';
+
+  @override
+  String saveDrawingLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Save, $count unsaved strokes',
+      one: 'Save, 1 unsaved stroke',
+      zero: 'Save, everything is saved',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get savingDrawing => 'Saving…';
+
+  @override
+  String get drawingSaved => 'Saved.';
+
+  @override
+  String get saveFailedOffline =>
+      'Couldn\'t save: no connection. Your drawing is still here, try again.';
+
+  @override
+  String get boardErrorStrokeLimit =>
+      'This board is full of drawings and can\'t take any more.';
+
+  @override
+  String get boardErrorInvalidDrawing =>
+      'Something went wrong with this drawing. Try again.';
+
+  @override
+  String get draftBanner => 'Unsaved draft';
+
+  @override
+  String get draftBannerDismiss => 'Hide';
+
+  @override
+  String get leaveUnsavedTitle => 'You have an unsaved drawing';
+
+  @override
+  String get leaveUnsavedMessage =>
+      'Save it to the board, keep it as a draft on this device, or discard it.';
+
+  @override
+  String get leaveKeepDraft => 'Keep as draft';
+
+  @override
+  String get leaveDiscard => 'Discard';
 }

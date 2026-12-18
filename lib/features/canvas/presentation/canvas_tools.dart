@@ -1,0 +1,542 @@
+import 'dart:math' as math;
+
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_radius.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../l10n/app_localizations.dart';
+import '../application/canvas_controller.dart';
+import '../domain/canvas_space.dart';
+import '../domain/stroke.dart';
+import 'canvas_palette.dart';
+import 'color_picker_sheet.dart';
+
+/// The colour row and the dark tool bar under the canvas.
+class CanvasTools extends StatelessWidget {
+  const CanvasTools({super.key, required this.controller});
+
+  final CanvasController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: controller,
+      builder: (context, _) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ColorRow(controller: controller),
+          const SizedBox(height: 4),
+          DrawingToolbar(controller: controller),
+        ],
+      ),
+    );
+  }
+}
+
+/// The eight palette colours and the custom colour button, in one row
+/// that fits any phone width.
+class ColorRow extends StatelessWidget {
+  const ColorRow({super.key, required this.controller});
+
+  final CanvasController controller;
+
+  Future<void> _pickCustom(BuildContext context) async {
+    final picked = await showColorPickerSheet(context, controller.color);
+    if (picked != null) controller.setColor(picked);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final current = controller.color;
+    final erasing = controller.tool == StrokeTool.eraser;
+    final custom = !isPaletteColor(current);
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final cell = math.min(
+          kMinTouchTarget,
+          constraints.maxWidth / (kDrawingPalette.length + 1),
+        );
+        return Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            for (final entry in kDrawingPalette)
+              _Swatch(
+                width: cell,
+                color: entry.color,
+                label: entry.name(l10n),
+                selected:
+                    !erasing && entry.color.toARGB32() == current.toARGB32(),
+                onTap: () => controller.setColor(entry.color),
+              ),
+            _Swatch(
+              width: cell,
+              color: custom ? current : null,
+              label: l10n.customColor,
+              selected: !erasing && custom,
+              onTap: () => _pickCustom(context),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _Swatch extends StatelessWidget {
+  const _Swatch({
+    required this.width,
+    required this.color,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final double width;
+
+  /// Null for the custom colour button before a custom colour is chosen.
+  final Color? color;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final dot = selected ? 26.0 : 30.0;
+    final fill = color;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      excludeSemantics: true,
+      child: InkResponse(
+        onTap: onTap,
+        radius: width / 2 + 2,
+        child: SizedBox(
+          width: width,
+          height: kMinTouchTarget,
+          child: Center(
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 160),
+              width: 34,
+              height: 34,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: selected ? AppColors.ink : Colors.transparent,
+                  width: 2.5,
+                ),
+              ),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 160),
+                width: dot,
+                height: dot,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: fill,
+                  gradient: fill == null
+                      ? const SweepGradient(
+                          colors: [
+                            Color(0xFFF07C9B),
+                            Color(0xFFF5B947),
+                            Color(0xFF7BC86C),
+                            Color(0xFF4BA3E3),
+                            Color(0xFF9B8CF0),
+                            Color(0xFFF07C9B),
+                          ],
+                        )
+                      : null,
+                  border: Border.all(
+                    color: fill == AppColors.white || fill == null
+                        ? AppColors.outline
+                        : Colors.transparent,
+                    width: 1.5,
+                  ),
+                ),
+                child: fill == null
+                    ? const Icon(
+                        Icons.add_rounded,
+                        size: 18,
+                        color: AppColors.ink,
+                      )
+                    : null,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Dark pill with the tools (pen, marker, eraser), the brush size, undo
+/// and redo. Matches the floating navigation bar.
+class DrawingToolbar extends StatelessWidget {
+  const DrawingToolbar({super.key, required this.controller});
+
+  final CanvasController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Container(
+      height: 64,
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+      decoration: const BoxDecoration(
+        color: AppColors.ink,
+        borderRadius: AppRadius.pillAll,
+        boxShadow: [
+          BoxShadow(
+            color: Color(0x261E1E24),
+            blurRadius: 24,
+            offset: Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _ToolButton(
+            controller: controller,
+            tool: StrokeTool.pen,
+            label: l10n.toolPen,
+            icon: const Icon(Icons.edit_rounded),
+          ),
+          _ToolButton(
+            controller: controller,
+            tool: StrokeTool.marker,
+            label: l10n.toolMarker,
+            icon: const Icon(Icons.brush_rounded),
+          ),
+          _ToolButton(
+            controller: controller,
+            tool: StrokeTool.eraser,
+            label: l10n.toolEraser,
+            icon: const _EraserIcon(),
+          ),
+          _SizeButton(controller: controller),
+          const _Divider(),
+          _BarButton(
+            label: l10n.undo,
+            onPressed: controller.canUndo ? controller.undo : null,
+            child: const Icon(Icons.undo_rounded),
+          ),
+          _BarButton(
+            label: l10n.redo,
+            onPressed: controller.canRedo ? controller.redo : null,
+            child: const Icon(Icons.redo_rounded),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Divider extends StatelessWidget {
+  const _Divider();
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 1.5,
+    height: 24,
+    margin: const EdgeInsets.symmetric(horizontal: 4),
+    color: AppColors.onInkMuted.withValues(alpha: 0.25),
+  );
+}
+
+/// Round 48 px button on the dark bar; pink when [selected].
+class _BarButton extends StatelessWidget {
+  const _BarButton({
+    required this.label,
+    required this.onPressed,
+    required this.child,
+    this.selected,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+  final Widget child;
+
+  /// Null for buttons that are not toggles.
+  final bool? selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final isSelected = selected ?? false;
+    final enabled = onPressed != null;
+    final foreground = isSelected
+        ? AppColors.ink
+        : enabled
+        ? AppColors.white
+        : AppColors.onInkMuted.withValues(alpha: 0.35);
+
+    return Semantics(
+      button: true,
+      selected: selected,
+      enabled: enabled,
+      label: label,
+      excludeSemantics: true,
+      child: Tooltip(
+        message: label,
+        excludeFromSemantics: true,
+        child: SizedBox.square(
+          dimension: kMinTouchTarget,
+          child: Material(
+            color: isSelected ? AppColors.pink : Colors.transparent,
+            shape: const CircleBorder(),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onPressed,
+              child: IconTheme.merge(
+                data: IconThemeData(color: foreground, size: 24),
+                child: Center(child: child),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ToolButton extends StatelessWidget {
+  const _ToolButton({
+    required this.controller,
+    required this.tool,
+    required this.label,
+    required this.icon,
+  });
+
+  final CanvasController controller;
+  final StrokeTool tool;
+  final String label;
+  final Widget icon;
+
+  @override
+  Widget build(BuildContext context) => _BarButton(
+    label: label,
+    selected: controller.tool == tool,
+    onPressed: () => controller.setTool(tool),
+    child: icon,
+  );
+}
+
+/// Shows the current brush size as a dot; opens a small popover with a
+/// slider above the bar.
+class _SizeButton extends StatefulWidget {
+  const _SizeButton({required this.controller});
+
+  final CanvasController controller;
+
+  @override
+  State<_SizeButton> createState() => _SizeButtonState();
+}
+
+class _SizeButtonState extends State<_SizeButton> {
+  final OverlayPortalController _portal = OverlayPortalController();
+  final LayerLink _link = LayerLink();
+  final Object _tapGroup = Object();
+
+  void _toggle() => setState(_portal.toggle);
+
+  void _hide() {
+    if (_portal.isShowing) setState(_portal.hide);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final controller = widget.controller;
+    final width = controller.width;
+    final dot = (4 + (width - 1) / (CanvasSpace.maxStrokeWidth - 1) * 20).clamp(
+      4.0,
+      24.0,
+    );
+    final erasing = controller.tool == StrokeTool.eraser;
+
+    return CompositedTransformTarget(
+      link: _link,
+      child: OverlayPortal(
+        controller: _portal,
+        overlayChildBuilder: (context) => Align(
+          alignment: Alignment.topLeft,
+          child: CompositedTransformFollower(
+            link: _link,
+            targetAnchor: Alignment.topCenter,
+            followerAnchor: Alignment.bottomCenter,
+            offset: const Offset(0, -20),
+            child: TapRegion(
+              groupId: _tapGroup,
+              onTapOutside: (_) => _hide(),
+              child: _SizePanel(controller: controller),
+            ),
+          ),
+        ),
+        child: TapRegion(
+          groupId: _tapGroup,
+          child: _BarButton(
+            label: l10n.brushSize,
+            selected: _portal.isShowing ? true : null,
+            onPressed: _toggle,
+            child: Container(
+              width: dot,
+              height: dot,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: erasing ? Colors.transparent : controller.color,
+                border: Border.all(
+                  color: _portal.isShowing ? AppColors.ink : AppColors.white,
+                  width: erasing || controller.color == AppColors.ink ? 2 : 1,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SizePanel extends StatelessWidget {
+  const _SizePanel({required this.controller});
+
+  final CanvasController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    return ListenableBuilder(
+      listenable: controller,
+      builder: (context, _) {
+        final width = controller.width;
+        return Material(
+          color: AppColors.surface,
+          elevation: 6,
+          shadowColor: const Color(0x401E1E24),
+          shape: const RoundedRectangleBorder(borderRadius: AppRadius.mdAll),
+          child: SizedBox(
+            width: 272,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 14, 12, 6),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          l10n.brushSize,
+                          style: textTheme.titleSmall,
+                        ),
+                      ),
+                      Text(
+                        width.round().toString(),
+                        style: textTheme.titleSmall,
+                      ),
+                      const SizedBox(width: 8),
+                    ],
+                  ),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Slider(
+                          value: width,
+                          min: CanvasSpace.minStrokeWidth,
+                          max: CanvasSpace.maxStrokeWidth,
+                          activeColor: AppColors.ink,
+                          inactiveColor: AppColors.outline,
+                          thumbColor: AppColors.pink,
+                          label: width.round().toString(),
+                          semanticFormatterCallback: (v) =>
+                              '${l10n.brushSize} ${v.round()}',
+                          onChanged: controller.setWidth,
+                        ),
+                      ),
+                      // Preview at about the size it draws at zoom 1.
+                      SizedBox.square(
+                        dimension: 40,
+                        child: Center(
+                          child: Container(
+                            width: (width / 2).clamp(2.0, 40.0),
+                            height: (width / 2).clamp(2.0, 40.0),
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: controller.tool == StrokeTool.eraser
+                                  ? AppColors.white
+                                  : controller.color,
+                              border: Border.all(color: AppColors.outline),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// An eraser: a tilted block with a lighter tip, drawn in the icon colour.
+class _EraserIcon extends StatelessWidget {
+  const _EraserIcon();
+
+  @override
+  Widget build(BuildContext context) {
+    final icon = IconTheme.of(context);
+    final size = icon.size ?? 24;
+    return CustomPaint(
+      size: Size.square(size),
+      painter: _EraserPainter(icon.color ?? AppColors.white),
+    );
+  }
+}
+
+class _EraserPainter extends CustomPainter {
+  const _EraserPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final s = size.width / 24;
+    canvas
+      ..save()
+      ..translate(size.width / 2, size.height / 2 - s)
+      ..rotate(-math.pi / 4);
+    final body = RRect.fromRectAndRadius(
+      Rect.fromCenter(center: Offset.zero, width: 18 * s, height: 9 * s),
+      Radius.circular(2.5 * s),
+    );
+    final outline = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2 * s;
+    canvas
+      ..drawRRect(body, outline)
+      // The tip, filled.
+      ..drawRRect(
+        RRect.fromRectAndCorners(
+          Rect.fromLTRB(-9 * s, -4.5 * s, -2 * s, 4.5 * s),
+          topLeft: Radius.circular(2.5 * s),
+          bottomLeft: Radius.circular(2.5 * s),
+        ),
+        Paint()..color = color,
+      )
+      ..restore();
+    // The line it leaves.
+    canvas.drawLine(Offset(9 * s, 20.5 * s), Offset(20 * s, 20.5 * s), outline);
+  }
+
+  @override
+  bool shouldRepaint(_EraserPainter oldDelegate) => oldDelegate.color != color;
+}
