@@ -1,0 +1,361 @@
+/* Doodle Rooms website. Colours and type match the app. */
+@font-face {
+  font-family: "Readex Pro";
+  src: url("readex-pro-regular.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Readex Pro";
+  src: url("readex-pro-semibold.woff2") format("woff2");
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Readex Pro";
+  src: url("readex-pro-bold.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+
+:root {
+  --background: #fbf6e4;
+  --surface: #ffffff;
+  --pink: #f07c9b;
+  --mustard: #f5b947;
+  --lavender: #b9aef5;
+  --teal: #2f7a68;
+  --ink: #1e1e24;
+  --muted: #5c5a52;
+  --outline: #e9e1c6;
+  --radius: 28px;
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--ink);
+  font-family: "Readex Pro", system-ui, "Segoe UI", Tahoma, sans-serif;
+  font-size: 1.0625rem;
+  line-height: 1.8;
+}
+
+.wrap {
+  width: min(100% - 2.5rem, 68rem);
+  margin-inline: auto;
+}
+
+a {
+  color: var(--teal);
+  text-underline-offset: 0.2em;
+}
+
+a:hover {
+  color: var(--ink);
+}
+
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.4;
+  text-wrap: balance;
+}
+
+.skip {
+  position: absolute;
+  inset-block-start: -5rem;
+  inset-inline-start: 1rem;
+  z-index: 1;
+  padding: 0.6rem 1.2rem;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #ffffff;
+}
+
+.skip:focus {
+  inset-block-start: 1rem;
+  color: #ffffff;
+}
+
+/* Header and footer */
+
+.site-header .wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  padding-block: 1.25rem;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 1.2rem;
+  text-decoration: none;
+}
+
+.brand img {
+  border-radius: 14px;
+}
+
+.site-header ul,
+.site-footer ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.site-header li a,
+.site-footer li a {
+  display: inline-block;
+  padding-block: 0.5rem;
+  color: var(--ink);
+}
+
+.site-header li a[aria-current] {
+  font-weight: 600;
+  text-decoration-color: var(--pink);
+  text-decoration-thickness: 3px;
+}
+
+.site-footer {
+  margin-block-start: 5rem;
+  border-block-start: 1px solid var(--outline);
+  color: var(--muted);
+}
+
+.site-footer .wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 2rem;
+  padding-block: 1.75rem;
+}
+
+.site-footer p {
+  margin: 0;
+}
+
+/* Landing page */
+
+.hero {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  align-items: center;
+  gap: 3rem;
+  padding-block: 3rem 4.5rem;
+}
+
+.hero h1 {
+  margin: 0;
+  font-size: clamp(2.5rem, 7vw, 4.25rem);
+  line-height: 1.2;
+}
+
+.hero .other-name {
+  margin: 0.25rem 0 0;
+  color: var(--muted);
+  font-size: 1.35rem;
+  font-weight: 600;
+}
+
+.hero .lead {
+  max-width: 34rem;
+  margin: 1.5rem 0 2rem;
+  font-size: 1.25rem;
+}
+
+.hero img {
+  display: block;
+  width: 100%;
+  max-width: 24rem;
+  height: auto;
+  margin-inline: auto;
+  border-radius: 22%;
+}
+
+.button {
+  display: inline-block;
+  padding: 0.9rem 2.25rem;
+  border-radius: 999px;
+  background: var(--pink);
+  color: var(--ink);
+  font-size: 1.15rem;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+}
+
+.button:hover {
+  background: var(--ink);
+  color: #ffffff;
+}
+
+.download-note {
+  max-width: 34rem;
+  margin: 1rem 0 0;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.features {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1.25rem;
+}
+
+.features li {
+  padding: 2rem;
+  border-radius: var(--radius);
+}
+
+.features ul,
+ul.features {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.features h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1.35rem;
+}
+
+.features p {
+  margin: 0;
+}
+
+.features .live {
+  background: var(--lavender);
+}
+
+.features .private {
+  background: var(--mustard);
+}
+
+.features .public {
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--outline);
+}
+
+.features .finish {
+  background: var(--teal);
+  color: #ffffff;
+}
+
+.section-title {
+  margin: 0 0 1.5rem;
+  font-size: 1.8rem;
+}
+
+/* Text pages */
+
+.page {
+  max-width: 46rem;
+  padding-block: 2rem 0;
+}
+
+.page h1 {
+  margin: 0 0 0.25rem;
+  font-size: clamp(2rem, 5vw, 2.75rem);
+}
+
+.page h2 {
+  margin: 3rem 0 0.75rem;
+  font-size: 1.5rem;
+}
+
+.page h3 {
+  margin: 1.75rem 0 0.5rem;
+  font-size: 1.15rem;
+}
+
+.page .updated {
+  margin: 0 0 2rem;
+  color: var(--muted);
+}
+
+.page li {
+  margin-block: 0.4rem;
+}
+
+.page dt {
+  margin-block-start: 1.25rem;
+  font-weight: 700;
+}
+
+.page dd {
+  margin: 0.15rem 0 0;
+}
+
+.summary {
+  padding: 1.5rem 1.75rem;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--outline);
+}
+
+.summary h2 {
+  margin: 0 0 0.5rem;
+}
+
+.summary ul,
+.steps {
+  margin: 0;
+  padding-inline-start: 1.4rem;
+}
+
+.steps li {
+  margin-block: 0.75rem;
+  padding-inline-start: 0.35rem;
+}
+
+.steps li::marker {
+  font-weight: 700;
+}
+
+@media (max-width: 46rem) {
+  .hero {
+    grid-template-columns: 1fr;
+    gap: 2rem;
+    padding-block: 1.5rem 3.5rem;
+  }
+
+  .hero img {
+    max-width: 10rem;
+    margin-inline: 0;
+    order: -1;
+  }
+
+  .features {
+    grid-template-columns: 1fr;
+  }
+
+  .features li {
+    padding: 1.5rem;
+  }
+}

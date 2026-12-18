@@ -1,163 +1,221 @@
-# Doodle Rooms
+<p align="center">
+  <img src="docs/assets/apple-touch-icon.png" width="120" alt="Doodle Rooms app icon">
+</p>
 
-A collaborative drawing app where friends sketch together on shared boards in
-real time. Arabic is the primary language, with full right-to-left support and
-an English option.
+<h1 align="center">Doodle Rooms · غرف الرسم</h1>
 
-> Status: foundation, accounts (email with a 6-digit code, password reset,
-> native Google sign-in with an account completion step) and boards: create a
-> board, join by code, quick match into a public board, "my boards" on home
-> and the room screen with members, and drawing: pen, marker and eraser on a
-> shared 1080 x 1440 canvas with pan and zoom, saving to the board and
-> unsaved drafts kept on the device. Live drawing with other members comes
-> next.
+<p align="center">
+  Draw with friends on one shared board, live, with voice chat. Arabic first, built with Flutter and Supabase.
+</p>
+
+<p align="center">
+  <a href="https://github.com/itsjix1/doodle-rooms/releases/latest">Download for Android</a> ·
+  <a href="https://itsjix1.github.io/doodle-rooms/en/">Website</a> ·
+  <a href="https://itsjix1.github.io/doodle-rooms/en/privacy.html">Privacy policy</a>
+</p>
+
+## Features
+
+- **Live drawing** for two to four people on one board: strokes appear while they are being drawn, with everyone's pen position and presence.
+- **Pen, marker and eraser** with a colour picker, undo and redo, pan and zoom up to 5x.
+- **Private rooms** joined with a 6-character code, and **voice chat** inside them.
+- **Public boards** found through quick match.
+- **Finish by vote**: a board is finished when more than half of its members agree, and stays in their profiles.
+- **Drafts**: unsaved strokes survive closing the app or losing the connection.
+- **Guest mode** with a practice canvas, no account needed.
+- **Accounts** with email and a 6-digit code, or native Google sign-in. Accounts can be deleted in the app.
+- **Arabic and English**, with full right-to-left layout.
+
+## Screenshots
+
+<!--
+  Add the images to docs/screenshots/ and replace each placeholder cell with:
+  <img src="docs/screenshots/home.png" width="220" alt="Home screen">
+-->
+
+| Home | Drawing together | Voice chat | Finished board |
+| :---: | :---: | :---: | :---: |
+| _Placeholder: home.png_ | _Placeholder: room.png_ | _Placeholder: voice.png_ | _Placeholder: finished.png_ |
 
 ## Tech stack
 
-- [Flutter](https://flutter.dev) (Android first, iOS later)
-- [flutter_riverpod](https://pub.dev/packages/flutter_riverpod) for state management
-- [go_router](https://pub.dev/packages/go_router) for navigation
-- [Supabase](https://supabase.com) (`supabase_flutter`) for auth and the database
-- [google_sign_in](https://pub.dev/packages/google_sign_in) for native Google sign-in
-- [LiveKit](https://livekit.io) (`livekit_client`) for voice chat in private rooms, with a
-  Supabase Edge Function issuing the tokens
-- `flutter_localizations` + `intl` with gen-l10n (ARB files) for Arabic and English
-- [Readex Pro](https://github.com/googlefonts/readexpro) font, bundled under the SIL Open Font License
+| Area | Tools |
+| --- | --- |
+| App | Flutter, Dart, Riverpod, go_router |
+| Backend | Supabase: Postgres, Auth, Realtime, Edge Functions (Deno) |
+| Voice | LiveKit (WebRTC) |
+| Drawing | `CustomPainter`, `perfect_freehand` |
+| Localization | gen-l10n with ARB files (Arabic, English) |
 
-## Project structure
+## Architecture
+
+### App
+
+The code is organised by feature. Each feature has up to four layers, and the presentation layer never sees backend errors or types:
 
 ```
 lib/
-  main.dart                 App entry point
-  app.dart                  MaterialApp, theme, locales and router
-  core/
-    localization/           Active locale provider
-    config/                 Build-time config (env) and the config error screen
-    router/                 Routes, auth redirect and the tab shell
-    theme/                  Colors, radii and ThemeData
-    widgets/                Shared widgets (nav bar, buttons, labels)
+  core/            Config, router, theme, localization, shared widgets
   features/
-    auth/                   Sign-up, email code, sign-in, password reset,
-                            Google sign-in and account completion
-    boards/                 Boards (rooms): create, join by code, quick match,
-                            room screen and member management
-    canvas/                 Drawing engine (model, gestures, rendering),
-                            saving strokes and device drafts
-    home/                   Home screen and its widgets
-    live/                   Live collaboration: strokes, pens and presence
-    voice/                  Voice chat in private rooms (LiveKit)
-    community/ profile/     Placeholder screens
-  l10n/                     ARB files and generated localizations
-assets/fonts/               Readex Pro TTF files and OFL.txt
-assets/images/              Google "G" logo (Google's pre-approved asset)
-supabase/
-  migrations/               SQL migrations (apply in the Supabase SQL editor)
-  functions/voice-token/    Edge Function issuing LiveKit voice tokens
-  email_templates/          Bilingual auth email templates
+    auth/          Sign-up, email codes, Google sign-in, account completion
+    boards/        Create, join, quick match, members, finish votes
+    canvas/        Drawing engine: model, gestures, rendering, saving, drafts
+    live/          Realtime protocol, presence, remote strokes and pens
+    voice/         LiveKit room, microphone permission, voice controls
+    home/ profile/ community/
+  l10n/            ARB files and generated localizations
 ```
 
-## Getting started
+- `domain`: plain models and rules, such as validation, the stroke model and the live protocol.
+- `data`: repositories behind interfaces, which turn backend errors into typed failures.
+- `application`: Riverpod providers and controllers.
+- `presentation`: screens and widgets.
 
-Requirements: Flutter (stable channel) and the Android SDK. Check your setup:
+go_router has one redirect function that depends only on the auth state. It sends guests to sign-in with a return path, and first-time Google users to account completion.
+
+### Backend
+
+- Every table has row level security. Clients can read the rows of boards they belong to and cannot write to board tables directly.
+- All board changes go through `security definer` functions (`create_board`, `join_board_by_code`, `quick_match`, `save_strokes`, `vote_finish` and others). They check membership, lock the board row where seats or votes are counted, and raise stable error codes that the app maps to localized messages.
+- Triggers keep the rules true whatever the cause: a board always has an admin, and votes are counted again when a member leaves.
+
+### Strokes
+
+A drawing is an append-only log of vector strokes, not an image. Points are stored in logical units on a 1080 x 1440 canvas, so a board looks the same on every screen. The client generates the stroke IDs and the server assigns the order (`seq`). Saved strokes never change, so loading is a paged read by `seq`.
+
+### Realtime protocol
+
+Each board has one private Supabase Realtime channel. Policies on `realtime.messages` let only its members join and send.
+
+1. While someone draws, the app sends `stroke_begin`, batches of new points in `stroke_points`, and `stroke_end`. Receivers simplify the points exactly like the sender, so a stroke looks the same before and after it is saved.
+2. `strokes_saved`, `strokes_add` and `stroke_remove` keep unsaved strokes in step through saving, redo and undo.
+3. On every join, the app sends `sync_request` to get the others' unsaved strokes, and fetches committed strokes after the last `seq` it has. This repairs gaps after a lost connection.
+
+Messages carry a protocol version. Anything malformed, over the size limits or from a non-member is ignored.
+
+### Voice
+
+```
+App ──(Supabase JWT, board ID)──▶ voice-token Edge Function
+                                    │ verifies the JWT
+                                    │ calls voice_access() as the user
+                                    ▼
+App ◀──(LiveKit URL and token)── signs a token for that board's room
+App ──(WebRTC audio)──▶ LiveKit
+```
+
+`voice_access()` requires a live private board and membership, and limits each user to 20 tokens a minute. A token is valid for one hour, for one room, and for microphone audio only.
+
+## Key engineering decisions
+
+- **Vectors instead of pixels.** Strokes stay small to send and sharp at any zoom. Ramer–Douglas–Peucker simplification removes points that would not be visible.
+- **IDs made on the client.** Retrying a save after a lost response cannot duplicate strokes, and duplicates from any realtime path are ignored by ID.
+- **Two-layer rendering.** Finished strokes are cached as an image and only the active ones are painted each frame. When zoomed in, the visible part is rendered again at full resolution.
+- **The database is the authority.** Seat limits, votes, roles and rate limits are enforced in Postgres, so a modified client cannot get around them.
+- **Board codes are treated like passwords.** They come from a cryptographic random source with rejection sampling, without characters that look alike.
+- **Broadcast for live, Postgres for truth.** Live messages may be lost. Committed strokes are always recovered from the database.
+- **Shared boards outlive accounts.** Deleting an account hands its shared boards to another member and keeps the strokes without an author.
+
+## Security
+
+- No secrets in the app or this repository. The app only contains the Supabase URL, the publishable key and the Google web client ID. LiveKit credentials exist only as Edge Function secrets.
+- Functions that are not meant for clients have their `execute` privilege revoked, and every `security definer` function has an empty `search_path`.
+- Birth dates are used only for the 13+ check. No function or policy returns them to other users.
+- A board that does not exist and a board you are not a member of give the same error.
+- Google sign-in uses a hashed nonce, so a captured ID token cannot be reused.
+
+Please report security problems to [jixcontact1@gmail.com](mailto:jixcontact1@gmail.com) instead of opening a public issue.
+
+## Testing
+
+| Suite | Tests | Covers |
+| --- | ---: | --- |
+| Flutter | 369 | Domain rules, repositories, live and voice sessions, and whole-app widget flows with fake backends |
+| Migrations ([PGlite](https://pglite.dev)) | 14 | Applies the real migrations to an in-process Postgres with a stubbed `auth` schema, and tests account deletion |
+| Edge Function (Deno) | 10 | Request checks, error mapping and the permissions inside the voice token |
 
 ```bash
-flutter doctor
+flutter analyze
+flutter test
+
+cd supabase/tests && npm ci && npm test
+
+cd supabase/functions/voice-token && deno task test
 ```
 
-Install dependencies (this also generates the localization classes):
+## Local setup
+
+You need the Flutter SDK (stable), the Android SDK, a Supabase project, and a LiveKit project for voice.
+
+### 1. App configuration
+
+Copy `env.example.json` to `env.json` (ignored by git) and fill it in:
+
+| Key | Value |
+| --- | --- |
+| `SUPABASE_URL` | Project URL |
+| `SUPABASE_PUBLISHABLE_KEY` | Publishable key (never a secret key) |
+| `GOOGLE_WEB_CLIENT_ID` | Client ID of the Google Cloud "Web application" OAuth client |
+
+### 2. Database
+
+Run the files in `supabase/migrations` in file name order, in the SQL editor or with `supabase db push`:
+
+1. `create_profiles`
+2. `google_account_completion`
+3. `create_boards`
+4. `schedule_board_expiry` (needs the `pg_cron` extension)
+5. `create_board_strokes`
+6. `board_realtime_authorization`
+7. `board_finish_votes`
+8. `voice_access`
+9. `delete_my_account`
+
+### 3. Authentication
+
+- **Email:** turn on email confirmation and use the templates in `supabase/email_templates`. They send the 6-digit code.
+- **Google:** enable the provider with the web client ID and keep "Skip nonce checks" off. In Google Cloud, add an Android OAuth client for `com.jix.doodle_rooms` with the SHA-1 of each signing key you use (debug and release).
+
+### 4. Voice
+
+```bash
+supabase link --project-ref <project-ref>
+supabase secrets set LIVEKIT_URL=<url> LIVEKIT_API_KEY=<key> LIVEKIT_API_SECRET=<secret>
+supabase functions deploy voice-token --no-verify-jwt
+```
+
+The function verifies the JWT itself, which is why the gateway check is off.
+
+### 5. Run
 
 ```bash
 flutter pub get
+flutter run --dart-define-from-file=env.json
 ```
 
-Configure the backend: copy `env.example.json` to `env.json` (git-ignored)
-and fill in your Supabase project URL and publishable key, and the client ID
-of the Google Cloud "Web application" OAuth client:
+### Release builds
 
-```json
-{
-  "SUPABASE_URL": "https://<project-ref>.supabase.co",
-  "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_...",
-  "GOOGLE_WEB_CLIENT_ID": "<id>.apps.googleusercontent.com"
-}
-```
-
-Apply the SQL files in `supabase/migrations` in order. Boards count as
-closed after 7 days without activity; the `schedule_board_expiry`
-migration enables pg_cron and runs `public.expire_inactive_boards()` every
-hour to also mark them `expired` in the table.
-
-Google sign-in also needs, in Google Cloud, an Android OAuth client for the
-package `com.jix.doodle_rooms` with the SHA-1 of your signing key, and in
-Supabase, the Google provider enabled with the Web client ID. Keep "Skip
-nonce checks" off: the app sends a nonce.
-
-### Voice chat (LiveKit)
-
-Members of a private room can talk in voice. The app asks the `voice-token`
-Edge Function for a LiveKit token; the function checks the user's Supabase
-JWT, then calls the database function `public.voice_access()` with that JWT
-(the user must have a profile and be a member of a live, private board;
-at most 20 tokens per user per minute), and signs a microphone-only token
-for the room `board-<board_id>`, valid for one hour. The LiveKit URL comes
-with the token, so it is not in `env.json`.
-
-1. Apply the `voice_access` migration with the others.
-2. Create a LiveKit project (LiveKit Cloud or your own server) and an API
-   key for it.
-3. Set the function's secrets and deploy it with the
-   [Supabase CLI](https://supabase.com/docs/guides/cli):
-
-   ```bash
-   supabase login
-   supabase link --project-ref <project-ref>
-   supabase secrets set \
-     LIVEKIT_URL=wss://<your-livekit-host> \
-     LIVEKIT_API_KEY=<api-key> \
-     LIVEKIT_API_SECRET=<api-secret>
-   supabase functions deploy voice-token --no-verify-jwt
-   ```
-
-   The function verifies the JWT itself (and rejects anonymous users), so
-   the gateway check is turned off; this also works with the new
-   asymmetric JWT signing keys. `SUPABASE_URL` and `SUPABASE_ANON_KEY` are
-   provided by Supabase.
-
-Run the function's tests (database and LiveKit are stubbed) with
-[Deno](https://deno.com) 2:
+Create `android/key.properties` (ignored by git) with `storeFile`, `storePassword`, `keyAlias` and `keyPassword`, then run:
 
 ```bash
-cd supabase/functions/voice-token
-deno task test
+flutter build apk --release --dart-define-from-file=env.json
+flutter build appbundle --release --dart-define-from-file=env.json
 ```
 
-Run on a connected Android device or emulator:
+Without that file, release builds are signed with the debug key and the build prints a warning.
 
-```bash
-flutter devices
-flutter run -d <device-id> --dart-define-from-file=env.json
-```
+## Roadmap
 
-The VS Code launch configurations in `.vscode/launch.json` pass this flag for
-you. Without it the app shows a configuration error screen instead of
-starting.
-
-## Development
-
-```bash
-dart format .
-flutter analyze
-flutter test
-```
-
-### Localization
-
-Strings live in `lib/l10n/app_ar.arb` and `lib/l10n/app_en.arb`. `app_en.arb`
-is the template, so add new keys (with a description) there first, then add the
-Arabic translation. The Dart classes regenerate on `flutter pub get` or
-`flutter gen-l10n`.
+- **Challenge rooms:** timed drawing prompts.
+- **Scrapbook:** private boards that friends fill over time.
+- **Community:** share finished boards.
 
 ## License
 
-The bundled Readex Pro font is licensed under the SIL Open Font License 1.1;
-see `assets/fonts/OFL.txt`.
+[MIT](LICENSE) © 2026 Taha Ammar (Jix)
+
+The Readex Pro font is licensed under the [SIL Open Font License 1.1](assets/fonts/OFL.txt). The Google logo belongs to Google and is used for the sign-in button only.
+
+## Author
+
+**Taha Ammar (Jix)** · GitHub [@itsjix1](https://github.com/itsjix1) · [jixcontact1@gmail.com](mailto:jixcontact1@gmail.com)
