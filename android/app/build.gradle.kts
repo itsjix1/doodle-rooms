@@ -1,8 +1,23 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+// Release signing: android/key.properties (git-ignored) with storeFile,
+// storePassword, keyAlias and keyPassword. See "Release builds" in README.md.
+val keyPropertiesFile = rootProject.file("key.properties")
+val keyProperties = Properties().apply {
+    if (keyPropertiesFile.exists()) keyPropertiesFile.inputStream().use { load(it) }
+}
+val hasReleaseKey = keyPropertiesFile.exists()
+
+fun keyProperty(name: String): String =
+    requireNotNull(keyProperties.getProperty(name)?.takeIf { it.isNotBlank() }) {
+        "android/key.properties has no $name"
+    }
 
 android {
     namespace = "com.jix.doodle_rooms"
@@ -17,7 +32,6 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "com.jix.doodle_rooms"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
@@ -31,11 +45,23 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (hasReleaseKey) {
+            create("release") {
+                storeFile = file(keyProperty("storeFile"))
+                storePassword = keyProperty("storePassword")
+                keyAlias = keyProperty("keyAlias")
+                keyPassword = keyProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // Without key.properties the debug key is used, so that
+            // `flutter run --release` works on any machine (see the warning
+            // at the end of this file).
+            signingConfig = signingConfigs.getByName(if (hasReleaseKey) "release" else "debug")
         }
     }
 }
@@ -48,4 +74,16 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+if (!hasReleaseKey) {
+    gradle.taskGraph.whenReady {
+        if (allTasks.any { it.project == project && it.name in setOf("packageRelease", "signReleaseBundle") }) {
+            // Error level: Flutter runs Gradle in quiet mode, which hides warnings.
+            logger.error(
+                "\nWARNING: android/key.properties is missing. This release build is signed " +
+                    "with the DEBUG key: do not publish it.\n",
+            )
+        }
+    }
 }
