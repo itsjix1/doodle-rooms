@@ -321,6 +321,56 @@ class AppLocalizationsEn extends AppLocalizations {
   String get signOut => 'Sign out';
 
   @override
+  String get deleteAccount => 'Delete account';
+
+  @override
+  String get deleteAccountIntro => 'This can\'t be undone.';
+
+  @override
+  String get deleteAccountGoneTitle => 'What gets deleted';
+
+  @override
+  String get deleteAccountGoneAccount =>
+      'Your account: email, name, username and date of birth';
+
+  @override
+  String get deleteAccountGoneBoards =>
+      'Boards where you\'re the only member, with their drawings';
+
+  @override
+  String get deleteAccountGoneDrafts => 'Unsaved drafts on this device';
+
+  @override
+  String get deleteAccountStaysTitle => 'What stays';
+
+  @override
+  String get deleteAccountStaysBoards =>
+      'Boards you share with others. The ones you own go to another member';
+
+  @override
+  String get deleteAccountStaysStrokes =>
+      'Your drawings on shared boards, without your name';
+
+  @override
+  String get deleteAccountContinue => 'Continue';
+
+  @override
+  String get deleteAccountConfirmTitle => 'Confirm deletion';
+
+  @override
+  String get deleteAccountConfirmMessage =>
+      'To delete your account for good, type your username:';
+
+  @override
+  String get deleteAccountConfirmButton => 'Delete my account';
+
+  @override
+  String get deleteAccountInProgress => 'Deleting your account';
+
+  @override
+  String get deleteAccountDone => 'Your account has been deleted.';
+
+  @override
   String get authErrorInvalidCredentials => 'Incorrect email or password.';
 
   @override

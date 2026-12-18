@@ -328,6 +328,56 @@ class AppLocalizationsAr extends AppLocalizations {
   String get signOut => 'تسجيل الخروج';
 
   @override
+  String get deleteAccount => 'حذف الحساب';
+
+  @override
+  String get deleteAccountIntro => 'لا يمكن التراجع عن هذه الخطوة.';
+
+  @override
+  String get deleteAccountGoneTitle => 'ما سيُحذف';
+
+  @override
+  String get deleteAccountGoneAccount =>
+      'حسابك: البريد الإلكتروني والاسم واسم المستخدم وتاريخ الميلاد';
+
+  @override
+  String get deleteAccountGoneBoards =>
+      'اللوحات التي لا يوجد فيها عضو غيرك، مع رسوماتها';
+
+  @override
+  String get deleteAccountGoneDrafts => 'المسودّات غير المحفوظة على هذا الجهاز';
+
+  @override
+  String get deleteAccountStaysTitle => 'ما سيبقى';
+
+  @override
+  String get deleteAccountStaysBoards =>
+      'اللوحات المشتركة مع الآخرين، وتنتقل ملكية لوحاتك إلى عضو آخر فيها';
+
+  @override
+  String get deleteAccountStaysStrokes =>
+      'رسوماتك على اللوحات المشتركة، من دون اسمك';
+
+  @override
+  String get deleteAccountContinue => 'متابعة';
+
+  @override
+  String get deleteAccountConfirmTitle => 'تأكيد الحذف';
+
+  @override
+  String get deleteAccountConfirmMessage =>
+      'لحذف حسابك نهائيًا، اكتب اسم المستخدم الخاص بك:';
+
+  @override
+  String get deleteAccountConfirmButton => 'حذف حسابي';
+
+  @override
+  String get deleteAccountInProgress => 'جارٍ حذف حسابك';
+
+  @override
+  String get deleteAccountDone => 'تم حذف حسابك.';
+
+  @override
   String get authErrorInvalidCredentials =>
       'البريد الإلكتروني أو كلمة المرور غير صحيحة.';
 

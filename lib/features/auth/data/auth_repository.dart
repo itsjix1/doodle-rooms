@@ -72,6 +72,12 @@ abstract interface class AuthRepository {
   /// kept about a user who cannot complete it (under the minimum age).
   /// Does not sign out; call [signOut] afterwards.
   Future<void> deleteIncompleteAccount();
+
+  /// Deletes the signed-in account and its profile. Boards shared with
+  /// others are handed over to them; boards without other members are
+  /// deleted. Fails with [AuthFailure.notSignedIn] when the account no
+  /// longer exists. Does not sign out; call [signOut] afterwards.
+  Future<void> deleteMyAccount();
 }
 
 class SupabaseAuthRepository implements AuthRepository {
@@ -276,6 +282,10 @@ class SupabaseAuthRepository implements AuthRepository {
   @override
   Future<void> deleteIncompleteAccount() =>
       _guard(() => _client.rpc<dynamic>('delete_incomplete_account'));
+
+  @override
+  Future<void> deleteMyAccount() =>
+      _guard(() => _client.rpc<dynamic>('delete_my_account'));
 
   Future<bool?> _isUsernameAvailableOrNull(String username) async {
     try {

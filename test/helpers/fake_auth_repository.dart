@@ -58,6 +58,16 @@ class FakeAuthRepository implements AuthRepository {
   int deleteIncompleteAccountCalls = 0;
   final Set<String> deletedUserIds = {};
 
+  /// The next [deleteMyAccount] calls throw these, one per call.
+  final List<AuthFailure> deleteMyAccountFailures = [];
+  int deleteMyAccountCalls = 0;
+
+  /// When set, [deleteMyAccount] waits for it.
+  Completer<void>? deleteMyAccountGate;
+
+  /// When set, [signOut] still signs out but then throws it.
+  AuthFailure? signOutFailure;
+
   void _setUser(String? id) {
     _userId = id;
     _changes.add(id);
@@ -125,6 +135,8 @@ class FakeAuthRepository implements AuthRepository {
   Future<void> signOut() async {
     signOutCalls++;
     _setUser(null);
+    final failure = signOutFailure;
+    if (failure != null) throw AuthFailureException(failure);
   }
 
   @override
@@ -172,5 +184,16 @@ class FakeAuthRepository implements AuthRepository {
     final failure = deleteFailure;
     if (failure != null) throw AuthFailureException(failure);
     deletedUserIds.add(_userId!);
+  }
+
+  @override
+  Future<void> deleteMyAccount() async {
+    deleteMyAccountCalls++;
+    await deleteMyAccountGate?.future;
+    if (deleteMyAccountFailures.isNotEmpty) {
+      throw AuthFailureException(deleteMyAccountFailures.removeAt(0));
+    }
+    deletedUserIds.add(_userId!);
+    profiles.remove(_userId);
   }
 }

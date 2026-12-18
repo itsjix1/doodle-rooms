@@ -15,4 +15,7 @@ class MemoryRoomTipsStore implements RoomTipsStore {
 
   @override
   Future<void> markSeen(String userId) async => seen.add(userId);
+
+  @override
+  Future<void> forget(String userId) async => seen.remove(userId);
 }

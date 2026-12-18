@@ -103,4 +103,9 @@ class MemoryDraftStore implements DraftStore {
 
   @override
   Future<void> clear(String key) async => drafts.remove(key);
+
+  @override
+  Future<void> clearUser(String userId) async => drafts.removeWhere(
+    (key, _) => key.startsWith(draftKey(userId: userId, boardId: '')),
+  );
 }

@@ -10,10 +10,11 @@ import '../../../core/widgets/floating_nav_bar.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../auth/presentation/auth_messages.dart';
+import 'widgets/delete_account_button.dart';
 import 'widgets/finished_boards_section.dart';
 
-/// Profile: the user's finished boards, the language switch and sign-out;
-/// for guests, a card inviting them to create an account or sign in.
+/// Profile: the user's finished boards, the language switch, sign-out and
+/// account deletion; for guests, a card inviting them to create an account or sign in.
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
 
@@ -69,6 +70,8 @@ class ProfileScreen extends ConsumerWidget {
             const LanguageSwitch(),
             const SizedBox(height: 32),
             const Center(child: SignOutButton()),
+            const SizedBox(height: 16),
+            const Center(child: DeleteAccountButton()),
           ],
         ),
       ),

@@ -20,9 +20,10 @@ AuthFailure mapAuthError(Object error) {
   return AuthFailure.unknown;
 }
 
-/// Error codes raised by the account RPCs (complete_profile and
-/// delete_incomplete_account) as the exception message. See
-/// `supabase/migrations/*_google_account_completion.sql`.
+/// Error codes raised by the account RPCs (complete_profile,
+/// delete_incomplete_account and delete_my_account) as the exception
+/// message. See `supabase/migrations/*_google_account_completion.sql` and
+/// `*_delete_my_account.sql`.
 const Map<String, AuthFailure> profileRpcErrorCodes = {
   'not_authenticated': AuthFailure.notSignedIn,
   'profile_already_exists': AuthFailure.profileAlreadyExists,

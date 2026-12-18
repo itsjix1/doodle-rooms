@@ -15,12 +15,18 @@ abstract interface class DraftStore {
   Future<void> save(String key, List<Stroke> strokes);
 
   Future<void> clear(String key);
+
+  /// Removes every draft of [userId] (see [draftKey]).
+  Future<void> clearUser(String userId);
 }
 
 /// Drafts belong to one user on one board: another account signed in on
 /// the same phone never sees them.
 String draftKey({required String userId, required String boardId}) =>
-    '${userId}_$boardId';
+    '${_userPrefix(userId)}$boardId';
+
+/// What every [draftKey] of [userId] starts with.
+String _userPrefix(String userId) => '${userId}_';
 
 /// One JSON file per draft in the app support directory.
 ///
@@ -36,12 +42,18 @@ class FileDraftStore implements DraftStore {
   final Future<Directory> Function() _directory;
   final Map<String, Future<void>> _pending = {};
 
-  Future<File> _file(String key) async {
+  Future<Directory> _folder() async {
     final base = await _directory();
-    final safe = key.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
+    return Directory('${base.path}${Platform.pathSeparator}board_drafts');
+  }
+
+  static String _safeName(String key) =>
+      key.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
+
+  Future<File> _file(String key) async {
+    final folder = await _folder();
     return File(
-      '${base.path}${Platform.pathSeparator}board_drafts'
-      '${Platform.pathSeparator}$safe.json',
+      '${folder.path}${Platform.pathSeparator}${_safeName(key)}.json',
     );
   }
 
@@ -94,6 +106,25 @@ class FileDraftStore implements DraftStore {
   Future<void> clear(String key) => _serial(key, () async {
     await _deleteQuietly(await _file(key));
   });
+
+  @override
+  Future<void> clearUser(String userId) async {
+    final prefix = _userPrefix(userId);
+    // Let writes that already started finish, so none reappears after.
+    await Future.wait([
+      for (final MapEntry(:key, :value) in _pending.entries.toList())
+        if (key.startsWith(prefix)) value.then((_) {}, onError: (_) {}),
+    ]);
+    final folder = await _folder();
+    if (!await folder.exists()) return;
+    final safePrefix = _safeName(prefix);
+    await for (final entry in folder.list()) {
+      final name = entry.path.split(Platform.pathSeparator).last;
+      if (entry is File && name.startsWith(safePrefix)) {
+        await _deleteQuietly(entry);
+      }
+    }
+  }
 
   static Future<void> _deleteQuietly(File file) async {
     try {

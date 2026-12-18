@@ -54,3 +54,6 @@ app.*.map.json
 
 # Supabase keys passed with --dart-define-from-file (see env.example.json)
 env.json
+
+# Migration tests (supabase/tests)
+node_modules/

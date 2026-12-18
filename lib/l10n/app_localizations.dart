@@ -644,6 +644,96 @@ abstract class AppLocalizations {
   /// **'Sign out'**
   String get signOut;
 
+  /// Profile screen: opens the account deletion dialogs; also the title of the first one.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account'**
+  String get deleteAccount;
+
+  /// Account deletion dialog: first line.
+  ///
+  /// In en, this message translates to:
+  /// **'This can\'t be undone.'**
+  String get deleteAccountIntro;
+
+  /// Account deletion dialog: heading of the deleted things.
+  ///
+  /// In en, this message translates to:
+  /// **'What gets deleted'**
+  String get deleteAccountGoneTitle;
+
+  /// Account deletion dialog: deleted item.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account: email, name, username and date of birth'**
+  String get deleteAccountGoneAccount;
+
+  /// Account deletion dialog: deleted item.
+  ///
+  /// In en, this message translates to:
+  /// **'Boards where you\'re the only member, with their drawings'**
+  String get deleteAccountGoneBoards;
+
+  /// Account deletion dialog: deleted item.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsaved drafts on this device'**
+  String get deleteAccountGoneDrafts;
+
+  /// Account deletion dialog: heading of the things that stay.
+  ///
+  /// In en, this message translates to:
+  /// **'What stays'**
+  String get deleteAccountStaysTitle;
+
+  /// Account deletion dialog: item that stays.
+  ///
+  /// In en, this message translates to:
+  /// **'Boards you share with others. The ones you own go to another member'**
+  String get deleteAccountStaysBoards;
+
+  /// Account deletion dialog: item that stays.
+  ///
+  /// In en, this message translates to:
+  /// **'Your drawings on shared boards, without your name'**
+  String get deleteAccountStaysStrokes;
+
+  /// Account deletion dialog: go to the confirmation step.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get deleteAccountContinue;
+
+  /// Title of the second account deletion dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm deletion'**
+  String get deleteAccountConfirmTitle;
+
+  /// Second account deletion dialog. The username is shown on the next line.
+  ///
+  /// In en, this message translates to:
+  /// **'To delete your account for good, type your username:'**
+  String get deleteAccountConfirmMessage;
+
+  /// Button that deletes the account.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete my account'**
+  String get deleteAccountConfirmButton;
+
+  /// Accessibility label of the progress indicator while the account is deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleting your account'**
+  String get deleteAccountInProgress;
+
+  /// Message on the home screen after the account was deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account has been deleted.'**
+  String get deleteAccountDone;
+
   /// Auth error: wrong email or password.
   ///
   /// In en, this message translates to:

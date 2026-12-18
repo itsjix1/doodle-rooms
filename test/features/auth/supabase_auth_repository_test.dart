@@ -308,5 +308,38 @@ void main() {
         ),
       );
     });
+
+    test('deleteMyAccount calls the RPC', () async {
+      await repository.deleteMyAccount();
+
+      expect(requests.single.url.path, '/rest/v1/rpc/delete_my_account');
+    });
+
+    test('deleteMyAccount maps its errors', () async {
+      final responses = <AuthFailure, Future<http.Response> Function()>{
+        AuthFailure.notSignedIn: () async => rpcError('not_authenticated'),
+        AuthFailure.network: () async => throw http.ClientException('offline'),
+        // Statement timeout and deadlock: nothing was deleted.
+        AuthFailure.unknown: () async => http.Response(
+          jsonEncode({'code': '57014', 'message': 'canceling statement'}),
+          500,
+          headers: {'content-type': 'application/json'},
+        ),
+      };
+      for (final MapEntry(key: failure, value: response) in responses.entries) {
+        respond = (_) => response();
+        await expectLater(
+          repository.deleteMyAccount(),
+          throwsA(
+            isA<AuthFailureException>().having(
+              (e) => e.failure,
+              'failure',
+              failure,
+            ),
+          ),
+          reason: '$failure',
+        );
+      }
+    });
   });
 }

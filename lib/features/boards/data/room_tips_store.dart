@@ -6,6 +6,9 @@ abstract interface class RoomTipsStore {
   Future<bool> hasSeen(String userId);
 
   Future<void> markSeen(String userId);
+
+  /// Removes what is remembered about [userId] (their account is gone).
+  Future<void> forget(String userId);
 }
 
 /// Preference key of [userId]'s "seen the room tips" flag.
@@ -25,4 +28,8 @@ class SharedPrefsRoomTipsStore implements RoomTipsStore {
   @override
   Future<void> markSeen(String userId) =>
       _preferences.setBool(roomTipsKey(userId), true);
+
+  @override
+  Future<void> forget(String userId) =>
+      _preferences.remove(roomTipsKey(userId));
 }

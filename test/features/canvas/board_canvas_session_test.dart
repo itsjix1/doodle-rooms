@@ -311,6 +311,29 @@ void main() {
       expect((await store.load('k')).length, 10);
     });
 
+    test("clearUser removes only that user's drafts", () async {
+      final mine = [
+        draftKey(userId: 'user-1', boardId: 'a'),
+        draftKey(userId: 'user-1', boardId: 'b'),
+      ];
+      final other = draftKey(userId: 'user-2', boardId: 'a');
+      await store.save(mine.first, [_s('a')]);
+      await store.save(other, [_s('c')]);
+      // Still being written when the drafts are cleared.
+      final pending = store.save(mine.last, [_s('b')]);
+
+      await store.clearUser('user-1');
+      await pending;
+
+      expect(await store.load(mine.first), isEmpty);
+      expect(await store.load(mine.last), isEmpty);
+      expect(await store.load(other), [_s('c')]);
+    });
+
+    test('clearUser without any drafts does nothing', () async {
+      await store.clearUser('user-1');
+    });
+
     test('a damaged file reads as no draft', () async {
       await store.save('k', [_s('a')]);
       final file = File('${dir.path}/board_drafts/k.json');
