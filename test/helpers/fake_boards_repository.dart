@@ -30,6 +30,14 @@ class FakeBoardsRepository implements BoardsRepository {
   /// Board [quickMatch] joins; when null it fails with noBoardAvailable.
   String? quickMatchBoardId;
 
+  /// Finish votes by board id (user ids).
+  final Map<String, Set<String>> votes = {};
+  BoardFailure? voteFailure;
+  final List<String> voteCalls = [];
+  final List<String> cancelVoteCalls = [];
+  final List<({String? afterId, int limit})> finishedCalls = [];
+  int fetchRoomCalls = 0;
+
   final List<
     ({BoardType type, String title, int maxPlayers, BoardVisibility visibility})
   >
@@ -76,6 +84,8 @@ class FakeBoardsRepository implements BoardsRepository {
     String? ownerId,
     Duration lastActivity = const Duration(minutes: 5),
     List<BoardMember>? boardMembers,
+    BoardStatus status = BoardStatus.active,
+    DateTime? finishedAt,
   }) {
     final boardId = id ?? 'board-${_nextId++}';
     final now = DateTime.now();
@@ -86,10 +96,13 @@ class FakeBoardsRepository implements BoardsRepository {
       title: title,
       maxPlayers: maxPlayers,
       visibility: visibility,
-      status: BoardStatus.active,
+      status: status,
       ownerId: ownerId ?? currentUserId,
       lastActivityAt: now.subtract(lastActivity),
       createdAt: now.subtract(lastActivity),
+      finishedAt: status == BoardStatus.active
+          ? null
+          : finishedAt ?? now.subtract(lastActivity),
     );
     boards[boardId] = board;
     members[boardId] = [
@@ -154,6 +167,7 @@ class FakeBoardsRepository implements BoardsRepository {
     leaveCalls.add(boardId);
     if (leaveFailure != null) _fail(leaveFailure!);
     members[boardId]?.removeWhere((m) => m.userId == currentUserId);
+    votes[boardId]?.remove(currentUserId);
   }
 
   @override
@@ -184,6 +198,7 @@ class FakeBoardsRepository implements BoardsRepository {
     removeCalls.add(userId);
     if (memberActionFailure != null) _fail(memberActionFailure!);
     members[boardId]!.removeWhere((m) => m.userId == userId);
+    votes[boardId]?.remove(userId);
   }
 
   @override
@@ -205,8 +220,95 @@ class FakeBoardsRepository implements BoardsRepository {
     return mine;
   }
 
+  /// Marks [boardId] finished, as the last vote would.
+  void finishBoard(String boardId, {DateTime? at}) {
+    final b = boards[boardId]!;
+    boards[boardId] = Board(
+      id: b.id,
+      code: b.code,
+      type: b.type,
+      title: b.title,
+      maxPlayers: b.maxPlayers,
+      visibility: b.visibility,
+      status: BoardStatus.finished,
+      ownerId: b.ownerId,
+      lastActivityAt: b.lastActivityAt,
+      createdAt: b.createdAt,
+      finishedAt: at ?? DateTime.now(),
+    );
+  }
+
+  FinishVoteResult _voteState(String boardId) => FinishVoteResult(
+    status: boards[boardId]!.status,
+    voteCount: votes[boardId]?.length ?? 0,
+    memberCount: members[boardId]!.length,
+    voted: votes[boardId]?.contains(currentUserId) ?? false,
+  );
+
+  void _checkVotable(String boardId) {
+    if (voteFailure != null) _fail(voteFailure!);
+    if (!boards.containsKey(boardId) || !_isMember(boardId)) {
+      _fail(BoardFailure.notAMember);
+    }
+    if (!boards[boardId]!.isLive()) _fail(BoardFailure.boardClosed);
+  }
+
+  @override
+  Future<FinishVoteResult> voteFinish(String boardId) async {
+    voteCalls.add(boardId);
+    _checkVotable(boardId);
+    final voters = votes.putIfAbsent(boardId, () => {})..add(currentUserId);
+    if (finishVotesReachMajority(voters.length, members[boardId]!.length)) {
+      finishBoard(boardId);
+    }
+    return _voteState(boardId);
+  }
+
+  @override
+  Future<FinishVoteResult> cancelFinishVote(String boardId) async {
+    cancelVoteCalls.add(boardId);
+    _checkVotable(boardId);
+    votes[boardId]?.remove(currentUserId);
+    return _voteState(boardId);
+  }
+
+  @override
+  Future<Set<String>> fetchFinishVotes(String boardId) async {
+    if (!_isMember(boardId)) return {};
+    return Set.of(votes[boardId] ?? const <String>{});
+  }
+
+  @override
+  Future<List<MyBoard>> myFinishedBoards({
+    MyBoard? after,
+    int limit = 20,
+  }) async {
+    finishedCalls.add((afterId: after?.board.id, limit: limit));
+    final finished =
+        [
+          for (final board in boards.values)
+            if (_isMember(board.id) && board.status == BoardStatus.finished)
+              MyBoard(
+                board: board,
+                role: members[board.id]!
+                    .firstWhere((m) => m.userId == currentUserId)
+                    .role,
+                memberCount: members[board.id]!.length,
+              ),
+        ]..sort((a, b) {
+          final byDate = b.board.finishedAt!.compareTo(a.board.finishedAt!);
+          return byDate != 0 ? byDate : b.board.id.compareTo(a.board.id);
+        });
+    var start = 0;
+    if (after != null) {
+      start = finished.indexWhere((b) => b.board.id == after.board.id) + 1;
+    }
+    return finished.skip(start).take(limit).toList();
+  }
+
   @override
   Future<BoardRoom> fetchRoom(String boardId) async {
+    fetchRoomCalls++;
     if (fetchRoomFailure != null) _fail(fetchRoomFailure!);
     final board = boards[boardId];
     if (board == null || !_isMember(boardId)) {

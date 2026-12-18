@@ -1597,6 +1597,156 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Discard'**
   String get leaveDiscard;
+
+  /// Room menu: vote to finish the board.
+  ///
+  /// In en, this message translates to:
+  /// **'Vote to finish'**
+  String get finishVote;
+
+  /// Room menu: take back the vote to finish the board.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw my vote'**
+  String get finishCancelVote;
+
+  /// Room: small chip with the finish votes so far, e.g. 2/3 to finish. Keep it short.
+  ///
+  /// In en, this message translates to:
+  /// **'{votes}/{members} to finish'**
+  String finishVoteProgress(int votes, int members);
+
+  /// Room: screen reader label of the finish votes chip.
+  ///
+  /// In en, this message translates to:
+  /// **'{votes} of {members} members voted to finish the board'**
+  String finishVoteProgressLabel(int votes, int members);
+
+  /// Finish vote dialog: title.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish this board?'**
+  String get finishConfirmTitle;
+
+  /// Finish vote dialog: message.
+  ///
+  /// In en, this message translates to:
+  /// **'The board finishes when more than half of its members vote. After that, nobody can draw on it.'**
+  String get finishConfirmMessage;
+
+  /// Finish vote dialog: confirm button.
+  ///
+  /// In en, this message translates to:
+  /// **'Vote'**
+  String get finishConfirm;
+
+  /// Dialog before voting to finish when there are unsaved strokes: title.
+  ///
+  /// In en, this message translates to:
+  /// **'Save your drawing first'**
+  String get finishSaveFirstTitle;
+
+  /// Dialog before voting to finish when there are unsaved strokes: message.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsaved strokes are lost when the board finishes.'**
+  String get finishSaveFirstMessage;
+
+  /// Dialog before voting to finish: saves the strokes, then asks for the vote.
+  ///
+  /// In en, this message translates to:
+  /// **'Save and continue'**
+  String get finishSaveAndContinue;
+
+  /// Room: confirmation after voting to finish.
+  ///
+  /// In en, this message translates to:
+  /// **'Your vote is in.'**
+  String get finishVoteRecorded;
+
+  /// Room: confirmation after taking back the finish vote.
+  ///
+  /// In en, this message translates to:
+  /// **'Your vote was withdrawn.'**
+  String get finishVoteWithdrawn;
+
+  /// Room: banner over the canvas of a finished board (read-only).
+  ///
+  /// In en, this message translates to:
+  /// **'This board has finished'**
+  String get boardFinishedBanner;
+
+  /// Dialog shown when the board finishes while the room is open: title.
+  ///
+  /// In en, this message translates to:
+  /// **'Board finished!'**
+  String get boardFinishedTitle;
+
+  /// Dialog shown when the board finishes: message.
+  ///
+  /// In en, this message translates to:
+  /// **'Great teamwork. You\'ll find it under Finished boards in your profile.'**
+  String get boardFinishedMessage;
+
+  /// Dialog shown when the board finishes: closes it to look at the drawing.
+  ///
+  /// In en, this message translates to:
+  /// **'View drawing'**
+  String get boardFinishedView;
+
+  /// Room: small indicator while the live connection is being restored. Drawing still works.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnecting…'**
+  String get liveReconnecting;
+
+  /// Room members row: screen reader label of a member who is in the room now.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, in the room'**
+  String memberOnlineLabel(String name);
+
+  /// Room members row: screen reader label of a member who is not in the room now.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, not in the room'**
+  String memberOfflineLabel(String name);
+
+  /// Profile: section listing the user's finished boards.
+  ///
+  /// In en, this message translates to:
+  /// **'Finished boards'**
+  String get finishedBoardsTitle;
+
+  /// Profile: finished boards section when there are none.
+  ///
+  /// In en, this message translates to:
+  /// **'Boards you finish with friends will show up here.'**
+  String get finishedBoardsEmpty;
+
+  /// Profile: loading finished boards failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load your finished boards.'**
+  String get finishedBoardsError;
+
+  /// Profile: screen reader label while finished boards load.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading finished boards'**
+  String get finishedBoardsLoading;
+
+  /// Profile: button that loads more finished boards.
+  ///
+  /// In en, this message translates to:
+  /// **'Show more'**
+  String get finishedBoardsMore;
+
+  /// Profile: when a board finished.
+  ///
+  /// In en, this message translates to:
+  /// **'Finished {date}'**
+  String finishedOn(DateTime date);
 }
 
 class _AppLocalizationsDelegate

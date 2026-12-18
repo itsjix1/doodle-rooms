@@ -5,7 +5,8 @@ import '../application/canvas_controller.dart';
 import 'ink_cache.dart';
 import 'stroke_geometry.dart';
 
-/// Paints the paper, the cached ink and the stroke under the finger.
+/// Paints the paper, the cached ink, the strokes other members are drawing
+/// and the stroke under the finger.
 ///
 /// The ink is drawn in its own layer over the paper, so eraser strokes
 /// (BlendMode.clear) remove ink only and the paper stays white.
@@ -53,17 +54,29 @@ class CanvasPainter extends CustomPainter {
       ..saveLayer(paper, Paint());
     cache.paint(canvas, viewport);
 
+    // Strokes in progress go on top, in the same layer, so a live eraser
+    // clears the ink under it just like it will once it is saved.
+    final remote = controller.remoteActive;
+    cache.retainLive(remote.map((s) => s.id));
     final active = controller.activeStroke;
-    if (active != null) {
+    if (remote.isNotEmpty || active != null) {
       canvas
         ..save()
         ..translate(viewport.canvasRect.left, viewport.canvasRect.top)
-        ..scale(viewport.scale)
-        ..drawPath(
+        ..scale(viewport.scale);
+      for (final stroke in remote) {
+        canvas.drawPath(
+          cache.liveOutline(stroke.id, stroke.points, stroke.width),
+          strokePaint(stroke.tool, stroke.color),
+        );
+      }
+      if (active != null) {
+        canvas.drawPath(
           strokeOutlinePath(active.points, active.width, complete: false),
           strokePaint(active.tool, active.color),
-        )
-        ..restore();
+        );
+      }
+      canvas.restore();
     }
     canvas
       ..restore()

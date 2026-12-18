@@ -1,0 +1,475 @@
+import 'dart:ui';
+
+import '../../canvas/domain/canvas_space.dart';
+import '../../canvas/domain/save_batches.dart';
+import '../../canvas/domain/stroke.dart';
+
+/// Version every live message carries as "v". Messages with another
+/// version are ignored, so a newer app can change the format safely.
+const int kLiveProtocolVersion = 1;
+
+/// Broadcast event names on a board's channel.
+abstract final class LiveEvent {
+  static const String strokeBegin = 'stroke_begin';
+  static const String strokePoints = 'stroke_points';
+  static const String strokeEnd = 'stroke_end';
+  static const String strokeRemove = 'stroke_remove';
+  static const String strokesSaved = 'strokes_saved';
+  static const String strokesAdd = 'strokes_add';
+  static const String syncRequest = 'sync_request';
+  static const String syncResponse = 'sync_response';
+  static const String cursor = 'cursor';
+  static const String voteChanged = 'vote_changed';
+}
+
+/// Limits on what is sent and accepted. Anything bigger is ignored.
+abstract final class LiveLimits {
+  /// Values (x and y each count) of one stroke still being drawn. Raw
+  /// points before simplification, so more than a saved stroke may have.
+  static const int maxLivePointValues = 20000;
+
+  /// Points in one `stroke_points` message.
+  static const int maxPointsPerMessage = 500;
+
+  /// Strokes in one `strokes_add` or `sync_response` message.
+  static const int maxStrokesPerMessage = 40;
+
+  /// Compact JSON bytes of the strokes in one message.
+  static const int maxStrokeBytesPerMessage = 48 * 1024;
+
+  /// Ids in one `stroke_remove` or `strokes_saved` message.
+  static const int maxIdsPerMessage = 300;
+
+  /// Length of a user id or request id.
+  static const int maxTokenLength = 64;
+}
+
+final RegExp _uuid = RegExp(
+  r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
+);
+final RegExp _hexColor = RegExp(r'^#[0-9A-Fa-f]{6}$');
+
+/// A live message with its sender, as sent and received.
+class LiveEnvelope {
+  const LiveEnvelope(this.sender, this.message);
+
+  /// User id the sender put in "u". Receivers check it against the current
+  /// members; Realtime itself only lets members send at all.
+  final String sender;
+  final LiveMessage message;
+
+  String get event => message.event;
+
+  /// The broadcast payload: {"v": 1, "u": sender, ...fields}.
+  Map<String, dynamic> toPayload() => {
+    'v': kLiveProtocolVersion,
+    'u': sender,
+    ...message.fields(),
+  };
+
+  /// Parses a received broadcast. Null for an unknown event or version, or
+  /// anything malformed or over the limits.
+  static LiveEnvelope? decode(String event, Object? payload) {
+    if (payload is! Map) return null;
+    if (payload['v'] != kLiveProtocolVersion) return null;
+    final sender = _token(payload['u']);
+    if (sender == null) return null;
+    final message = _decodeMessage(event, payload);
+    return message == null ? null : LiveEnvelope(sender, message);
+  }
+
+  @override
+  String toString() => 'LiveEnvelope($sender, $message)';
+}
+
+sealed class LiveMessage {
+  const LiveMessage();
+
+  String get event;
+  Map<String, dynamic> fields();
+}
+
+/// A member started a stroke.
+class StrokeBeginMessage extends LiveMessage {
+  const StrokeBeginMessage({
+    required this.id,
+    required this.tool,
+    required this.color,
+    required this.width,
+  });
+
+  final String id;
+  final StrokeTool tool;
+  final Color color;
+  final double width;
+
+  @override
+  String get event => LiveEvent.strokeBegin;
+
+  @override
+  Map<String, dynamic> fields() => {
+    'id': id,
+    'tool': tool.name,
+    if (tool != StrokeTool.eraser) 'color': colorToHex(color),
+    'width': width,
+  };
+}
+
+/// More points of a stroke in progress: [points] are the points from
+/// point [index] on (index counts points, not values). Receiving the same
+/// points twice changes nothing, so a sender can repeat them.
+class StrokePointsMessage extends LiveMessage {
+  const StrokePointsMessage({
+    required this.id,
+    required this.index,
+    required this.points,
+  });
+
+  final String id;
+  final int index;
+  final List<double> points;
+
+  @override
+  String get event => LiveEvent.strokePoints;
+
+  @override
+  Map<String, dynamic> fields() => {'id': id, 'i': index, 'p': points};
+}
+
+/// The stroke is finished with [count] points in all. Receivers that have
+/// all of them prepare the same strokes the sender saves, with the ids
+/// [pieceIds] (more than one only when a very long line was split; the
+/// first is always [id]).
+class StrokeEndMessage extends LiveMessage {
+  StrokeEndMessage({
+    required this.id,
+    required this.count,
+    List<String>? pieceIds,
+  }) : pieceIds = pieceIds ?? [id];
+
+  final String id;
+  final int count;
+  final List<String> pieceIds;
+
+  @override
+  String get event => LiveEvent.strokeEnd;
+
+  @override
+  Map<String, dynamic> fields() => {
+    'id': id,
+    'n': count,
+    if (pieceIds.length != 1 || pieceIds.first != id) 'ids': pieceIds,
+  };
+}
+
+/// Unsaved strokes (finished or in progress) the sender took back: undo,
+/// discard, or a cancelled stroke.
+class StrokeRemoveMessage extends LiveMessage {
+  const StrokeRemoveMessage(this.ids);
+
+  final List<String> ids;
+
+  @override
+  String get event => LiveEvent.strokeRemove;
+
+  @override
+  Map<String, dynamic> fields() => {'ids': ids};
+}
+
+/// The sender saved these strokes: stroke id to seq.
+class StrokesSavedMessage extends LiveMessage {
+  const StrokesSavedMessage(this.seqById);
+
+  final Map<String, int> seqById;
+
+  @override
+  String get event => LiveEvent.strokesSaved;
+
+  @override
+  Map<String, dynamic> fields() => {'s': seqById};
+}
+
+/// Finished unsaved strokes of the sender, whole: after a redo, a restored
+/// draft, or a reconnection.
+class StrokesAddMessage extends LiveMessage {
+  const StrokesAddMessage(this.strokes);
+
+  final List<Stroke> strokes;
+
+  @override
+  String get event => LiveEvent.strokesAdd;
+
+  @override
+  Map<String, dynamic> fields() => {
+    's': [for (final s in strokes) s.toJson()],
+  };
+}
+
+/// The sender just joined (or came back) and asks the others for their
+/// unsaved strokes.
+class SyncRequestMessage extends LiveMessage {
+  const SyncRequestMessage(this.requestId);
+
+  final String requestId;
+
+  @override
+  String get event => LiveEvent.syncRequest;
+
+  @override
+  Map<String, dynamic> fields() => {'rid': requestId};
+}
+
+/// An answer to [requestId] from [to]: the sender's unsaved strokes (one
+/// request may get several of these when there are many).
+class SyncResponseMessage extends LiveMessage {
+  const SyncResponseMessage({
+    required this.requestId,
+    required this.to,
+    required this.strokes,
+  });
+
+  final String requestId;
+  final String to;
+  final List<Stroke> strokes;
+
+  @override
+  String get event => LiveEvent.syncResponse;
+
+  @override
+  Map<String, dynamic> fields() => {
+    'rid': requestId,
+    'to': to,
+    's': [for (final s in strokes) s.toJson()],
+  };
+}
+
+/// Where the sender's pen is, in logical units, while they draw.
+class CursorMessage extends LiveMessage {
+  const CursorMessage(this.x, this.y);
+
+  final double x;
+  final double y;
+
+  @override
+  String get event => LiveEvent.cursor;
+
+  @override
+  Map<String, dynamic> fields() => {'x': x, 'y': y};
+}
+
+/// Finish votes or the board status changed: read them again.
+class VoteChangedMessage extends LiveMessage {
+  const VoteChangedMessage();
+
+  @override
+  String get event => LiveEvent.voteChanged;
+
+  @override
+  Map<String, dynamic> fields() => const {};
+}
+
+/// Splits [strokes] into groups small enough for one message.
+List<List<Stroke>> strokeMessageBatches(List<Stroke> strokes) =>
+    buildSaveBatches(
+      strokes,
+      maxStrokes: LiveLimits.maxStrokesPerMessage,
+      maxBytes: LiveLimits.maxStrokeBytesPerMessage,
+    );
+
+// --- Decoding ---------------------------------------------------------------
+
+LiveMessage? _decodeMessage(String event, Map<dynamic, dynamic> p) {
+  switch (event) {
+    case LiveEvent.strokeBegin:
+      final id = _strokeId(p['id']);
+      final style = _style(p['tool'], p['color'], p['width']);
+      if (id == null || style == null) return null;
+      return StrokeBeginMessage(
+        id: id,
+        tool: style.$1,
+        color: style.$2,
+        width: style.$3,
+      );
+    case LiveEvent.strokePoints:
+      final id = _strokeId(p['id']);
+      final index = p['i'];
+      final points = _points(
+        p['p'],
+        maxValues: LiveLimits.maxPointsPerMessage * 2,
+        oneDecimal: false,
+      );
+      if (id == null || index is! int || points == null) return null;
+      if (index < 0 ||
+          index * 2 + points.length > LiveLimits.maxLivePointValues) {
+        return null;
+      }
+      return StrokePointsMessage(id: id, index: index, points: points);
+    case LiveEvent.strokeEnd:
+      final id = _strokeId(p['id']);
+      final count = p['n'];
+      if (id == null || count is! int) return null;
+      if (count < 1 || count * 2 > LiveLimits.maxLivePointValues) return null;
+      List<String>? ids;
+      if (p['ids'] != null) {
+        ids = _ids(p['ids']);
+        if (ids == null || ids.first != id || ids.length > count) return null;
+        if (ids.toSet().length != ids.length) return null;
+      }
+      return StrokeEndMessage(id: id, count: count, pieceIds: ids);
+    case LiveEvent.strokeRemove:
+      final ids = _ids(p['ids']);
+      return ids == null ? null : StrokeRemoveMessage(ids);
+    case LiveEvent.strokesSaved:
+      final raw = p['s'];
+      if (raw is! Map || raw.isEmpty) return null;
+      if (raw.length > LiveLimits.maxIdsPerMessage) return null;
+      final seqById = <String, int>{};
+      for (final entry in raw.entries) {
+        final id = _strokeId(entry.key);
+        final seq = entry.value;
+        if (id == null || seq is! int || seq < 1) return null;
+        seqById[id] = seq;
+      }
+      return StrokesSavedMessage(seqById);
+    case LiveEvent.strokesAdd:
+      final strokes = _strokes(p['s'], allowEmpty: false);
+      return strokes == null ? null : StrokesAddMessage(strokes);
+    case LiveEvent.syncRequest:
+      final rid = _token(p['rid']);
+      return rid == null ? null : SyncRequestMessage(rid);
+    case LiveEvent.syncResponse:
+      final rid = _token(p['rid']);
+      final to = _token(p['to']);
+      final strokes = _strokes(p['s'], allowEmpty: true);
+      if (rid == null || to == null || strokes == null) return null;
+      return SyncResponseMessage(requestId: rid, to: to, strokes: strokes);
+    case LiveEvent.cursor:
+      final x = p['x'];
+      final y = p['y'];
+      if (x is! num || y is! num) return null;
+      if (!_inX(x.toDouble()) || !_inY(y.toDouble())) return null;
+      return CursorMessage(x.toDouble(), y.toDouble());
+    case LiveEvent.voteChanged:
+      return const VoteChangedMessage();
+  }
+  return null;
+}
+
+String? _token(Object? value) =>
+    value is String &&
+        value.isNotEmpty &&
+        value.length <= LiveLimits.maxTokenLength
+    ? value
+    : null;
+
+String? _strokeId(Object? value) =>
+    value is String && _uuid.hasMatch(value) ? value : null;
+
+List<String>? _ids(Object? value) {
+  if (value is! List || value.isEmpty) return null;
+  if (value.length > LiveLimits.maxIdsPerMessage) return null;
+  final ids = <String>[];
+  for (final item in value) {
+    final id = _strokeId(item);
+    if (id == null) return null;
+    ids.add(id);
+  }
+  return ids;
+}
+
+/// Tool, colour and width as the server accepts them.
+(StrokeTool, Color, double)? _style(
+  Object? tool,
+  Object? color,
+  Object? width,
+) {
+  final parsed = switch (tool) {
+    'pen' => StrokeTool.pen,
+    'marker' => StrokeTool.marker,
+    'eraser' => StrokeTool.eraser,
+    _ => null,
+  };
+  if (parsed == null) return null;
+  if (width is! num) return null;
+  final w = width.toDouble();
+  if (!w.isFinite ||
+      w < CanvasSpace.minStrokeWidth ||
+      w > CanvasSpace.maxStrokeWidth) {
+    return null;
+  }
+  Color c = const Color(0xFF000000);
+  if (parsed != StrokeTool.eraser) {
+    if (color is! String || !_hexColor.hasMatch(color)) return null;
+    c = colorFromHex(color);
+  }
+  return (parsed, c, w);
+}
+
+bool _inX(double x) =>
+    x.isFinite &&
+    x >= -CanvasSpace.margin &&
+    x <= CanvasSpace.width + CanvasSpace.margin;
+
+bool _inY(double y) =>
+    y.isFinite &&
+    y >= -CanvasSpace.margin &&
+    y <= CanvasSpace.height + CanvasSpace.margin;
+
+/// A flat [x, y, ...] list inside the canvas plus its margin, at most
+/// [maxValues] values; with [oneDecimal], every value has at most one
+/// decimal (as saved strokes do).
+List<double>? _points(
+  Object? value, {
+  required int maxValues,
+  required bool oneDecimal,
+}) {
+  if (value is! List) return null;
+  if (value.length < 2 || value.length > maxValues || value.length.isOdd) {
+    return null;
+  }
+  final points = <double>[];
+  for (var i = 0; i < value.length; i++) {
+    final v = value[i];
+    if (v is! num) return null;
+    final d = v.toDouble();
+    if (!(i.isEven ? _inX(d) : _inY(d))) return null;
+    if (oneDecimal && (d * 10 - (d * 10).roundToDouble()).abs() > 1e-6) {
+      return null;
+    }
+    points.add(d);
+  }
+  return points;
+}
+
+/// A finished stroke as `save_strokes` accepts it.
+Stroke? decodeLiveStroke(Object? value) {
+  if (value is! Map) return null;
+  final id = _strokeId(value['id']);
+  final style = _style(value['tool'], value['color'], value['width']);
+  final points = _points(
+    value['points'],
+    maxValues: CanvasSpace.maxPointValues,
+    oneDecimal: true,
+  );
+  if (id == null || style == null || points == null) return null;
+  return Stroke(
+    id: id,
+    tool: style.$1,
+    color: style.$2,
+    width: style.$3,
+    points: points,
+  );
+}
+
+List<Stroke>? _strokes(Object? value, {required bool allowEmpty}) {
+  if (value is! List) return null;
+  if (value.isEmpty && !allowEmpty) return null;
+  if (value.length > LiveLimits.maxStrokesPerMessage) return null;
+  final strokes = <Stroke>[];
+  for (final item in value) {
+    final stroke = decodeLiveStroke(item);
+    if (stroke == null) return null;
+    strokes.add(stroke);
+  }
+  return strokes;
+}

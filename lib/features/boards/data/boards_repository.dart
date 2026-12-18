@@ -35,6 +35,20 @@ abstract interface class BoardsRepository {
   /// The board and its members. Fails with [BoardFailure.boardNotFound]
   /// when the board does not exist or the user is not a member.
   Future<BoardRoom> fetchRoom(String boardId);
+
+  /// Votes to finish [boardId]; the board finishes when the votes are a
+  /// majority of its members. Voting twice changes nothing.
+  Future<FinishVoteResult> voteFinish(String boardId);
+
+  /// Takes the user's finish vote back.
+  Future<FinishVoteResult> cancelFinishVote(String boardId);
+
+  /// User ids of the members who voted to finish [boardId].
+  Future<Set<String>> fetchFinishVotes(String boardId);
+
+  /// The user's finished boards, newest first, [limit] per page. Pass the
+  /// last board of a page as [after] for the next one.
+  Future<List<MyBoard>> myFinishedBoards({MyBoard? after, int limit = 20});
 }
 
 class SupabaseBoardsRepository implements BoardsRepository {
@@ -112,6 +126,56 @@ class SupabaseBoardsRepository implements BoardsRepository {
         MyBoard.fromJson(Map<String, dynamic>.from(row as Map)),
     ];
   });
+
+  Future<FinishVoteResult> _voteRpc(String function, String boardId) =>
+      _guard(() async {
+        final rows = await _client.rpc<List<dynamic>>(
+          function,
+          params: {'p_board_id': boardId},
+        );
+        if (rows.isEmpty) {
+          throw const BoardFailureException(BoardFailure.boardNotFound);
+        }
+        return FinishVoteResult.fromJson(
+          Map<String, dynamic>.from(rows.first as Map),
+        );
+      });
+
+  @override
+  Future<FinishVoteResult> voteFinish(String boardId) =>
+      _voteRpc('vote_finish', boardId);
+
+  @override
+  Future<FinishVoteResult> cancelFinishVote(String boardId) =>
+      _voteRpc('cancel_finish_vote', boardId);
+
+  @override
+  Future<Set<String>> fetchFinishVotes(String boardId) => _guard(() async {
+    // RLS returns the votes of the user's own boards only.
+    final rows = await _client
+        .from('board_finish_votes')
+        .select('user_id')
+        .eq('board_id', boardId);
+    return {for (final row in rows) row['user_id'] as String};
+  });
+
+  @override
+  Future<List<MyBoard>> myFinishedBoards({MyBoard? after, int limit = 20}) =>
+      _guard(() async {
+        final rows = await _client.rpc<List<dynamic>>(
+          'my_finished_boards',
+          params: {
+            'p_limit': limit,
+            if (after?.board.finishedAt case final finishedAt?)
+              'p_before_finished_at': finishedAt.toUtc().toIso8601String(),
+            if (after != null) 'p_before_id': after.board.id,
+          },
+        );
+        return [
+          for (final row in rows)
+            MyBoard.fromJson(Map<String, dynamic>.from(row as Map)),
+        ];
+      });
 
   @override
   Future<BoardRoom> fetchRoom(String boardId) => _guard(() async {

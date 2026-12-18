@@ -4,12 +4,14 @@ import 'package:doodle_rooms/core/router/app_router.dart';
 import 'package:doodle_rooms/features/auth/application/auth_providers.dart';
 import 'package:doodle_rooms/features/boards/application/boards_providers.dart';
 import 'package:doodle_rooms/features/canvas/application/canvas_providers.dart';
+import 'package:doodle_rooms/features/live/application/live_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'fake_auth_repository.dart';
 import 'fake_boards_repository.dart';
+import 'fake_realtime.dart';
 import 'fake_strokes_repository.dart';
 
 /// Texts sent to the share sheet by [pumpApp]'s fake.
@@ -17,14 +19,16 @@ typedef SharedTexts = List<String>;
 
 /// Pumps the whole app on a phone-sized screen with [repository] and
 /// [boards] (an empty [FakeBoardsRepository] by default), [strokes] and
-/// [drafts] (empty fakes by default). Shared texts go to [shared] instead
-/// of the system share sheet.
+/// [drafts] (empty fakes by default), and [realtime] for the live channels
+/// (a fake hub by default; nothing touches the network). Shared texts go to
+/// [shared] instead of the system share sheet.
 Future<ProviderContainer> pumpApp(
   WidgetTester tester, {
   required FakeAuthRepository repository,
   FakeBoardsRepository? boards,
   FakeStrokesRepository? strokes,
   MemoryDraftStore? drafts,
+  FakeRealtimeHub? realtime,
   SharedTexts? shared,
   Locale? locale,
 }) async {
@@ -42,6 +46,9 @@ Future<ProviderContainer> pumpApp(
         strokes ?? FakeStrokesRepository(),
       ),
       draftStoreProvider.overrideWithValue(drafts ?? MemoryDraftStore()),
+      boardChannelFactoryProvider.overrideWithValue(
+        (realtime ?? FakeRealtimeHub()).open,
+      ),
       shareTextProvider.overrideWithValue((text) async => shared?.add(text)),
     ],
   );

@@ -1,6 +1,8 @@
 import 'dart:math' as math;
+import 'dart:ui';
 
 import 'canvas_space.dart';
+import 'stroke.dart';
 
 /// Default Ramer–Douglas–Peucker tolerance, in logical canvas units: points
 /// closer than this to the simplified line are dropped. Half a unit is
@@ -142,4 +144,30 @@ List<List<double>> prepareStrokePoints(
     start = end - 2;
   }
   return pieces;
+}
+
+/// The strokes saved for a line drawn through [points] (raw, one
+/// decimal): prepared with [prepareStrokePoints], the first piece keeping
+/// [id] and the others (a very long line is split) getting ids from
+/// [newId]. Every device turns the same points into the same strokes.
+List<Stroke> strokesFromPoints({
+  required String id,
+  required StrokeTool tool,
+  required Color color,
+  required double width,
+  required List<double> points,
+  required String Function() newId,
+}) {
+  final normalized = normalizeStrokeWidth(width);
+  final pieces = prepareStrokePoints(points);
+  return [
+    for (var i = 0; i < pieces.length; i++)
+      Stroke(
+        id: i == 0 ? id : newId(),
+        tool: tool,
+        color: color,
+        width: normalized,
+        points: pieces[i],
+      ),
+  ];
 }

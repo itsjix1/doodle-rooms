@@ -65,6 +65,7 @@ class Board {
     required this.ownerId,
     required this.lastActivityAt,
     required this.createdAt,
+    this.finishedAt,
   });
 
   factory Board.fromJson(Map<String, dynamic> json) => Board(
@@ -78,6 +79,10 @@ class Board {
     ownerId: json['owner_id'] as String,
     lastActivityAt: DateTime.parse(json['last_activity_at'] as String),
     createdAt: DateTime.parse(json['created_at'] as String),
+    finishedAt: switch (json['finished_at']) {
+      final String value => DateTime.parse(value),
+      _ => null,
+    },
   );
 
   final String id;
@@ -90,6 +95,18 @@ class Board {
   final String ownerId;
   final DateTime lastActivityAt;
   final DateTime createdAt;
+
+  /// When the board finished or expired; null while it is active.
+  final DateTime? finishedAt;
+
+  bool get isFinished => status == BoardStatus.finished;
+
+  /// Active, but no activity for [kBoardInactivityDays]: closed as if
+  /// expired (the server marks it so within the hour).
+  bool isLive({DateTime? now}) =>
+      status == BoardStatus.active &&
+      (now ?? DateTime.now()).difference(lastActivityAt) <
+          const Duration(days: kBoardInactivityDays);
 }
 
 /// One of the current user's boards, as listed by `my_boards()`.
@@ -157,3 +174,35 @@ class BoardRoom {
     return null;
   }
 }
+
+/// Votes to finish a board, as `vote_finish()` and `cancel_finish_vote()`
+/// return them.
+class FinishVoteResult {
+  const FinishVoteResult({
+    required this.status,
+    required this.voteCount,
+    required this.memberCount,
+    required this.voted,
+  });
+
+  factory FinishVoteResult.fromJson(Map<String, dynamic> json) =>
+      FinishVoteResult(
+        status: BoardStatus.fromName(json['status'] as String?),
+        voteCount: (json['vote_count'] as num).toInt(),
+        memberCount: (json['member_count'] as num).toInt(),
+        voted: json['voted'] as bool,
+      );
+
+  final BoardStatus status;
+  final int voteCount;
+  final int memberCount;
+
+  /// Whether the caller's vote is counted.
+  final bool voted;
+
+  bool get finished => status == BoardStatus.finished;
+}
+
+/// A board finishes when more than half of its members vote for it.
+bool finishVotesReachMajority(int votes, int members) =>
+    members > 0 && votes * 2 > members;

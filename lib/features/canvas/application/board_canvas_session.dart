@@ -24,6 +24,8 @@ enum CanvasLoadState { loading, ready, failed }
 ///   server skips ids it already has.
 /// - Unsaved strokes are written to the [DraftStore] shortly after every
 ///   change ([draftDelay]), and right away by [flushDraft].
+/// - A [readOnly] session (a finished board) only shows the saved strokes:
+///   no drawing and no draft.
 class BoardCanvasSession extends ChangeNotifier {
   BoardCanvasSession({
     required this.boardId,
@@ -31,6 +33,7 @@ class BoardCanvasSession extends ChangeNotifier {
     required this._strokes,
     required this._drafts,
     CanvasController? canvas,
+    this._readOnly = false,
     this.draftDelay = const Duration(milliseconds: 700),
   }) : canvas = canvas ?? CanvasController() {
     this.canvas
@@ -50,6 +53,11 @@ class BoardCanvasSession extends ChangeNotifier {
 
   CanvasLoadState _loadState = CanvasLoadState.loading;
   CanvasLoadState get loadState => _loadState;
+
+  bool _readOnly;
+
+  /// True for a finished board: the drawing can be looked at only.
+  bool get readOnly => _readOnly;
 
   BoardFailure? _loadFailure;
   BoardFailure? get loadFailure => _loadFailure;
@@ -81,10 +89,15 @@ class BoardCanvasSession extends ChangeNotifier {
     try {
       final strokes = await fetchAllStrokes(_strokes, boardId);
       var draft = const <Stroke>[];
-      try {
-        draft = await _drafts.load(_draftKey);
-      } on Object {
-        // An unreadable draft must not keep the board from opening.
+      if (_readOnly) {
+        // Nothing can be saved on a finished board any more.
+        unawaited(_clearDraftQuietly());
+      } else {
+        try {
+          draft = await _drafts.load(_draftKey);
+        } on Object {
+          // An unreadable draft must not keep the board from opening.
+        }
       }
       if (_disposed) return;
 
@@ -93,7 +106,7 @@ class BoardCanvasSession extends ChangeNotifier {
       _seenUnsavedRevision = document.unsavedRevision;
       _showDraftBanner = restored > 0;
       _loadState = CanvasLoadState.ready;
-      canvas.drawingEnabled = true;
+      canvas.drawingEnabled = !_readOnly;
       // Some draft strokes were saved already: rewrite the draft without
       // them.
       if (restored != draft.length) _scheduleDraftWrite();
@@ -118,6 +131,7 @@ class BoardCanvasSession extends ChangeNotifier {
       if (failure != null) return failure;
     }
     if (_disposed ||
+        _readOnly ||
         _loadState != CanvasLoadState.ready ||
         !canvas.document.hasUnsaved) {
       return null;
@@ -174,6 +188,31 @@ class BoardCanvasSession extends ChangeNotifier {
     await flushDraft();
   }
 
+  /// The board finished while it was open: drawing stops, and unsaved
+  /// strokes (which can no longer be saved) and the draft are dropped.
+  void finish() {
+    if (_readOnly) return;
+    _readOnly = true;
+    _showDraftBanner = false;
+    canvas
+      ..cancelActiveStroke()
+      ..drawingEnabled = false;
+    _draftTimer?.cancel();
+    _draftDirty = false;
+    canvas.document.discardUnsaved();
+    _seenUnsavedRevision = canvas.document.unsavedRevision;
+    canvas.documentChanged();
+    unawaited(_clearDraftQuietly());
+  }
+
+  Future<void> _clearDraftQuietly() async {
+    try {
+      await _drafts.clear(_draftKey);
+    } on Object {
+      // Nothing to do about it.
+    }
+  }
+
   void dismissDraftBanner() {
     if (!_showDraftBanner) return;
     _showDraftBanner = false;
@@ -191,7 +230,7 @@ class BoardCanvasSession extends ChangeNotifier {
   }
 
   void _scheduleDraftWrite() {
-    if (_loadState != CanvasLoadState.ready) return;
+    if (_loadState != CanvasLoadState.ready || _readOnly) return;
     _draftDirty = true;
     _draftTimer?.cancel();
     _draftTimer = Timer(draftDelay, () => unawaited(flushDraft()));

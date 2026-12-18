@@ -6,6 +6,7 @@ import 'package:doodle_rooms/features/canvas/domain/canvas_gestures.dart';
 import 'package:doodle_rooms/features/canvas/domain/drawing_document.dart';
 import 'package:doodle_rooms/features/canvas/domain/save_batches.dart';
 import 'package:doodle_rooms/features/canvas/domain/stroke.dart';
+import 'package:doodle_rooms/features/canvas/domain/stroke_points.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Stroke _s(String id, {int? seq, List<double> points = const [1, 2, 3, 4]}) =>
@@ -389,6 +390,164 @@ void main() {
       expect(buildSaveBatches(const []), isEmpty);
     });
   });
+
+  group('DrawingDocument with other members\' strokes', () {
+    test('pending strokes keep the order they arrived in', () {
+      final doc = DrawingDocument()
+        ..add(_s('mine-1'))
+        ..addRemote(_s('theirs-1'), authorId: 'u2')
+        ..add(_s('mine-2'))
+        ..addRemote(_s('theirs-2'), authorId: 'u3');
+      expect(_ids(doc.pending), ['mine-1', 'theirs-1', 'mine-2', 'theirs-2']);
+      expect(_ids(doc.unsaved), ['mine-1', 'mine-2']);
+      expect(_ids(doc.remote), ['theirs-1', 'theirs-2']);
+
+      // A redone stroke goes on top again.
+      doc
+        ..undo()
+        ..undo()
+        ..redo();
+      expect(_ids(doc.pending), ['theirs-1', 'theirs-2', 'mine-1']);
+    });
+
+    test('every change bumps the pending revision', () {
+      final doc = DrawingDocument();
+      final revisions = <int>{doc.pendingRevision};
+      doc.addRemote(_s('a'), authorId: 'u2');
+      revisions.add(doc.pendingRevision);
+      doc.add(_s('b'));
+      revisions.add(doc.pendingRevision);
+      doc.removeRemote(['a']);
+      revisions.add(doc.pendingRevision);
+      expect(revisions, hasLength(4));
+    });
+
+    test('a stroke id is only ever in one place', () {
+      final doc = DrawingDocument()
+        ..loadCommitted([_s('saved', seq: 1)])
+        ..add(_s('mine'));
+      expect(doc.addRemote(_s('saved'), authorId: 'u2'), isFalse);
+      expect(doc.addRemote(_s('mine'), authorId: 'u2'), isFalse);
+      expect(doc.addRemote(_s('new'), authorId: 'u2'), isTrue);
+      expect(doc.addRemote(_s('new'), authorId: 'u2'), isFalse);
+      expect(doc.remoteCount, 1);
+    });
+
+    test('remote strokes are removed by their author only', () {
+      final doc = DrawingDocument()
+        ..addRemote(_s('a'), authorId: 'u2')
+        ..addRemote(_s('b'), authorId: 'u2')
+        ..addRemote(_s('c'), authorId: 'u3');
+      expect(doc.removeRemote(['a', 'c'], authorId: 'u3'), 1);
+      expect(_ids(doc.remote), ['a', 'b']);
+      expect(doc.removeRemoteOf('u2'), 2);
+      expect(doc.remote, isEmpty);
+    });
+
+    test("a member's save moves only their remote strokes", () {
+      final doc = DrawingDocument()
+        ..loadCommitted([_s('old', seq: 5)])
+        ..add(_s('mine'))
+        ..addRemote(_s('theirs'), authorId: 'u2')
+        ..addRemote(_s('other'), authorId: 'u3');
+      final epoch = doc.committedEpoch;
+
+      final moved = doc.markSaved({
+        'theirs': 3,
+        'mine': 4,
+        'other': 6,
+      }, remoteAuthorId: 'u2');
+      expect(moved, {'theirs'});
+      expect(_ids(doc.committed), ['theirs', 'old']);
+      expect(doc.committed.first.seq, 3);
+      expect(doc.committedEpoch, isNot(epoch), reason: 'inserted before old');
+      expect(_ids(doc.unsaved), ['mine']);
+      expect(_ids(doc.remote), ['other']);
+    });
+
+    test('addCommitted merges fetched strokes by seq without duplicates', () {
+      final doc = DrawingDocument()
+        ..loadCommitted([_s('a', seq: 1), _s('c', seq: 3)])
+        ..add(_s('mine'))
+        ..addRemote(_s('theirs'), authorId: 'u2');
+      final epoch = doc.committedEpoch;
+
+      // Appended at the end: no full redraw.
+      expect(doc.addCommitted([_s('d', seq: 4), _s('c', seq: 3)]), 1);
+      expect(doc.committedEpoch, epoch);
+
+      // In the middle, with pending copies of strokes now saved.
+      expect(
+        doc.addCommitted([
+          _s('b', seq: 2),
+          _s('mine', seq: 5),
+          _s('theirs', seq: 6),
+          _s('b', seq: 2),
+        ]),
+        3,
+      );
+      expect(_ids(doc.committed), ['a', 'b', 'c', 'd', 'mine', 'theirs']);
+      expect(doc.committedEpoch, isNot(epoch));
+      expect(doc.pending, isEmpty);
+      expect(doc.lastSeq, 6);
+      expect(doc.addCommitted([_s('a', seq: 1)]), 0);
+    });
+
+    test('loading the committed strokes drops saved remote copies', () {
+      final doc = DrawingDocument()
+        ..addRemote(_s('x'), authorId: 'u2')
+        ..addRemote(_s('y'), authorId: 'u2')
+        ..loadCommitted([_s('x', seq: 1)]);
+      expect(_ids(doc.remote), ['y']);
+      expect(doc.remoteAuthorOf('x'), isNull);
+    });
+  });
+
+  group('CanvasController live strokes', () {
+    test('a stroke keeps the id it started with, and points are rounded', () {
+      final controller = CanvasController()
+        ..setViewportSize(const Size(270, 360))
+        ..strokeStart(const Offset(10.03, 10.07));
+      final id = controller.activeStroke!.id;
+      controller.strokeUpdate(const Offset(40.11, 30.29));
+      for (final v in controller.activeStroke!.points) {
+        expect((v * 10).roundToDouble(), closeTo(v * 10, 1e-9));
+      }
+      controller.strokeEnd();
+      expect(controller.document.unsaved.single.id, id);
+      controller.dispose();
+    });
+
+    test('the receiving side prepares the same strokes from the points', () {
+      var n = 0;
+      final controller = CanvasController(newId: () => 'id-${n++}')
+        ..setViewportSize(const Size(270, 360))
+        ..strokeStart(const Offset(10, 10));
+      // A long wiggly line, split into pieces when saved.
+      for (var i = 1; i < 3000; i++) {
+        controller.strokeUpdate(Offset(10 + i * 0.08, i.isEven ? 100 : 120));
+      }
+      final listener = _EndListener();
+      controller
+        ..strokeListener = listener
+        ..strokeEnd();
+      final points = listener.ended!.points;
+      final pieces = controller.document.unsaved;
+      expect(pieces.length, greaterThan(1));
+
+      var next = 1;
+      final remote = strokesFromPoints(
+        id: pieces.first.id,
+        tool: StrokeTool.pen,
+        color: kDefaultInkColor,
+        width: controller.width,
+        points: points,
+        newId: () => pieces[next++].id,
+      );
+      expect(remote, pieces);
+      controller.dispose();
+    });
+  });
 }
 
 class _Recorder implements CanvasGestureTarget {
@@ -410,4 +569,18 @@ class _Recorder implements CanvasGestureTarget {
       events.add('transformUpdate');
   @override
   void transformEnd() => events.add('transformEnd');
+}
+
+class _EndListener implements LocalStrokeListener {
+  ActiveStroke? ended;
+
+  @override
+  void localStrokeStarted(ActiveStroke stroke) {}
+  @override
+  void localStrokePointsAdded(ActiveStroke stroke) {}
+  @override
+  void localStrokeEnded(ActiveStroke stroke, List<Stroke> pieces) =>
+      ended = stroke;
+  @override
+  void localStrokeCancelled(String id) {}
 }

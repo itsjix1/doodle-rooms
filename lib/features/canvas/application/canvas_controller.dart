@@ -19,19 +19,40 @@ const Map<StrokeTool, double> kDefaultStrokeWidths = {
 /// Colour the pen starts with (the brand ink).
 const Color kDefaultInkColor = Color(0xFF1E1E24);
 
-/// The stroke under the finger, in logical units.
+/// A stroke still being drawn, in logical units: the one under the finger
+/// here, or one another member is drawing.
 class ActiveStroke {
   const ActiveStroke({
+    required this.id,
     required this.tool,
     required this.color,
     required this.width,
     required this.points,
   });
 
+  final String id;
   final StrokeTool tool;
   final Color color;
   final double width;
   final List<double> points;
+}
+
+/// Told about the stroke being drawn on this device, to stream it to the
+/// other members.
+abstract interface class LocalStrokeListener {
+  /// A stroke started with its first point.
+  void localStrokeStarted(ActiveStroke stroke);
+
+  /// [stroke] got more points (its list keeps growing in place).
+  void localStrokePointsAdded(ActiveStroke stroke);
+
+  /// The finger lifted: [stroke] has its last point, and [pieces] are the
+  /// strokes added to the document for it (the first one has the same id).
+  /// Called before listeners are notified of the new strokes.
+  void localStrokeEnded(ActiveStroke stroke, List<Stroke> pieces);
+
+  /// The stroke was dropped (a second finger turned it into a pinch).
+  void localStrokeCancelled(String id);
 }
 
 /// Repaint signal for the canvas only: the stroke under the finger and the
@@ -65,6 +86,9 @@ class CanvasController extends ChangeNotifier implements CanvasGestureTarget {
 
   final DrawingDocument document;
   final String Function() _newId;
+
+  /// Streams the local stroke to the other members (the live session).
+  LocalStrokeListener? strokeListener;
 
   final _PaintSignal _paintSignal = _PaintSignal();
 
@@ -107,16 +131,32 @@ class CanvasController extends ChangeNotifier implements CanvasGestureTarget {
   double _transformSpan = 0;
 
   List<double>? _active;
+  String? _activeId;
   Offset? _lastRaw;
   ActiveStroke? get activeStroke {
     final points = _active;
-    if (points == null) return null;
+    final id = _activeId;
+    if (points == null || id == null) return null;
     return ActiveStroke(
+      id: id,
       tool: _tool,
       color: _color,
       width: width,
       points: points,
     );
+  }
+
+  List<ActiveStroke> _remoteActive = const [];
+
+  /// Strokes other members are drawing right now, in arrival order; painted
+  /// over the ink, under this device's own stroke.
+  List<ActiveStroke> get remoteActive => _remoteActive;
+
+  /// Replaces [remoteActive] and repaints.
+  void setRemoteActive(List<ActiveStroke> strokes) {
+    if (strokes.isEmpty && _remoteActive.isEmpty) return;
+    _remoteActive = List.unmodifiable(strokes);
+    _paintSignal.ping();
   }
 
   void setTool(StrokeTool tool) {
@@ -158,8 +198,11 @@ class CanvasController extends ChangeNotifier implements CanvasGestureTarget {
   }
 
   /// Call after changing [document] from outside (loading, saving,
-  /// restoring a draft).
+  /// restoring a draft, other members' strokes).
   void documentChanged() => notifyListeners();
+
+  /// Drops the stroke under the finger, if any (drawing was turned off).
+  void cancelActiveStroke() => strokeCancel();
 
   void setViewportSize(Size size, {double inset = 0}) {
     if (size == _viewport.size && inset == _viewport.inset) return;
@@ -182,8 +225,12 @@ class CanvasController extends ChangeNotifier implements CanvasGestureTarget {
     if (!drawingEnabled) return;
     final p = _viewport.toLogical(position);
     _lastRaw = p;
-    _active = [p.dx, p.dy];
+    // One decimal, like saved points, so other members who get these
+    // points prepare exactly the same strokes from them.
+    _active = [roundToTenth(p.dx), roundToTenth(p.dy)];
+    _activeId = _newId();
     _paintSignal.ping();
+    strokeListener?.localStrokeStarted(activeStroke!);
   }
 
   @override
@@ -196,47 +243,52 @@ class CanvasController extends ChangeNotifier implements CanvasGestureTarget {
     final next = Offset.lerp(raw, last, streamline)!;
     if ((next - last).distance < minPointDistance) return;
     points
-      ..add(next.dx)
-      ..add(next.dy);
+      ..add(roundToTenth(next.dx))
+      ..add(roundToTenth(next.dy));
     _paintSignal.ping();
+    strokeListener?.localStrokePointsAdded(activeStroke!);
   }
 
   @override
   void strokeEnd() {
     final points = _active;
-    _active = null;
-    if (points == null) return;
+    final id = _activeId;
+    if (points == null || id == null) return;
     // End where the finger lifted, not where the smoothing lagged behind.
     final raw = _lastRaw;
     if (raw != null && points.length >= 4) {
       final last = Offset(points[points.length - 2], points.last);
       if ((raw - last).distance >= minPointDistance) {
         points
-          ..add(raw.dx)
-          ..add(raw.dy);
+          ..add(roundToTenth(raw.dx))
+          ..add(roundToTenth(raw.dy));
       }
     }
-    final width = normalizeStrokeWidth(this.width);
-    for (final piece in prepareStrokePoints(points)) {
-      document.add(
-        Stroke(
-          id: _newId(),
-          tool: _tool,
-          color: _color,
-          width: width,
-          points: piece,
-        ),
-      );
-    }
+    final ended = activeStroke!;
+    _active = null;
+    _activeId = null;
+    final pieces = strokesFromPoints(
+      id: id,
+      tool: _tool,
+      color: _color,
+      width: width,
+      points: points,
+      newId: _newId,
+    );
+    pieces.forEach(document.add);
+    strokeListener?.localStrokeEnded(ended, pieces);
     _paintSignal.ping();
     notifyListeners();
   }
 
   @override
   void strokeCancel() {
-    if (_active == null) return;
+    final id = _activeId;
+    if (_active == null || id == null) return;
     _active = null;
+    _activeId = null;
     _paintSignal.ping();
+    strokeListener?.localStrokeCancelled(id);
   }
 
   @override
@@ -271,6 +323,7 @@ class CanvasController extends ChangeNotifier implements CanvasGestureTarget {
 
   @override
   void dispose() {
+    strokeListener = null;
     _paintSignal.dispose();
     super.dispose();
   }

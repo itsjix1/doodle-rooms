@@ -229,4 +229,120 @@ void main() {
     await _render(tester, controller, cache: cache, size: const Size(300, 400));
     expect(cache.committedRasterCount, 3);
   });
+
+  group('other members\' strokes', () {
+    // Pink ink across the middle, and an eraser down through it.
+    final ink = _stroke(
+      'ink',
+      StrokeTool.pen,
+      line,
+      color: const Color(0xFFF07C9B),
+      seq: 1,
+    );
+    final eraser = [540.0, 400.0, 540.0, 1040.0];
+    const erased = Offset(135, 180);
+    const kept = Offset(60, 180);
+
+    Future<_Pixels> renderWith(
+      WidgetTester tester,
+      void Function(DrawingDocument, CanvasController) setUp,
+    ) async {
+      final document = DrawingDocument()..loadCommitted([ink]);
+      final controller = CanvasController(document: document);
+      addTearDown(controller.dispose);
+      setUp(document, controller);
+      return _render(tester, controller);
+    }
+
+    testWidgets('a remote eraser erases just like the saved eraser', (
+      tester,
+    ) async {
+      final saved = await renderWith(
+        tester,
+        (document, _) => document.addCommitted([
+          _stroke('erase', StrokeTool.eraser, eraser, width: 80, seq: 2),
+        ]),
+      );
+      final pending = await renderWith(
+        tester,
+        (document, _) => document.addRemote(
+          _stroke('erase', StrokeTool.eraser, eraser, width: 80),
+          authorId: 'u2',
+        ),
+      );
+      final inProgress = await renderWith(
+        tester,
+        (_, controller) => controller.setRemoteActive([
+          ActiveStroke(
+            id: 'erase',
+            tool: StrokeTool.eraser,
+            color: const Color(0xFF000000),
+            width: 80,
+            points: eraser,
+          ),
+        ]),
+      );
+
+      for (final pixels in [saved, pending, inProgress]) {
+        expect(pixels.at(erased.dx, erased.dy), _closeTo(_paper));
+        expect(pixels.at(kept.dx, kept.dy), _closeTo(const Color(0xFFF07C9B)));
+      }
+    });
+
+    testWidgets('remote strokes paint in arrival order with local ones', (
+      tester,
+    ) async {
+      // Local pink, then a remote eraser, then local teal on the same spot:
+      // the teal survives, the pink under the eraser does not.
+      final pixels = await renderWith(tester, (document, _) {
+        document
+          ..add(
+            _stroke('pink', StrokeTool.pen, [
+              540,
+              100,
+              540,
+              300,
+            ], color: const Color(0xFFF07C9B)),
+          )
+          ..addRemote(
+            _stroke('erase', StrokeTool.eraser, [
+              540,
+              100,
+              540,
+              600,
+            ], width: 80),
+            authorId: 'u2',
+          )
+          ..add(
+            _stroke('teal', StrokeTool.pen, [
+              540,
+              500,
+              540,
+              600,
+            ], color: const Color(0xFF2F7A68)),
+          );
+      });
+      expect(pixels.at(135, 50), _closeTo(_paper));
+      expect(pixels.at(135, 137), _closeTo(const Color(0xFF2F7A68)));
+    });
+
+    testWidgets('a remote stroke in progress shows over the ink', (
+      tester,
+    ) async {
+      final pixels = await renderWith(
+        tester,
+        (_, controller) => controller.setRemoteActive([
+          const ActiveStroke(
+            id: 'live',
+            tool: StrokeTool.pen,
+            color: Color(0xFF2F7A68),
+            width: 40,
+            points: [540, 200, 540, 1200],
+          ),
+        ]),
+      );
+      expect(pixels.at(135, 100), _closeTo(const Color(0xFF2F7A68)));
+      expect(pixels.at(135, 180), _closeTo(const Color(0xFF2F7A68)));
+    });
+  });
 }

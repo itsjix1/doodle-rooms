@@ -1,3 +1,4 @@
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -14,16 +15,20 @@ import '../../canvas/application/canvas_providers.dart';
 import '../../canvas/presentation/canvas_tools.dart';
 import '../../canvas/presentation/drawing_canvas.dart';
 import '../../canvas/presentation/room_canvas_widgets.dart';
+import '../../live/application/board_live_session.dart';
+import '../../live/application/live_providers.dart';
+import '../../live/presentation/live_widgets.dart';
 import '../application/boards_providers.dart';
 import '../domain/board.dart';
 import '../domain/board_code.dart';
 import '../domain/board_failure.dart';
 import 'board_messages.dart';
 import 'widgets/confirm_dialog.dart';
+import 'widgets/finish_vote_widgets.dart';
 import 'widgets/member_avatar.dart';
 import 'widgets/members_sheet.dart';
 
-enum _RoomAction { share, members, leave }
+enum _RoomAction { share, members, voteFinish, cancelVote, leave }
 
 /// A board's room: the shared canvas with its tools, the members, and the
 /// board code.
@@ -31,6 +36,10 @@ enum _RoomAction { share, members, leave }
 /// Strokes are saved with the Save button; until then they are kept as a
 /// draft on the device. Leaving with unsaved strokes asks what to do with
 /// them.
+///
+/// While the board is live, a [BoardLiveSession] shows the other members'
+/// strokes and pens as they draw and who is in the room. Members vote to
+/// finish the board from the menu; a finished board opens read-only.
 class BoardRoomScreen extends ConsumerStatefulWidget {
   const BoardRoomScreen({super.key, required this.boardId});
 
@@ -43,7 +52,17 @@ class BoardRoomScreen extends ConsumerStatefulWidget {
 class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
   /// Null only for a guest, whom the router never lets in.
   BoardCanvasSession? _session;
+
+  /// While the board is live and the user is one of its members.
+  BoardLiveSession? _live;
   late final AppLifecycleListener _lifecycle;
+  ProviderSubscription<AsyncValue<BoardRoom>>? _roomSubscription;
+
+  /// Whether the board was live when the room first loaded: a board that
+  /// finishes while the room is open gets a celebration.
+  bool? _wasLive;
+  bool _celebrated = false;
+  bool _voting = false;
 
   @override
   void initState() {
@@ -64,13 +83,92 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
         if (state != AppLifecycleState.resumed) _session?.flushDraft();
       },
     );
+    _roomSubscription = ref.listenManual(boardRoomProvider(widget.boardId), (
+      _,
+      next,
+    ) {
+      if (next.value case final room?) _onRoom(room);
+    }, fireImmediately: true);
   }
 
   @override
   void dispose() {
     _lifecycle.dispose();
+    _roomSubscription?.close();
+    _live?.dispose();
     _session?.dispose();
     super.dispose();
+  }
+
+  /// The board or its members were (re)read.
+  void _onRoom(BoardRoom room) {
+    final session = _session;
+    final userId = ref.read(authUserIdProvider);
+    if (session == null || userId == null) return;
+    final live = room.board.isLive();
+    _wasLive ??= live;
+
+    if (!live) {
+      session.finish();
+      _closeLive();
+      if (_wasLive! && room.board.isFinished && !_celebrated) {
+        _celebrated = true;
+        ref
+          ..invalidate(myBoardsProvider)
+          ..invalidate(finishedBoardsProvider);
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) showBoardFinishedDialog(context);
+        });
+      }
+      _rebuild();
+      return;
+    }
+
+    final me = room.members.where((m) => m.userId == userId).firstOrNull;
+    if (me == null) return;
+    final existing = _live;
+    if (existing != null) {
+      existing.updateMembers(room.members);
+      return;
+    }
+    _live = BoardLiveSession(
+      boardId: widget.boardId,
+      me: me,
+      members: room.members,
+      canvasSession: session,
+      strokes: ref.read(strokesRepositoryProvider),
+      channels: ref.read(boardChannelFactoryProvider),
+      onVotesChanged: _refreshVotes,
+      onMembersStale: () => ref.invalidate(boardRoomProvider(widget.boardId)),
+    );
+    _rebuild();
+  }
+
+  void _closeLive() {
+    final live = _live;
+    if (live == null) return;
+    _live = null;
+    live.dispose();
+  }
+
+  /// Votes (and maybe the board status) changed: read them again.
+  void _refreshVotes() {
+    if (!mounted) return;
+    ref
+      ..invalidate(finishVotesProvider(widget.boardId))
+      ..invalidate(boardRoomProvider(widget.boardId));
+  }
+
+  void _rebuild() {
+    if (!mounted) return;
+    if (SchedulerBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) setState(() {});
+      });
+    } else {
+      setState(() {});
+    }
   }
 
   /// Back to wherever the room was opened from; home when it was opened
@@ -128,6 +226,8 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
     if (!confirmed || !mounted) return;
     try {
       await ref.read(boardsRepositoryProvider).leaveBoard(widget.boardId);
+      // Leaving took this user's finish vote away.
+      _live?.sendVoteChanged();
       // A draft for a board you left is of no use.
       await _session?.discardUnsaved();
       ref.invalidate(myBoardsProvider);
@@ -136,6 +236,60 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
       if (!mounted) return;
       _showMessage(context, l10n.boardFailureMessage(boardFailureOf(error)));
     }
+  }
+
+  Future<void> _voteFinish() async {
+    final session = _session;
+    if (session == null || _voting) return;
+    final l10n = AppLocalizations.of(context);
+    if (session.hasUnsaved) {
+      if (!await showSaveBeforeVoteDialog(context) || !mounted) return;
+      if (!await _save() || !mounted) return;
+    }
+    final confirmed = await showConfirmDialog(
+      context,
+      title: l10n.finishConfirmTitle,
+      message: l10n.finishConfirmMessage,
+      confirmLabel: l10n.finishConfirm,
+    );
+    if (!confirmed || !mounted) return;
+    await _changeVote(vote: true);
+  }
+
+  Future<void> _changeVote({required bool vote}) async {
+    final l10n = AppLocalizations.of(context);
+    final repository = ref.read(boardsRepositoryProvider);
+    setState(() => _voting = true);
+    try {
+      final result = vote
+          ? await repository.voteFinish(widget.boardId)
+          : await repository.cancelFinishVote(widget.boardId);
+      _live?.sendVoteChanged();
+      if (!mounted) return;
+      ref.invalidate(finishVotesProvider(widget.boardId));
+      if (result.finished) {
+        ref.invalidate(boardRoomProvider(widget.boardId));
+      } else {
+        _showMessage(
+          context,
+          vote ? l10n.finishVoteRecorded : l10n.finishVoteWithdrawn,
+        );
+      }
+    } catch (error) {
+      if (!mounted) return;
+      final failure = boardFailureOf(error);
+      _showMessage(context, l10n.boardFailureMessage(failure));
+      if (failure == BoardFailure.boardClosed) _refreshVotes();
+    } finally {
+      if (mounted) setState(() => _voting = false);
+    }
+  }
+
+  Future<void> _openMembers() async {
+    await showMembersSheet(context, widget.boardId);
+    // A removed member's finish vote went with them.
+    _live?.sendVoteChanged();
+    if (mounted) ref.invalidate(finishVotesProvider(widget.boardId));
   }
 
   void _share(Board board) {
@@ -153,9 +307,16 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
     final data = room.value;
     final isAdmin = data?.roleOf(userId) == BoardRole.admin;
     final session = _session;
+    final live = _live;
+    final readOnly =
+        (session?.readOnly ?? false) || (data != null && !data.board.isLive());
+    final votes = data != null && !readOnly
+        ? ref.watch(finishVotesProvider(widget.boardId)).value
+        : null;
+    final voted = votes?.contains(userId) ?? false;
 
     return ListenableBuilder(
-      listenable: session ?? const _NoChanges(),
+      listenable: Listenable.merge([session, live]),
       builder: (context, _) {
         final hasUnsaved = session?.hasUnsaved ?? false;
         return PopScope(
@@ -176,22 +337,21 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
               titleSpacing: 0,
               title: data == null ? null : _RoomTitle(board: data.board),
               actions: [
-                if (data != null && session != null)
+                if (data != null && session != null && !readOnly)
                   SaveDrawingButton(
                     unsavedCount: session.unsavedCount,
                     saving: session.isSaving,
                     onPressed: _save,
                   ),
-                if (data != null)
+                if (data != null && !readOnly)
                   PopupMenuButton<_RoomAction>(
                     tooltip: l10n.roomMenuLabel,
                     icon: const Icon(Icons.more_vert_rounded),
                     onSelected: (action) => switch (action) {
                       _RoomAction.share => _share(data.board),
-                      _RoomAction.members => showMembersSheet(
-                        context,
-                        widget.boardId,
-                      ),
+                      _RoomAction.members => _openMembers(),
+                      _RoomAction.voteFinish => _voteFinish(),
+                      _RoomAction.cancelVote => _changeVote(vote: false),
                       _RoomAction.leave => _leave(),
                     },
                     itemBuilder: (context) => [
@@ -210,6 +370,24 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
                             contentPadding: EdgeInsets.zero,
                             leading: const Icon(Icons.manage_accounts_outlined),
                             title: Text(l10n.manageMembers),
+                          ),
+                        ),
+                      if (votes != null)
+                        PopupMenuItem(
+                          value: voted
+                              ? _RoomAction.cancelVote
+                              : _RoomAction.voteFinish,
+                          enabled: !_voting,
+                          child: ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            leading: Icon(
+                              voted
+                                  ? Icons.outlined_flag_rounded
+                                  : Icons.flag_rounded,
+                            ),
+                            title: Text(
+                              voted ? l10n.finishCancelVote : l10n.finishVote,
+                            ),
                           ),
                         ),
                       PopupMenuItem(
@@ -235,7 +413,13 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
               top: false,
               child: switch (room) {
                 AsyncValue(value: final BoardRoom room) when session != null =>
-                  _RoomBody(room: room, session: session),
+                  _RoomBody(
+                    room: room,
+                    session: session,
+                    live: readOnly ? null : live,
+                    votes: votes,
+                    readOnly: readOnly,
+                  ),
                 AsyncValue(error: final Object error) => _RoomError(
                   failure: boardFailureOf(error),
                   onRetry: () =>
@@ -249,17 +433,6 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
       },
     );
   }
-}
-
-/// A listenable that never fires, for the guest case without a session.
-class _NoChanges implements Listenable {
-  const _NoChanges();
-
-  @override
-  void addListener(VoidCallback listener) {}
-
-  @override
-  void removeListener(VoidCallback listener) {}
 }
 
 void _showMessage(BuildContext context, String message) {
@@ -374,38 +547,69 @@ class _RoomError extends StatelessWidget {
 }
 
 class _RoomBody extends StatelessWidget {
-  const _RoomBody({required this.room, required this.session});
+  const _RoomBody({
+    required this.room,
+    required this.session,
+    required this.live,
+    required this.votes,
+    required this.readOnly,
+  });
 
   final BoardRoom room;
   final BoardCanvasSession session;
+  final BoardLiveSession? live;
+  final Set<String>? votes;
+  final bool readOnly;
 
   @override
   Widget build(BuildContext context) {
+    final votes = this.votes;
     return Column(
       children: [
-        _MembersStrip(room: room),
-        Expanded(child: _CanvasArea(session: session)),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
-          child: CanvasTools(controller: session.canvas),
+        _MembersStrip(
+          room: room,
+          online: live?.onlineUserIds,
+          // Votes of members who are still members.
+          votes: votes == null
+              ? 0
+              : room.members.where((m) => votes.contains(m.userId)).length,
         ),
+        Expanded(
+          child: _CanvasArea(session: session, live: live, readOnly: readOnly),
+        ),
+        if (!readOnly)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+            child: CanvasTools(controller: session.canvas),
+          ),
       ],
     );
   }
 }
 
-/// Members of the room, under the top bar. The voice controls of a later
-/// step go in this strip, next to each member.
+/// Members of the room, under the top bar, with who is in the room now
+/// and the finish votes. The voice controls of a later step go in this
+/// strip, next to each member.
 class _MembersStrip extends StatelessWidget {
-  const _MembersStrip({required this.room});
+  const _MembersStrip({
+    required this.room,
+    required this.online,
+    required this.votes,
+  });
 
   final BoardRoom room;
+
+  /// Members in the room now; null when presence is not known (a finished
+  /// board).
+  final Set<String>? online;
+  final int votes;
 
   static const double height = 48;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final online = this.online;
     return SizedBox(
       height: height,
       child: Padding(
@@ -415,13 +619,25 @@ class _MembersStrip extends StatelessWidget {
             for (final member in room.members)
               Padding(
                 padding: const EdgeInsetsDirectional.only(end: 8),
-                child: MemberAvatar(member: member, size: 36),
+                child: MemberAvatar(
+                  member: member,
+                  size: 36,
+                  online: online?.contains(member.userId),
+                ),
               ),
             const Spacer(),
-            PillLabel(
-              text: l10n.boardSeats(room.members.length, room.board.maxPlayers),
-              icon: Icons.group_outlined,
-            ),
+            // The seats are plain to see from the avatars; while members
+            // vote, the votes matter more.
+            if (votes > 0)
+              FinishVoteChip(votes: votes, members: room.members.length)
+            else
+              PillLabel(
+                text: l10n.boardSeats(
+                  room.members.length,
+                  room.board.maxPlayers,
+                ),
+                icon: Icons.group_outlined,
+              ),
           ],
         ),
       ),
@@ -430,14 +646,21 @@ class _MembersStrip extends StatelessWidget {
 }
 
 class _CanvasArea extends StatelessWidget {
-  const _CanvasArea({required this.session});
+  const _CanvasArea({
+    required this.session,
+    required this.live,
+    required this.readOnly,
+  });
 
   final BoardCanvasSession session;
+  final BoardLiveSession? live;
+  final bool readOnly;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final textTheme = Theme.of(context).textTheme;
+    final live = this.live;
 
     return ListenableBuilder(
       listenable: session,
@@ -482,15 +705,34 @@ class _CanvasArea extends StatelessWidget {
                 semanticLabel: l10n.canvasLabel,
               ),
             ),
-            if (session.showDraftBanner)
-              PositionedDirectional(
-                top: 8,
-                start: 0,
-                end: 0,
-                child: Center(
-                  child: DraftBanner(onDismiss: session.dismissDraftBanner),
+            if (live != null)
+              Positioned.fill(
+                child: RemoteCursorsLayer(
+                  session: live,
+                  controller: session.canvas,
                 ),
               ),
+            PositionedDirectional(
+              top: 8,
+              start: 0,
+              end: 0,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (readOnly)
+                    const BoardFinishedBanner()
+                  else ...[
+                    if (live?.status == LiveStatus.reconnecting)
+                      const Padding(
+                        padding: EdgeInsets.only(bottom: 6),
+                        child: LiveReconnectingPill(),
+                      ),
+                    if (session.showDraftBanner)
+                      DraftBanner(onDismiss: session.dismissDraftBanner),
+                  ],
+                ],
+              ),
+            ),
           ],
         ),
       },

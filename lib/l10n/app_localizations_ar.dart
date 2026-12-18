@@ -937,4 +937,96 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get leaveDiscard => 'تجاهل';
+
+  @override
+  String get finishVote => 'التصويت لإنهاء اللوحة';
+
+  @override
+  String get finishCancelVote => 'سحب تصويتي';
+
+  @override
+  String finishVoteProgress(int votes, int members) {
+    return '$votes/$members للإنهاء';
+  }
+
+  @override
+  String finishVoteProgressLabel(int votes, int members) {
+    return 'صوّت $votes من $members لإنهاء اللوحة';
+  }
+
+  @override
+  String get finishConfirmTitle => 'إنهاء هذه اللوحة؟';
+
+  @override
+  String get finishConfirmMessage =>
+      'تنتهي اللوحة عندما يصوّت أكثر من نصف أعضائها. بعد ذلك لا يمكن لأحد الرسم عليها.';
+
+  @override
+  String get finishConfirm => 'صوّت';
+
+  @override
+  String get finishSaveFirstTitle => 'احفظ رسمك أولًا';
+
+  @override
+  String get finishSaveFirstMessage =>
+      'الخطوط غير المحفوظة تضيع عند انتهاء اللوحة.';
+
+  @override
+  String get finishSaveAndContinue => 'حفظ ومتابعة';
+
+  @override
+  String get finishVoteRecorded => 'تم تسجيل تصويتك.';
+
+  @override
+  String get finishVoteWithdrawn => 'تم سحب تصويتك.';
+
+  @override
+  String get boardFinishedBanner => 'انتهت هذه اللوحة';
+
+  @override
+  String get boardFinishedTitle => 'اكتملت اللوحة!';
+
+  @override
+  String get boardFinishedMessage =>
+      'عمل جماعي رائع! ستجدها في «لوحاتي المكتملة» في ملفك الشخصي.';
+
+  @override
+  String get boardFinishedView => 'عرض الرسم';
+
+  @override
+  String get liveReconnecting => 'جارٍ إعادة الاتصال…';
+
+  @override
+  String memberOnlineLabel(String name) {
+    return '$name، في الغرفة';
+  }
+
+  @override
+  String memberOfflineLabel(String name) {
+    return '$name، ليس في الغرفة';
+  }
+
+  @override
+  String get finishedBoardsTitle => 'لوحاتي المكتملة';
+
+  @override
+  String get finishedBoardsEmpty =>
+      'ستظهر هنا اللوحات التي تُكملها مع أصدقائك.';
+
+  @override
+  String get finishedBoardsError => 'تعذّر تحميل لوحاتك المكتملة.';
+
+  @override
+  String get finishedBoardsLoading => 'جارٍ تحميل اللوحات المكتملة';
+
+  @override
+  String get finishedBoardsMore => 'عرض المزيد';
+
+  @override
+  String finishedOn(DateTime date) {
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMMMd(localeName);
+    final String dateString = dateDateFormat.format(date);
+
+    return 'اكتملت $dateString';
+  }
 }

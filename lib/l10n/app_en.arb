@@ -580,5 +580,70 @@
   "leaveKeepDraft": "Keep as draft",
   "@leaveKeepDraft": { "description": "Room: leave dialog choice that keeps the strokes on the device." },
   "leaveDiscard": "Discard",
-  "@leaveDiscard": { "description": "Room: leave dialog choice that throws the unsaved strokes away." }
+  "@leaveDiscard": { "description": "Room: leave dialog choice that throws the unsaved strokes away." },
+  "finishVote": "Vote to finish",
+  "@finishVote": { "description": "Room menu: vote to finish the board." },
+  "finishCancelVote": "Withdraw my vote",
+  "@finishCancelVote": { "description": "Room menu: take back the vote to finish the board." },
+  "finishVoteProgress": "{votes}/{members} to finish",
+  "@finishVoteProgress": {
+    "description": "Room: small chip with the finish votes so far, e.g. 2/3 to finish. Keep it short.",
+    "placeholders": { "votes": { "type": "int" }, "members": { "type": "int" } }
+  },
+  "finishVoteProgressLabel": "{votes} of {members} members voted to finish the board",
+  "@finishVoteProgressLabel": {
+    "description": "Room: screen reader label of the finish votes chip.",
+    "placeholders": { "votes": { "type": "int" }, "members": { "type": "int" } }
+  },
+  "finishConfirmTitle": "Finish this board?",
+  "@finishConfirmTitle": { "description": "Finish vote dialog: title." },
+  "finishConfirmMessage": "The board finishes when more than half of its members vote. After that, nobody can draw on it.",
+  "@finishConfirmMessage": { "description": "Finish vote dialog: message." },
+  "finishConfirm": "Vote",
+  "@finishConfirm": { "description": "Finish vote dialog: confirm button." },
+  "finishSaveFirstTitle": "Save your drawing first",
+  "@finishSaveFirstTitle": { "description": "Dialog before voting to finish when there are unsaved strokes: title." },
+  "finishSaveFirstMessage": "Unsaved strokes are lost when the board finishes.",
+  "@finishSaveFirstMessage": { "description": "Dialog before voting to finish when there are unsaved strokes: message." },
+  "finishSaveAndContinue": "Save and continue",
+  "@finishSaveAndContinue": { "description": "Dialog before voting to finish: saves the strokes, then asks for the vote." },
+  "finishVoteRecorded": "Your vote is in.",
+  "@finishVoteRecorded": { "description": "Room: confirmation after voting to finish." },
+  "finishVoteWithdrawn": "Your vote was withdrawn.",
+  "@finishVoteWithdrawn": { "description": "Room: confirmation after taking back the finish vote." },
+  "boardFinishedBanner": "This board has finished",
+  "@boardFinishedBanner": { "description": "Room: banner over the canvas of a finished board (read-only)." },
+  "boardFinishedTitle": "Board finished!",
+  "@boardFinishedTitle": { "description": "Dialog shown when the board finishes while the room is open: title." },
+  "boardFinishedMessage": "Great teamwork. You'll find it under Finished boards in your profile.",
+  "@boardFinishedMessage": { "description": "Dialog shown when the board finishes: message." },
+  "boardFinishedView": "View drawing",
+  "@boardFinishedView": { "description": "Dialog shown when the board finishes: closes it to look at the drawing." },
+  "liveReconnecting": "Reconnecting…",
+  "@liveReconnecting": { "description": "Room: small indicator while the live connection is being restored. Drawing still works." },
+  "memberOnlineLabel": "{name}, in the room",
+  "@memberOnlineLabel": {
+    "description": "Room members row: screen reader label of a member who is in the room now.",
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "memberOfflineLabel": "{name}, not in the room",
+  "@memberOfflineLabel": {
+    "description": "Room members row: screen reader label of a member who is not in the room now.",
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "finishedBoardsTitle": "Finished boards",
+  "@finishedBoardsTitle": { "description": "Profile: section listing the user's finished boards." },
+  "finishedBoardsEmpty": "Boards you finish with friends will show up here.",
+  "@finishedBoardsEmpty": { "description": "Profile: finished boards section when there are none." },
+  "finishedBoardsError": "Couldn't load your finished boards.",
+  "@finishedBoardsError": { "description": "Profile: loading finished boards failed." },
+  "finishedBoardsLoading": "Loading finished boards",
+  "@finishedBoardsLoading": { "description": "Profile: screen reader label while finished boards load." },
+  "finishedBoardsMore": "Show more",
+  "@finishedBoardsMore": { "description": "Profile: button that loads more finished boards." },
+  "finishedOn": "Finished {date}",
+  "@finishedOn": {
+    "description": "Profile: when a board finished.",
+    "placeholders": { "date": { "type": "DateTime", "format": "yMMMd" } }
+  }
 }

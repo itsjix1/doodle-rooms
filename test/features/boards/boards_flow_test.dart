@@ -408,8 +408,9 @@ void main() {
       expect(find.text('قطط في الفضاء'), findsOneWidget);
       expect(find.text('2 من 4'), findsOneWidget);
       expect(find.text('ABC-234'), findsOneWidget);
-      expect(find.bySemanticsLabel('سارة، مشرف'), findsOneWidget);
-      expect(find.bySemanticsLabel('ليلى'), findsOneWidget);
+      // The user is in the room; Laila is not (no one plays her here).
+      expect(find.bySemanticsLabel('سارة، مشرف، في الغرفة'), findsOneWidget);
+      expect(find.bySemanticsLabel('ليلى، ليس في الغرفة'), findsOneWidget);
       expect(find.byType(DrawingCanvas), findsOneWidget);
       semantics.dispose();
     });

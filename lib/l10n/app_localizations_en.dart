@@ -919,4 +919,96 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get leaveDiscard => 'Discard';
+
+  @override
+  String get finishVote => 'Vote to finish';
+
+  @override
+  String get finishCancelVote => 'Withdraw my vote';
+
+  @override
+  String finishVoteProgress(int votes, int members) {
+    return '$votes/$members to finish';
+  }
+
+  @override
+  String finishVoteProgressLabel(int votes, int members) {
+    return '$votes of $members members voted to finish the board';
+  }
+
+  @override
+  String get finishConfirmTitle => 'Finish this board?';
+
+  @override
+  String get finishConfirmMessage =>
+      'The board finishes when more than half of its members vote. After that, nobody can draw on it.';
+
+  @override
+  String get finishConfirm => 'Vote';
+
+  @override
+  String get finishSaveFirstTitle => 'Save your drawing first';
+
+  @override
+  String get finishSaveFirstMessage =>
+      'Unsaved strokes are lost when the board finishes.';
+
+  @override
+  String get finishSaveAndContinue => 'Save and continue';
+
+  @override
+  String get finishVoteRecorded => 'Your vote is in.';
+
+  @override
+  String get finishVoteWithdrawn => 'Your vote was withdrawn.';
+
+  @override
+  String get boardFinishedBanner => 'This board has finished';
+
+  @override
+  String get boardFinishedTitle => 'Board finished!';
+
+  @override
+  String get boardFinishedMessage =>
+      'Great teamwork. You\'ll find it under Finished boards in your profile.';
+
+  @override
+  String get boardFinishedView => 'View drawing';
+
+  @override
+  String get liveReconnecting => 'Reconnecting…';
+
+  @override
+  String memberOnlineLabel(String name) {
+    return '$name, in the room';
+  }
+
+  @override
+  String memberOfflineLabel(String name) {
+    return '$name, not in the room';
+  }
+
+  @override
+  String get finishedBoardsTitle => 'Finished boards';
+
+  @override
+  String get finishedBoardsEmpty =>
+      'Boards you finish with friends will show up here.';
+
+  @override
+  String get finishedBoardsError => 'Couldn\'t load your finished boards.';
+
+  @override
+  String get finishedBoardsLoading => 'Loading finished boards';
+
+  @override
+  String get finishedBoardsMore => 'Show more';
+
+  @override
+  String finishedOn(DateTime date) {
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMMMd(localeName);
+    final String dateString = dateDateFormat.format(date);
+
+    return 'Finished $dateString';
+  }
 }

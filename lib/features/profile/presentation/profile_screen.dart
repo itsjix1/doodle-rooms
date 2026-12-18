@@ -7,13 +7,13 @@ import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/floating_nav_bar.dart';
-import '../../../core/widgets/placeholder_view.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../auth/presentation/auth_messages.dart';
+import 'widgets/finished_boards_section.dart';
 
-/// Placeholder profile screen. Hosts the language switch and sign-out; for
-/// guests, a card inviting them to create an account or sign in.
+/// Profile: the user's finished boards, the language switch and sign-out;
+/// for guests, a card inviting them to create an account or sign in.
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
 
@@ -46,16 +46,30 @@ class ProfileScreen extends ConsumerWidget {
 
     return SafeArea(
       bottom: false,
-      child: Padding(
-        padding: const EdgeInsets.only(bottom: FloatingNavBar.reservedHeight),
-        child: PlaceholderView(
-          icon: Icons.person_rounded,
-          title: l10n.profileScreenTitle,
-          message: l10n.comingSoon,
-          accentColor: AppColors.lavender,
-          footer: const Column(
-            children: [LanguageSwitch(), SizedBox(height: 32), SignOutButton()],
-          ),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(
+          20,
+          24,
+          20,
+          FloatingNavBar.reservedHeight,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Semantics(
+              header: true,
+              child: Text(
+                l10n.profileScreenTitle,
+                style: Theme.of(context).textTheme.headlineSmall,
+              ),
+            ),
+            const SizedBox(height: 24),
+            const FinishedBoardsSection(),
+            const SizedBox(height: 36),
+            const LanguageSwitch(),
+            const SizedBox(height: 32),
+            const Center(child: SignOutButton()),
+          ],
         ),
       ),
     );
