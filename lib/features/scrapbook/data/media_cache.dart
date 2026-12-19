@@ -3,6 +3,10 @@ import 'dart:typed_data';
 
 import 'package:path_provider/path_provider.dart';
 
+/// The picture made for the share sheet. It stays in the cache directory,
+/// because the app it was shared with may read it later.
+const String kSharedPictureName = 'doodle-rooms-scrapbook.png';
+
 /// Scrapbook images kept on the device, so each is downloaded once.
 ///
 /// Best effort: when the storage is full or unreadable, images are simply
@@ -110,7 +114,14 @@ class FileMediaCache implements MediaCache {
 
   @override
   Future<void> clear() => _quietly(() async {
-    final folder = await _folder();
-    if (await folder.exists()) await folder.delete(recursive: true);
+    final root = (await _directory()).path;
+    // The last shared picture, and the copy share_plus makes of it.
+    for (final entity in <FileSystemEntity>[
+      await _folder(),
+      File('$root${Platform.pathSeparator}$kSharedPictureName'),
+      Directory('$root${Platform.pathSeparator}share_plus'),
+    ]) {
+      await _quietly(() => entity.delete(recursive: true));
+    }
   });
 }

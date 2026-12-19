@@ -44,9 +44,9 @@ typedef ShareImage = Future<void> Function(Uint8List png, {String? subject});
 final shareImageProvider = Provider<ShareImage>(
   (ref) => (png, {subject}) async {
     // Always the same name, so shared pictures do not pile up.
-    final directory = await getTemporaryDirectory();
+    final directory = await getApplicationCacheDirectory();
     final file = File(
-      '${directory.path}${Platform.pathSeparator}doodle-rooms-scrapbook.png',
+      '${directory.path}${Platform.pathSeparator}$kSharedPictureName',
     );
     await file.writeAsBytes(png, flush: true);
     await SharePlus.instance.share(

@@ -86,23 +86,25 @@ class _ModeSwitch extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     return SizedBox(
       height: kMinTouchTarget,
-      child: SegmentedButton<ScrapbookMode>(
-        showSelectedIcon: false,
-        style: const ButtonStyle(visualDensity: VisualDensity.compact),
-        segments: [
-          ButtonSegment(
-            value: ScrapbookMode.draw,
-            icon: const Icon(Icons.edit_rounded, size: 18),
-            label: Text(l10n.scrapbookModeDraw),
-          ),
-          ButtonSegment(
-            value: ScrapbookMode.arrange,
-            icon: const Icon(Icons.photo_library_outlined, size: 18),
-            label: Text(l10n.scrapbookModeArrange),
-          ),
-        ],
-        selected: {session.mode},
-        onSelectionChanged: (selection) => session.setMode(selection.first),
+      // Stretched, its border would be higher than its fill.
+      child: Center(
+        child: SegmentedButton<ScrapbookMode>(
+          showSelectedIcon: false,
+          segments: [
+            ButtonSegment(
+              value: ScrapbookMode.draw,
+              icon: const Icon(Icons.edit_rounded, size: 18),
+              label: Text(l10n.scrapbookModeDraw),
+            ),
+            ButtonSegment(
+              value: ScrapbookMode.arrange,
+              icon: const Icon(Icons.photo_library_outlined, size: 18),
+              label: Text(l10n.scrapbookModeArrange),
+            ),
+          ],
+          selected: {session.mode},
+          onSelectionChanged: (selection) => session.setMode(selection.first),
+        ),
       ),
     );
   }

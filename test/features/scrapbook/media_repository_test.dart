@@ -171,6 +171,22 @@ void main() {
       expect(await cache.read('b2/a.jpg'), isNull);
     });
 
+    test('clearing also removes the last shared picture', () async {
+      final shared = File('${directory.path}/$kSharedPictureName');
+      final copy = File('${directory.path}/share_plus/$kSharedPictureName');
+      await copy.parent.create();
+      for (final file in [shared, copy]) {
+        await file.writeAsBytes([1]);
+      }
+      final other = File('${directory.path}/other.txt');
+      await other.writeAsBytes([1]);
+
+      await cache.clear();
+      expect(await shared.exists(), isFalse);
+      expect(await copy.exists(), isFalse);
+      expect(await other.exists(), isTrue);
+    });
+
     test('a strange path cannot leave its folder', () async {
       await cache.write('../../evil.jpg', Uint8List.fromList([1]));
       final files = await directory
