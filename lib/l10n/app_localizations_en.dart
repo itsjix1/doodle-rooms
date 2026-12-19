@@ -335,7 +335,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deleteAccountGoneBoards =>
-      'Boards where you\'re the only member, with their drawings';
+      'Boards where you\'re the only member, with everything on them';
 
   @override
   String get deleteAccountGoneDrafts => 'Unsaved drafts on this device';
@@ -349,7 +349,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deleteAccountStaysStrokes =>
-      'Your drawings on shared boards, without your name';
+      'Your drawings and notes on shared boards, without your name';
 
   @override
   String get deleteAccountContinue => 'Continue';
@@ -558,7 +558,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get myBoardsLoading => 'Loading your boards';
 
   @override
-  String get boardTypeFree => 'Free draw';
+  String get boardTypeFree => 'Free';
 
   @override
   String get boardTypeFreeDescription =>
@@ -569,7 +569,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get boardTypeScrapbookDescription =>
-      'A private book to collect your drawings and memories.';
+      'A private board for your photos, notes and drawings.';
 
   @override
   String get boardTypeChallenge => 'Challenge';
@@ -579,7 +579,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Everyone draws the same theme. May the best idea win!';
 
   @override
-  String get soonBadge => 'Soon';
+  String get soonBadge => 'Coming soon';
 
   @override
   String get createBoardSubtitle =>

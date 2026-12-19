@@ -123,6 +123,7 @@ class _ExplainDialog extends StatelessWidget {
             items: [
               l10n.deleteAccountGoneAccount,
               l10n.deleteAccountGoneBoards,
+              l10n.deleteAccountGonePhotos,
               l10n.deleteAccountGoneDrafts,
             ],
           ),

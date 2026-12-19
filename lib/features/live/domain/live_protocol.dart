@@ -3,9 +3,12 @@ import 'dart:ui';
 import '../../canvas/domain/canvas_space.dart';
 import '../../canvas/domain/save_batches.dart';
 import '../../canvas/domain/stroke.dart';
+import '../../scrapbook/domain/board_item.dart';
 
 /// Version every live message carries as "v". Messages with another
-/// version are ignored, so a newer app can change the format safely.
+/// version are ignored, so a newer app can change the format safely. New
+/// events do not need a new version: an older app ignores events it does not
+/// know.
 const int kLiveProtocolVersion = 1;
 
 /// Broadcast event names on a board's channel.
@@ -21,6 +24,10 @@ abstract final class LiveEvent {
   static const String cursor = 'cursor';
   static const String voteChanged = 'vote_changed';
   static const String memberRemoved = 'member_removed';
+  static const String itemUpsert = 'item_upsert';
+  static const String itemRemove = 'item_remove';
+  static const String itemLock = 'item_lock';
+  static const String itemUnlock = 'item_unlock';
 }
 
 /// Limits on what is sent and accepted. Anything bigger is ignored.
@@ -286,6 +293,78 @@ class MemberRemovedMessage extends LiveMessage {
   Map<String, dynamic> fields() => {'m': memberId};
 }
 
+/// About an item of a scrapbook board.
+sealed class LiveItemMessage extends LiveMessage {
+  const LiveItemMessage();
+
+  String get itemId;
+}
+
+/// An item as it is now. With [moving], the sender still has their fingers on
+/// it and only its position counts; otherwise it is the item's new state (new,
+/// moved, edited or reordered).
+class ItemUpsertMessage extends LiveItemMessage {
+  const ItemUpsertMessage(this.item, {this.moving = false});
+
+  final BoardItem item;
+  final bool moving;
+
+  @override
+  String get itemId => item.id;
+
+  @override
+  String get event => LiveEvent.itemUpsert;
+
+  @override
+  Map<String, dynamic> fields() => {
+    'item': item.toLiveJson(),
+    if (moving) 'm': true,
+  };
+}
+
+/// The sender deleted an item.
+class ItemRemoveMessage extends LiveItemMessage {
+  const ItemRemoveMessage(this.itemId);
+
+  @override
+  final String itemId;
+
+  @override
+  String get event => LiveEvent.itemRemove;
+
+  @override
+  Map<String, dynamic> fields() => {'id': itemId};
+}
+
+/// The sender is moving an item: nobody else can grab it until
+/// [ItemUnlockMessage], or until nothing was heard of it for a few seconds.
+class ItemLockMessage extends LiveItemMessage {
+  const ItemLockMessage(this.itemId);
+
+  @override
+  final String itemId;
+
+  @override
+  String get event => LiveEvent.itemLock;
+
+  @override
+  Map<String, dynamic> fields() => {'id': itemId};
+}
+
+/// The sender let go of an item.
+class ItemUnlockMessage extends LiveItemMessage {
+  const ItemUnlockMessage(this.itemId);
+
+  @override
+  final String itemId;
+
+  @override
+  String get event => LiveEvent.itemUnlock;
+
+  @override
+  Map<String, dynamic> fields() => {'id': itemId};
+}
+
 /// Splits [strokes] into groups small enough for one message.
 List<List<Stroke>> strokeMessageBatches(List<Stroke> strokes) =>
     buildSaveBatches(
@@ -299,7 +378,7 @@ List<List<Stroke>> strokeMessageBatches(List<Stroke> strokes) =>
 LiveMessage? _decodeMessage(String event, Map<dynamic, dynamic> p) {
   switch (event) {
     case LiveEvent.strokeBegin:
-      final id = _strokeId(p['id']);
+      final id = _objectId(p['id']);
       final style = _style(p['tool'], p['color'], p['width']);
       if (id == null || style == null) return null;
       return StrokeBeginMessage(
@@ -309,7 +388,7 @@ LiveMessage? _decodeMessage(String event, Map<dynamic, dynamic> p) {
         width: style.$3,
       );
     case LiveEvent.strokePoints:
-      final id = _strokeId(p['id']);
+      final id = _objectId(p['id']);
       final index = p['i'];
       final points = _points(
         p['p'],
@@ -323,7 +402,7 @@ LiveMessage? _decodeMessage(String event, Map<dynamic, dynamic> p) {
       }
       return StrokePointsMessage(id: id, index: index, points: points);
     case LiveEvent.strokeEnd:
-      final id = _strokeId(p['id']);
+      final id = _objectId(p['id']);
       final count = p['n'];
       if (id == null || count is! int) return null;
       if (count < 1 || count * 2 > LiveLimits.maxLivePointValues) return null;
@@ -343,7 +422,7 @@ LiveMessage? _decodeMessage(String event, Map<dynamic, dynamic> p) {
       if (raw.length > LiveLimits.maxIdsPerMessage) return null;
       final seqById = <String, int>{};
       for (final entry in raw.entries) {
-        final id = _strokeId(entry.key);
+        final id = _objectId(entry.key);
         final seq = entry.value;
         if (id == null || seq is! int || seq < 1) return null;
         seqById[id] = seq;
@@ -372,6 +451,20 @@ LiveMessage? _decodeMessage(String event, Map<dynamic, dynamic> p) {
     case LiveEvent.memberRemoved:
       final memberId = _token(p['m']);
       return memberId == null ? null : MemberRemovedMessage(memberId);
+    case LiveEvent.itemUpsert:
+      final item = BoardItem.tryParse(p['item']);
+      final moving = p['m'] ?? false;
+      if (item == null || moving is! bool) return null;
+      return ItemUpsertMessage(item, moving: moving);
+    case LiveEvent.itemRemove:
+      final id = _objectId(p['id']);
+      return id == null ? null : ItemRemoveMessage(id);
+    case LiveEvent.itemLock:
+      final id = _objectId(p['id']);
+      return id == null ? null : ItemLockMessage(id);
+    case LiveEvent.itemUnlock:
+      final id = _objectId(p['id']);
+      return id == null ? null : ItemUnlockMessage(id);
   }
   return null;
 }
@@ -383,7 +476,7 @@ String? _token(Object? value) =>
     ? value
     : null;
 
-String? _strokeId(Object? value) =>
+String? _objectId(Object? value) =>
     value is String && _uuid.hasMatch(value) ? value : null;
 
 List<String>? _ids(Object? value) {
@@ -391,7 +484,7 @@ List<String>? _ids(Object? value) {
   if (value.length > LiveLimits.maxIdsPerMessage) return null;
   final ids = <String>[];
   for (final item in value) {
-    final id = _strokeId(item);
+    final id = _objectId(item);
     if (id == null) return null;
     ids.add(id);
   }
@@ -465,7 +558,7 @@ List<double>? _points(
 /// A finished stroke as `save_strokes` accepts it.
 Stroke? decodeLiveStroke(Object? value) {
   if (value is! Map) return null;
-  final id = _strokeId(value['id']);
+  final id = _objectId(value['id']);
   final style = _style(value['tool'], value['color'], value['width']);
   final points = _points(
     value['points'],

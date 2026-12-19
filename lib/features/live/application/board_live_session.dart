@@ -48,6 +48,20 @@ class LiveCursor {
   Timer? _drop;
 }
 
+/// The scrapbook side of a live board. The session only carries its messages.
+abstract interface class LiveItemsListener {
+  /// The channel was joined (again): things may have been missed.
+  void liveJoined();
+
+  /// [sender], a current member, joined and does not know who holds what.
+  void liveSyncRequested(String sender);
+
+  void liveItemMessage(String sender, LiveItemMessage message);
+
+  /// These members left the room or the board.
+  void liveMembersLeft(Set<String> userIds);
+}
+
 class _Signal extends ChangeNotifier {
   void ping() => notifyListeners();
 }
@@ -84,6 +98,10 @@ const int _kMaxRemoteStrokes = 20000;
 ///   members again; the one it names asks the server whether they are still
 ///   a member ([onMembershipDoubt]).
 ///
+/// - `item_upsert`, `item_remove`, `item_lock` and `item_unlock` are about the
+///   items of a scrapbook. They are passed on to [items] (see
+///   `ScrapbookSession`).
+///
 /// Realtime checks the policies when joining and when it gets a new JWT, not
 /// for every message, so someone removed could stay connected. Besides the
 /// message above, membership is therefore checked again whenever the channel
@@ -102,6 +120,7 @@ class BoardLiveSession extends ChangeNotifier implements LocalStrokeListener {
     this.onVotesChanged,
     this.onMembersStale,
     this.onMembershipDoubt,
+    this.items,
     this.pointsInterval = const Duration(milliseconds: 50),
     this.cursorInterval = const Duration(milliseconds: 100),
     this.cursorFade = const Duration(milliseconds: 1500),
@@ -141,6 +160,9 @@ class BoardLiveSession extends ChangeNotifier implements LocalStrokeListener {
 
   /// This user may not be a member any more: ask the server.
   final VoidCallback? onMembershipDoubt;
+
+  /// The board's items; null when it is not a scrapbook.
+  final LiveItemsListener? items;
 
   final Duration pointsInterval;
   final Duration cursorInterval;
@@ -288,14 +310,17 @@ class BoardLiveSession extends ChangeNotifier implements LocalStrokeListener {
   /// The current members (after the room was read again).
   void updateMembers(List<BoardMember> members) {
     if (_closed) return;
+    final before = _members.keys.toSet();
     _setMembers(members);
     final ids = _members.keys.toSet();
+    final gone = before.difference(ids);
+    if (gone.isNotEmpty) items?.liveMembersLeft(gone);
     var changed = _book.retainAuthors(ids);
     if (changed) _publishRemoteActive();
-    final gone = {
+    final goneAuthors = {
       for (final s in document.remote) document.remoteAuthorOf(s.id)!,
     }.where((id) => !ids.contains(id));
-    for (final id in gone.toList()) {
+    for (final id in goneAuthors.toList()) {
       changed = document.removeRemoteOf(id) > 0 || changed;
     }
     if (changed) canvas.documentChanged();
@@ -354,6 +379,7 @@ class BoardLiveSession extends ChangeNotifier implements LocalStrokeListener {
       _flushPoints();
     }
     unawaited(_repair());
+    items?.liveJoined();
   }
 
   /// Fetches committed strokes saved after [_syncedSeq]: what this device
@@ -397,6 +423,14 @@ class BoardLiveSession extends ChangeNotifier implements LocalStrokeListener {
     if (channel == null || !isConnected) return;
     final envelope = LiveEnvelope(userId, message);
     unawaited(channel.send(envelope.event, envelope.toPayload()));
+  }
+
+  /// Sends a message about a scrapbook item. False when it was dropped
+  /// because the channel is not connected.
+  bool sendItem(LiveItemMessage message) {
+    if (_channel == null || !isConnected) return false;
+    _send(message);
+    return true;
   }
 
   void _sendStrokes(List<Stroke> strokes) {
@@ -644,6 +678,7 @@ class BoardLiveSession extends ChangeNotifier implements LocalStrokeListener {
         _addRemote(sender, strokes);
       case SyncRequestMessage(:final requestId):
         _answer(sender, requestId);
+        items?.liveSyncRequested(sender);
       case SyncResponseMessage(:final to, :final strokes):
         if (to == userId) _addRemote(sender, strokes);
       case CursorMessage(:final x, :final y):
@@ -656,6 +691,8 @@ class BoardLiveSession extends ChangeNotifier implements LocalStrokeListener {
         } else {
           _membersStale();
         }
+      case LiveItemMessage():
+        items?.liveItemMessage(sender, message);
     }
   }
 
@@ -766,6 +803,7 @@ class BoardLiveSession extends ChangeNotifier implements LocalStrokeListener {
       }
       if (bookChanged) _publishRemoteActive();
       if (documentChanged) canvas.documentChanged();
+      items?.liveMembersLeft(left);
       // They may have left the board (and taken their vote with them).
       _membersStale();
       onVotesChanged?.call();

@@ -342,7 +342,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get deleteAccountGoneBoards =>
-      'اللوحات التي لا يوجد فيها عضو غيرك، مع رسوماتها';
+      'اللوحات التي لا يوجد فيها عضو غيرك، مع كل ما فيها';
 
   @override
   String get deleteAccountGoneDrafts => 'المسودّات غير المحفوظة على هذا الجهاز';
@@ -356,7 +356,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get deleteAccountStaysStrokes =>
-      'رسوماتك على اللوحات المشتركة، من دون اسمك';
+      'رسوماتك وملاحظاتك على اللوحات المشتركة، من دون اسمك';
 
   @override
   String get deleteAccountContinue => 'متابعة';
@@ -574,18 +574,18 @@ class AppLocalizationsAr extends AppLocalizations {
   String get myBoardsLoading => 'جارٍ تحميل لوحاتك';
 
   @override
-  String get boardTypeFree => 'رسم حر';
+  String get boardTypeFree => 'حرة';
 
   @override
   String get boardTypeFreeDescription =>
       'لوحة مفتوحة ترسمون عليها معًا كما تشاؤون.';
 
   @override
-  String get boardTypeScrapbook => 'دفتر القصاصات';
+  String get boardTypeScrapbook => 'ذكريات';
 
   @override
   String get boardTypeScrapbookDescription =>
-      'دفتر خاص تجمعون فيه رسوماتكم وذكرياتكم.';
+      'لوحة خاصة تجمعون فيها صوركم وملاحظاتكم ورسوماتكم.';
 
   @override
   String get boardTypeChallenge => 'تحدٍّ';
@@ -595,7 +595,7 @@ class AppLocalizationsAr extends AppLocalizations {
       'ارسموا الموضوع نفسه، والفوز لأجمل فكرة!';
 
   @override
-  String get soonBadge => 'قريبًا';
+  String get soonBadge => 'قريباً';
 
   @override
   String get createBoardSubtitle => 'اختر طريقة الرسم ثم ادعُ أصدقاءك.';

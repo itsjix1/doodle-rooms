@@ -7,12 +7,15 @@ import '../../boards/application/boards_providers.dart';
 import '../../boards/data/room_tips_store.dart';
 import '../../canvas/application/canvas_providers.dart';
 import '../../canvas/data/draft_store.dart';
+import '../../scrapbook/application/scrapbook_providers.dart';
+import '../../scrapbook/data/media_cache.dart';
 
 final accountDeletionProvider = Provider<AccountDeletion>(
   (ref) => AccountDeletion(
     auth: ref.watch(authRepositoryProvider),
     drafts: ref.watch(draftStoreProvider),
     tips: ref.watch(roomTipsStoreProvider),
+    media: ref.watch(mediaCacheProvider),
   ),
 );
 
@@ -22,11 +25,13 @@ class AccountDeletion {
     required this._auth,
     required this._drafts,
     required this._tips,
+    required this._media,
   });
 
   final AuthRepository _auth;
   final DraftStore _drafts;
   final RoomTipsStore _tips;
+  final MediaCache _media;
 
   /// Throws [AuthFailureException] when the account could not be deleted;
   /// the user then stays signed in and nothing on the device changes.
@@ -51,6 +56,7 @@ class AccountDeletion {
     await _quietly(_auth.signOut);
     await _quietly(() => _drafts.clearUser(userId));
     await _quietly(() => _tips.forget(userId));
+    await _quietly(_media.clear);
   }
 
   static Future<void> _quietly(Future<void> Function() action) async {

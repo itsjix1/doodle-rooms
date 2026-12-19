@@ -21,6 +21,16 @@ import '../../canvas/presentation/room_canvas_widgets.dart';
 import '../../live/application/board_live_session.dart';
 import '../../live/application/live_providers.dart';
 import '../../live/presentation/live_widgets.dart';
+import '../../scrapbook/application/item_images.dart';
+import '../../scrapbook/application/scrapbook_providers.dart';
+import '../../scrapbook/application/scrapbook_session.dart';
+import '../../scrapbook/data/image_processor.dart';
+import '../../scrapbook/domain/board_item.dart';
+import '../../scrapbook/presentation/add_photo.dart';
+import '../../scrapbook/presentation/items_layer.dart';
+import '../../scrapbook/presentation/note_editor_sheet.dart';
+import '../../scrapbook/presentation/scrapbook_tools.dart';
+import '../../scrapbook/rendering/scrapbook_export.dart';
 import '../../voice/application/voice_controller.dart';
 import '../../voice/application/voice_kick.dart';
 import '../../voice/application/voice_providers.dart';
@@ -51,6 +61,9 @@ enum _RoomAction { share, members, voteFinish, cancelVote, tips, leave }
 /// strokes and pens as they draw and who is in the room. Members vote to
 /// finish the board from the menu; a finished board opens read-only.
 ///
+/// A scrapbook has photos and notes above the drawing ([ScrapbookSession]).
+/// They save themselves. A finished one can be shared as a picture.
+///
 /// Members of a private live room can talk in voice ([VoiceController]);
 /// leaving the room leaves voice too.
 ///
@@ -76,6 +89,16 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
 
   /// While the board is live and the user is one of its members.
   BoardLiveSession? _live;
+
+  /// The photos and notes; null when the board is not a scrapbook.
+  ScrapbookSession? _scrapbook;
+  ItemImages? _images;
+
+  /// A picked photo is being made ready for its upload.
+  bool _preparingPhoto = false;
+
+  /// The finished board is being rendered for sharing.
+  bool _sharingImage = false;
 
   /// While the board is private and live and the user is a member.
   VoiceController? _voice;
@@ -157,6 +180,9 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
     _membershipRetry?.cancel();
     _roomSubscription?.close();
     _closeVoice();
+    // Before the live channel: it lets go of an item still held.
+    _scrapbook?.dispose();
+    _images?.dispose();
     _live?.dispose();
     _session?.dispose();
     super.dispose();
@@ -205,6 +231,7 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
     _membershipRetry?.cancel();
     _closeLive();
     _closeVoice();
+    _forgetPhotos();
     ref.invalidate(myBoardsProvider);
     final title = ref
         .read(boardRoomProvider(widget.boardId))
@@ -234,9 +261,14 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
     if (session == null || userId == null) return;
     final live = room.board.isLive();
     _wasLive ??= live;
+    if (room.board.type == BoardType.scrapbook) {
+      _openScrapbook(userId, readOnly: !live);
+      _scrapbook!.updateMembers(room.members);
+    }
 
     if (!live) {
       session.finish();
+      _scrapbook?.finish();
       _closeLive();
       _closeVoice();
       if (_wasLive! && room.board.isFinished && !_celebrated) {
@@ -265,7 +297,7 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
       existing.updateMembers(room.members);
       return;
     }
-    _live = BoardLiveSession(
+    final liveSession = _live = BoardLiveSession(
       boardId: widget.boardId,
       me: me,
       members: room.members,
@@ -275,8 +307,162 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
       onVotesChanged: _refreshVotes,
       onMembersStale: () => ref.invalidate(boardRoomProvider(widget.boardId)),
       onMembershipDoubt: _checkMembership,
+      items: _scrapbook,
     );
+    _scrapbook?.attachLive(liveSession);
     _rebuild();
+  }
+
+  void _openScrapbook(String userId, {required bool readOnly}) {
+    if (_scrapbook != null) return;
+    final media = ref.read(mediaRepositoryProvider);
+    final cache = ref.read(mediaCacheProvider);
+    final scrapbook = _scrapbook = ScrapbookSession(
+      boardId: widget.boardId,
+      userId: userId,
+      repository: ref.read(boardItemsRepositoryProvider),
+      media: media,
+      cache: cache,
+      readOnly: readOnly,
+      onFailure: _onItemFailure,
+    );
+    _images = ItemImages(
+      media: media,
+      cache: cache,
+      localBytes: scrapbook.pendingBytes,
+    );
+    scrapbook.load();
+  }
+
+  /// Something about a photo or note could not be saved.
+  void _onItemFailure(BoardFailure failure) {
+    if (!mounted) return;
+    _showMessage(
+      context,
+      AppLocalizations.of(context).boardFailureMessage(failure),
+    );
+    switch (failure) {
+      case BoardFailure.notAMember:
+        _checkMembership();
+      case BoardFailure.boardClosed:
+        ref.invalidate(boardRoomProvider(widget.boardId));
+      case _:
+        break;
+    }
+  }
+
+  /// Someone who is no longer on the board keeps no copies of its photos.
+  void _forgetPhotos() {
+    if (_scrapbook == null) return;
+    ref.read(mediaCacheProvider).removeBoard(widget.boardId).ignore();
+  }
+
+  Offset? get _visibleCenter {
+    final viewport = _session?.canvas.viewport;
+    if (viewport == null || viewport.size.isEmpty) return null;
+    final visible = viewport.visibleLogicalRect;
+    return visible.isEmpty ? null : visible.center;
+  }
+
+  /// Says why nothing can be added now; true when something can.
+  bool _canAdd({required bool image}) {
+    final failure = _scrapbook?.addFailure(image: image);
+    if (failure == null) return true;
+    _showMessage(
+      context,
+      AppLocalizations.of(context).boardFailureMessage(failure),
+    );
+    return false;
+  }
+
+  Future<void> _addPhoto({required bool camera}) async {
+    if (_preparingPhoto || !_canAdd(image: true)) return;
+    final bytes = await pickPhoto(
+      context,
+      source: ref.read(photoSourceProvider),
+      permission: ref.read(cameraPermissionProvider),
+      camera: camera,
+    );
+    if (bytes == null || !mounted) return;
+    setState(() => _preparingPhoto = true);
+    try {
+      final photo = await ref.read(imageProcessorProvider)(bytes);
+      // The board may have filled up or finished in the meantime.
+      if (!mounted || !_canAdd(image: true)) return;
+      _scrapbook?.addImage(photo, center: _visibleCenter);
+    } on Object catch (error) {
+      if (!mounted) return;
+      final l10n = AppLocalizations.of(context);
+      _showMessage(
+        context,
+        error is UnreadableImageException
+            ? l10n.photoUnreadable
+            : l10n.photoSourceFailed,
+      );
+    } finally {
+      if (mounted) setState(() => _preparingPhoto = false);
+    }
+  }
+
+  Future<void> _addNote() async {
+    if (!_canAdd(image: false)) return;
+    final note = await showNoteEditorSheet(context);
+    if (note == null || !mounted || !_canAdd(image: false)) return;
+    _scrapbook?.addNote(note, center: _visibleCenter);
+  }
+
+  Future<void> _editNote(BoardItem item) async {
+    final content = item.content;
+    if (content is! NoteContent) return;
+    final note = await showNoteEditorSheet(context, initial: content);
+    if (note != null) _scrapbook?.editNote(item.id, note);
+  }
+
+  Future<void> _deleteItem(BoardItem item) async {
+    final l10n = AppLocalizations.of(context);
+    final confirmed = await showConfirmDialog(
+      context,
+      title: l10n.itemDeleteTitle,
+      message: l10n.itemDeleteMessage,
+      confirmLabel: l10n.itemDeleteConfirm,
+      destructive: true,
+    );
+    if (confirmed) await _scrapbook?.delete(item.id);
+  }
+
+  /// Renders the finished scrapbook into a picture and opens the share
+  /// sheet.
+  Future<void> _shareAsImage(Board board) async {
+    final scrapbook = _scrapbook;
+    final images = _images;
+    final session = _session;
+    if (scrapbook == null || images == null || session == null) return;
+    final l10n = AppLocalizations.of(context);
+    final share = ref.read(shareImageProvider);
+    setState(() => _sharingImage = true);
+    try {
+      final png = await renderScrapbookPng(
+        strokes: session.canvas.document.committed,
+        items: scrapbook.items,
+        loadImage: (path, maxSide) async {
+          try {
+            final bytes = await images.loadBytes(path);
+            return await decodeImage(bytes, maxSide: maxSide);
+          } on BoardFailureException catch (error) {
+            // Deleted with the account of whoever added it.
+            if (error.failure == BoardFailure.itemGone) return null;
+            rethrow;
+          }
+        },
+      );
+      await share(png, subject: board.title);
+    } on BoardFailureException {
+      if (mounted) _showMessage(context, l10n.shareAsImageMissing);
+    } on Object {
+      if (mounted) _showMessage(context, l10n.shareAsImageFailed);
+    } finally {
+      if (mounted) setState(() => _sharingImage = false);
+    }
   }
 
   /// Shows the tips once per user, the first time they open a live room.
@@ -369,6 +555,7 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
     final live = _live;
     if (live == null) return;
     _live = null;
+    _scrapbook?.attachLive(null);
     live.dispose();
   }
 
@@ -411,6 +598,17 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
           await session.discardUnsaved();
       }
       if (!mounted) return;
+    }
+    if (_scrapbook?.isAdding ?? false) {
+      final l10n = AppLocalizations.of(context);
+      final leave = await showConfirmDialog(
+        context,
+        title: l10n.leaveAddingTitle,
+        message: l10n.leaveAddingMessage,
+        confirmLabel: l10n.leaveAddingConfirm,
+        destructive: true,
+      );
+      if (!leave || !mounted) return;
     }
     _close();
   }
@@ -457,6 +655,7 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
       }
       // A draft for a board you left is of no use.
       await _session?.discardUnsaved();
+      _forgetPhotos();
       ref.invalidate(myBoardsProvider);
       if (mounted) context.go(AppRoutes.home);
     } catch (error) {
@@ -476,6 +675,11 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
     final session = _session;
     if (session == null || _voting) return;
     final l10n = AppLocalizations.of(context);
+    if (_scrapbook?.isAdding ?? false) {
+      // The vote may finish the board, and the new items would be lost.
+      _showMessage(context, l10n.leaveAddingTitle);
+      return;
+    }
     if (session.hasUnsaved) {
       if (!await showSaveBeforeVoteDialog(context) || !mounted) return;
       if (!await _save() || !mounted) return;
@@ -567,11 +771,13 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
         ? ref.watch(finishVotesProvider(widget.boardId)).value
         : null;
     final voted = votes?.contains(userId) ?? false;
+    final scrapbook = _scrapbook;
 
     return ListenableBuilder(
-      listenable: Listenable.merge([session, live]),
+      listenable: Listenable.merge([session, live, scrapbook]),
       builder: (context, _) {
-        final hasUnsaved = session?.hasUnsaved ?? false;
+        final hasUnsaved =
+            (session?.hasUnsaved ?? false) || (scrapbook?.isAdding ?? false);
         final showTips = _showingTips && data != null && !readOnly;
         return PopScope(
           // Unsaved strokes: ask first. Opened without a page below (go):
@@ -608,6 +814,15 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
                         unsavedCount: session.unsavedCount,
                         saving: session.isSaving,
                         onPressed: _save,
+                      ),
+                    if (data != null && readOnly && scrapbook != null)
+                      _ShareAsImageButton(
+                        busy: _sharingImage,
+                        onPressed:
+                            session?.loadState == CanvasLoadState.ready &&
+                                scrapbook.loadState == ItemsLoadState.ready
+                            ? () => _shareAsImage(data.board)
+                            : null,
                       ),
                     if (data != null && !readOnly)
                       PopupMenuButton<_RoomAction>(
@@ -707,6 +922,16 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
                         votes: votes,
                         readOnly: readOnly,
                         toolsKey: _toolsKey,
+                        scrapbook: scrapbook,
+                        images: _images,
+                        scrapbookActions: ScrapbookActions(
+                          addFromGallery: () => _addPhoto(camera: false),
+                          takePhoto: () => _addPhoto(camera: true),
+                          addNote: _addNote,
+                          editNote: _editNote,
+                          delete: _deleteItem,
+                        ),
+                        preparingPhoto: _preparingPhoto,
                       ),
                     AsyncValue(error: final Object error) => _RoomError(
                       failure: boardFailureOf(error),
@@ -747,6 +972,26 @@ void _showMessage(BuildContext context, String message) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(message)));
+}
+
+/// Shares a finished scrapbook as a picture.
+class _ShareAsImageButton extends StatelessWidget {
+  const _ShareAsImageButton({required this.busy, required this.onPressed});
+
+  final bool busy;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    tooltip: AppLocalizations.of(context).shareAsImage,
+    onPressed: busy ? null : onPressed,
+    icon: busy
+        ? const SizedBox.square(
+            dimension: 22,
+            child: CircularProgressIndicator(strokeWidth: 2.5),
+          )
+        : const Icon(Icons.ios_share_rounded),
+  );
 }
 
 /// Board title with the code chip under it.
@@ -865,6 +1110,10 @@ class _RoomBody extends StatelessWidget {
     required this.votes,
     required this.readOnly,
     required this.toolsKey,
+    required this.scrapbook,
+    required this.images,
+    required this.scrapbookActions,
+    required this.preparingPhoto,
   });
 
   final BoardRoom room;
@@ -875,6 +1124,10 @@ class _RoomBody extends StatelessWidget {
   final Set<String>? votes;
   final bool readOnly;
   final Key toolsKey;
+  final ScrapbookSession? scrapbook;
+  final ItemImages? images;
+  final ScrapbookActions scrapbookActions;
+  final bool preparingPhoto;
 
   @override
   Widget build(BuildContext context) {
@@ -900,12 +1153,24 @@ class _RoomBody extends StatelessWidget {
             live: live,
             voice: voice,
             readOnly: readOnly,
+            scrapbook: scrapbook,
+            images: images,
+            members: room.members,
           ),
         ),
         if (!readOnly)
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
-            child: CanvasTools(key: toolsKey, controller: session.canvas),
+            child: switch (scrapbook) {
+              null => CanvasTools(key: toolsKey, controller: session.canvas),
+              final scrapbook => ScrapbookTools(
+                key: toolsKey,
+                session: scrapbook,
+                controller: session.canvas,
+                actions: scrapbookActions,
+                preparing: preparingPhoto,
+              ),
+            },
           ),
       ],
     );
@@ -1014,18 +1279,26 @@ class _CanvasArea extends StatelessWidget {
     required this.live,
     required this.voice,
     required this.readOnly,
+    required this.scrapbook,
+    required this.images,
+    required this.members,
   });
 
   final BoardCanvasSession session;
   final BoardLiveSession? live;
   final VoiceController? voice;
   final bool readOnly;
+  final ScrapbookSession? scrapbook;
+  final ItemImages? images;
+  final List<BoardMember> members;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final textTheme = Theme.of(context).textTheme;
     final live = this.live;
+    final scrapbook = this.scrapbook;
+    final images = this.images;
 
     return ListenableBuilder(
       listenable: session,
@@ -1070,6 +1343,15 @@ class _CanvasArea extends StatelessWidget {
                 semanticLabel: l10n.canvasLabel,
               ),
             ),
+            if (scrapbook != null && images != null)
+              Positioned.fill(
+                child: ItemsLayer(
+                  session: scrapbook,
+                  images: images,
+                  controller: session.canvas,
+                  members: members,
+                ),
+              ),
             if (live != null)
               Positioned.fill(
                 child: RemoteCursorsLayer(
@@ -1097,6 +1379,9 @@ class _CanvasArea extends StatelessWidget {
                     if (session.showDraftBanner)
                       DraftBanner(onDismiss: session.dismissDraftBanner),
                   ],
+                  if (scrapbook != null &&
+                      scrapbook.loadState == ItemsLoadState.failed)
+                    ItemsLoadFailedBanner(onRetry: scrapbook.load),
                 ],
               ),
             ),

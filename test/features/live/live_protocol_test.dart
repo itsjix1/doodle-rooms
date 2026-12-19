@@ -3,6 +3,7 @@ import 'dart:ui';
 
 import 'package:doodle_rooms/features/canvas/domain/stroke.dart';
 import 'package:doodle_rooms/features/live/domain/live_protocol.dart';
+import 'package:doodle_rooms/features/scrapbook/domain/board_item.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:uuid/uuid.dart';
 
@@ -457,6 +458,67 @@ void main() {
       expect(decode(LiveEvent.cursor, {'x': 1}), isNull);
       expect(decode(LiveEvent.syncRequest, {'rid': ''}), isNull);
       expect(decode(LiveEvent.syncResponse, {'rid': 'r', 's': []}), isNull);
+    });
+  });
+
+  group('scrapbook items', () {
+    final item = BoardItem(
+      id: _id,
+      authorId: 'u-1',
+      content: const NoteContent(text: 'أهلًا', color: Color(0xFF1E1E24)),
+      transform: ItemTransform(center: const Offset(10, 20), rotation: -1),
+      z: 4,
+      version: 3,
+    );
+
+    test('every message survives the wire', () {
+      for (final moving in [true, false]) {
+        final upsert =
+            _roundTrip(ItemUpsertMessage(item, moving: moving))!.message
+                as ItemUpsertMessage;
+        expect(upsert.item.toLiveJson(), item.toLiveJson());
+        expect(upsert.moving, moving);
+      }
+      for (final message in const [
+        ItemRemoveMessage(_id),
+        ItemLockMessage(_id),
+        ItemUnlockMessage(_id),
+      ]) {
+        final decoded = _roundTrip(message)!.message as LiveItemMessage;
+        expect(decoded.runtimeType, message.runtimeType);
+        expect(decoded.itemId, _id);
+      }
+    });
+
+    test('malformed ones are dropped', () {
+      for (final (event, fields) in [
+        (LiveEvent.itemUpsert, <String, dynamic>{}),
+        (LiveEvent.itemUpsert, {'item': 'x'}),
+        (
+          LiveEvent.itemUpsert,
+          {
+            'item': {...item.toLiveJson(), 'x': -5},
+          },
+        ),
+        (LiveEvent.itemUpsert, {'item': item.toLiveJson(), 'm': 'yes'}),
+        (LiveEvent.itemRemove, {'id': 'nope'}),
+        (LiveEvent.itemLock, <String, dynamic>{}),
+        (LiveEvent.itemUnlock, {'id': 7}),
+      ]) {
+        expect(
+          LiveEnvelope.decode(event, _payload(fields)),
+          isNull,
+          reason: '$event $fields',
+        );
+      }
+    });
+
+    test('a message from another protocol version is ignored', () {
+      final payload = LiveEnvelope('u-1', ItemUpsertMessage(item)).toPayload();
+      expect(
+        LiveEnvelope.decode(LiveEvent.itemUpsert, {...payload, 'v': 2}),
+        isNull,
+      );
     });
   });
 }

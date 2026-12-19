@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:doodle_rooms/core/localization/locale_provider.dart';
 import 'package:doodle_rooms/core/router/app_routes.dart';
@@ -13,6 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../helpers/fake_auth_repository.dart';
+import '../../helpers/fake_scrapbook.dart';
 import '../../helpers/fake_strokes_repository.dart';
 import '../../helpers/memory_room_tips_store.dart';
 import '../../helpers/pump_app.dart';
@@ -29,6 +31,8 @@ void main() {
   late FakeAuthRepository auth;
   late MemoryDraftStore drafts;
   late MemoryRoomTipsStore tips;
+  late FakeScrapbook scrapbook;
+  late MemoryMediaCache media;
 
   final myDraft = draftKey(userId: 'user-1', boardId: 'b1');
   final otherDraft = draftKey(userId: 'user-2', boardId: 'b1');
@@ -39,21 +43,25 @@ void main() {
       ..drafts[myDraft] = [_stroke]
       ..drafts[otherDraft] = [_stroke];
     tips = MemoryRoomTipsStore()..seen.addAll(['user-1', 'user-2']);
+    scrapbook = FakeScrapbook();
+    media = scrapbook.cache..files['b1/photo.jpg'] = Uint8List(1);
   });
 
   void expectDeviceCleaned() {
     expect(drafts.drafts.keys, [otherDraft]);
     expect(tips.seen, {'user-2'});
+    expect(media.files, isEmpty);
   }
 
   void expectDeviceUntouched() {
     expect(drafts.drafts.keys, [myDraft, otherDraft]);
     expect(tips.seen, {'user-1', 'user-2'});
+    expect(media.files, hasLength(1));
   }
 
   group('AccountDeletion', () {
     AccountDeletion deletion() =>
-        AccountDeletion(auth: auth, drafts: drafts, tips: tips);
+        AccountDeletion(auth: auth, drafts: drafts, tips: tips, media: media);
 
     Matcher failsWith(AuthFailure failure) => throwsA(
       isA<AuthFailureException>().having((e) => e.failure, 'failure', failure),
@@ -124,6 +132,7 @@ void main() {
         repository: auth,
         drafts: drafts,
         tips: tips,
+        scrapbook: scrapbook,
         locale: locale,
       );
       await goTo(tester, container, AppRoutes.profile);

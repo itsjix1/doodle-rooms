@@ -671,7 +671,7 @@ abstract class AppLocalizations {
   /// Account deletion dialog: deleted item.
   ///
   /// In en, this message translates to:
-  /// **'Boards where you\'re the only member, with their drawings'**
+  /// **'Boards where you\'re the only member, with everything on them'**
   String get deleteAccountGoneBoards;
 
   /// Account deletion dialog: deleted item.
@@ -695,7 +695,7 @@ abstract class AppLocalizations {
   /// Account deletion dialog: item that stays.
   ///
   /// In en, this message translates to:
-  /// **'Your drawings on shared boards, without your name'**
+  /// **'Your drawings and notes on shared boards, without your name'**
   String get deleteAccountStaysStrokes;
 
   /// Account deletion dialog: go to the confirmation step.
@@ -1025,7 +1025,7 @@ abstract class AppLocalizations {
   /// Board type: an open canvas.
   ///
   /// In en, this message translates to:
-  /// **'Free draw'**
+  /// **'Free'**
   String get boardTypeFree;
 
   /// Description of the free draw board type.
@@ -1043,7 +1043,7 @@ abstract class AppLocalizations {
   /// Description of the scrapbook board type.
   ///
   /// In en, this message translates to:
-  /// **'A private book to collect your drawings and memories.'**
+  /// **'A private board for your photos, notes and drawings.'**
   String get boardTypeScrapbookDescription;
 
   /// Board type: a drawing challenge.
@@ -1061,7 +1061,7 @@ abstract class AppLocalizations {
   /// Badge on features that are not available yet.
   ///
   /// In en, this message translates to:
-  /// **'Soon'**
+  /// **'Coming soon'**
   String get soonBadge;
 
   /// Subtitle of the create board screen.

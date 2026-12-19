@@ -149,7 +149,8 @@ void main() {
         tester.widget<TextFormField>(titleField).controller!.text,
         isNotEmpty,
       );
-      expect(find.text('قريبًا'), findsNWidgets(2));
+      // Challenges are not there yet.
+      expect(find.text('قريباً'), findsOneWidget);
       expect(
         find.text('الدردشة الصوتية متاحة في الغرف الخاصة فقط.'),
         findsOneWidget,
@@ -160,7 +161,7 @@ void main() {
       );
 
       // Unavailable types cannot be selected.
-      await tester.tap(find.text('دفتر القصاصات'));
+      await tester.tap(find.text('تحدٍّ'));
       await tester.pump();
       expect(find.byIcon(Icons.check_circle_rounded), findsOneWidget);
 
@@ -189,6 +190,31 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('أهلاً، سارة'), findsOneWidget);
       expect(find.text('حديقة الألوان'), findsOneWidget);
+    });
+
+    testWidgets('a scrapbook is always private', (tester) async {
+      final container = await pump(tester);
+      await goTo(tester, container, AppRoutes.create);
+
+      // A choice made before for another type does not count.
+      await tapCentered(tester, find.text('عامة'));
+      await tester.pump();
+      await tapCentered(tester, find.text('ذكريات'));
+      await tester.pump();
+      expect(find.text('عامة'), findsNothing);
+      expect(
+        find.text(
+          'لوحات الذكريات خاصة دائمًا: لا ينضم إليها إلا من لديه الكود.',
+        ),
+        findsOneWidget,
+      );
+
+      await tapCentered(tester, filled('إنشاء اللوحة'));
+      await tester.pumpAndSettle();
+      final call = boards.createCalls.single;
+      expect(call.type, BoardType.scrapbook);
+      expect(call.visibility, BoardVisibility.private);
+      expect(find.text('NEWC-DE22'), findsOneWidget);
     });
 
     testWidgets('requires a title', (tester) async {

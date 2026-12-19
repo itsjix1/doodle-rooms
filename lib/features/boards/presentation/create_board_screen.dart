@@ -95,7 +95,9 @@ class _CreateBoardScreenState extends ConsumerState<CreateBoardScreen> {
             type: _type,
             title: normalizeBoardTitle(_titleController.text),
             maxPlayers: _maxPlayers,
-            visibility: _visibility,
+            visibility: _type.isAlwaysPrivate
+                ? BoardVisibility.private
+                : _visibility,
           );
       ref.invalidate(myBoardsProvider);
       if (!mounted) return;
@@ -204,32 +206,36 @@ class _CreateBoardScreenState extends ConsumerState<CreateBoardScreen> {
               ),
               const SizedBox(height: 24),
               _SectionLabel(l10n.visibilityLabel),
-              SizedBox(
-                width: double.infinity,
-                child: SegmentedButton<BoardVisibility>(
-                  showSelectedIcon: false,
-                  segments: [
-                    ButtonSegment(
-                      value: BoardVisibility.private,
-                      icon: const Icon(Icons.lock_outline_rounded),
-                      label: Text(l10n.visibilityPrivate),
-                    ),
-                    ButtonSegment(
-                      value: BoardVisibility.public,
-                      icon: const Icon(Icons.public_rounded),
-                      label: Text(l10n.visibilityPublic),
-                    ),
-                  ],
-                  selected: {_visibility},
-                  onSelectionChanged: _loading
-                      ? null
-                      : (selection) =>
-                            setState(() => _visibility = selection.first),
+              if (!_type.isAlwaysPrivate) ...[
+                SizedBox(
+                  width: double.infinity,
+                  child: SegmentedButton<BoardVisibility>(
+                    showSelectedIcon: false,
+                    segments: [
+                      ButtonSegment(
+                        value: BoardVisibility.private,
+                        icon: const Icon(Icons.lock_outline_rounded),
+                        label: Text(l10n.visibilityPrivate),
+                      ),
+                      ButtonSegment(
+                        value: BoardVisibility.public,
+                        icon: const Icon(Icons.public_rounded),
+                        label: Text(l10n.visibilityPublic),
+                      ),
+                    ],
+                    selected: {_visibility},
+                    onSelectionChanged: _loading
+                        ? null
+                        : (selection) =>
+                              setState(() => _visibility = selection.first),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 8),
+                const SizedBox(height: 8),
+              ],
               Text(
-                _visibility == BoardVisibility.private
+                _type.isAlwaysPrivate
+                    ? l10n.visibilityScrapbookNote
+                    : _visibility == BoardVisibility.private
                     ? l10n.visibilityPrivateHint
                     : l10n.visibilityPublicHint,
                 style: textTheme.bodySmall?.copyWith(
@@ -264,7 +270,7 @@ class _SectionLabel extends StatelessWidget {
 }
 
 /// Selectable card for a board type. Types that are not available yet are
-/// shown disabled with a "Soon" badge.
+/// shown disabled with a "Coming soon" badge.
 class _BoardTypeCard extends StatelessWidget {
   const _BoardTypeCard({
     required this.type,
