@@ -87,6 +87,15 @@ const supabaseStub = `
     grant execute on functions to anon, authenticated, service_role;
 `;
 
+export const penStrokes = (count, points = [10, 10, 20, 20]) =>
+  Array.from({ length: count }, () => ({
+    id: crypto.randomUUID(),
+    tool: 'pen',
+    color: '#F07C9B',
+    width: 8,
+    points,
+  }));
+
 export const textItem = ({ payload, ...item } = {}) => ({
   id: crypto.randomUUID(),
   kind: 'text',
@@ -207,6 +216,65 @@ export class TestDatabase {
     return board;
   }
 
+  // --- Challenge boards ----------------------------------------------------
+
+  async createChallenge(
+    userId,
+    { mode = 'team', minutes = 10, maxPlayers = 4, visibility = 'private' } = {},
+  ) {
+    const [board] = await this.as(
+      userId,
+      `select * from public.create_board('challenge', 'Board', $1, $2, $3, $4)`,
+      [maxPlayers, visibility, mode, minutes],
+    );
+    return board;
+  }
+
+  /** Calls a function that answers with the challenge state (as jsonb). */
+  async challenge(userId, name, ...params) {
+    const list = params.map((_, i) => `$${i + 1}`).join(', ');
+    const [row] = await this.as(
+      userId,
+      `select public.${name}(${list}) as state`,
+      params,
+    );
+    return row.state;
+  }
+
+  /** The current round as [userId] reads it. */
+  async round(userId, board) {
+    return (await this.challenge(userId, 'get_challenge_state', board.id)).round;
+  }
+
+  /** Moves a round so that it has [seconds] left (negative: ended before). */
+  async setRemaining(round, seconds) {
+    await this.sql(
+      `update public.challenge_rounds
+       set started_at = now() + make_interval(secs => $2) - (ends_at - started_at),
+           ends_at = now() + make_interval(secs => $2)
+       where id = $1`,
+      [round.id, seconds],
+    );
+  }
+
+  /** Saves [count] new strokes in a round and returns them. */
+  async saveRoundStrokes(userId, round, count = 1) {
+    const strokes = penStrokes(count);
+    await this.as(userId, 'select * from public.save_round_strokes($1, $2)', [
+      round.id,
+      JSON.stringify(strokes),
+    ]);
+    return strokes;
+  }
+
+  roundStrokes(userId, round, after = 0, limit = 1000) {
+    return this.as(userId, 'select * from public.get_round_strokes($1, $2, $3)', [
+      round.id,
+      after,
+      limit,
+    ]);
+  }
+
   // --- What the Storage API does for a signed-in user ----------------------
 
   /** Uploads a file without upsert; throws when a policy refuses it. */
@@ -269,13 +337,7 @@ export class TestDatabase {
   }
 
   async saveStrokes(userId, board, count, { points = [10, 10, 20, 20] } = {}) {
-    const strokes = Array.from({ length: count }, () => ({
-      id: crypto.randomUUID(),
-      tool: 'pen',
-      color: '#F07C9B',
-      width: 8,
-      points,
-    }));
+    const strokes = penStrokes(count, points);
     await this.as(userId, 'select * from public.save_strokes($1, $2)', [
       board.id,
       JSON.stringify(strokes),

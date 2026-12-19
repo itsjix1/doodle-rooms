@@ -71,10 +71,6 @@ test('scrapbook boards can be created, and only as private ones', async () => {
   );
 });
 
-test('challenge boards are still not available', async () => {
-  await fails(db.createBoard(await newUser(), { type: 'challenge' }), 'type_not_available');
-});
-
 test('quick match never finds a scrapbook', async () => {
   // The only open boards are scrapbooks.
   await db.createBoard(await newUser(), { type: 'scrapbook' });
