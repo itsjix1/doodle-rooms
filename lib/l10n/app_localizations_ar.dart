@@ -869,6 +869,11 @@ class AppLocalizationsAr extends AppLocalizations {
   String get boardErrorNotAMember => 'لم تعد عضوًا في هذه اللوحة.';
 
   @override
+  String removedFromBoard(String title) {
+    return 'لم تعد عضوًا في لوحة «$title».';
+  }
+
+  @override
   String get boardErrorNotAdmin => 'هذا الإجراء متاح للمشرفين فقط.';
 
   @override

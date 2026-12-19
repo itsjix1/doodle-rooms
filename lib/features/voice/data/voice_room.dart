@@ -48,11 +48,13 @@ class VoiceRoomReconnected extends VoiceRoomEvent {
 
 /// The room disconnected without being asked to. [canRetry] is false when
 /// joining again would not help (removed, the same user joined elsewhere,
-/// the room was deleted).
+/// the room was deleted). [removed] when the server took this user out:
+/// they are no longer a member of the board.
 class VoiceRoomDisconnected extends VoiceRoomEvent {
-  const VoiceRoomDisconnected({required this.canRetry});
+  const VoiceRoomDisconnected({required this.canRetry, this.removed = false});
 
   final bool canRetry;
+  final bool removed;
 }
 
 /// A voice room connection: LiveKit in the app, a fake in tests. One

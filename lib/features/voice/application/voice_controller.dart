@@ -219,20 +219,23 @@ class VoiceController extends ChangeNotifier {
           _refreshParticipants();
           _set(VoiceStatus.connected);
         }
-      case VoiceRoomDisconnected(:final canRetry):
-        _onLost(canRetry: canRetry);
+      case VoiceRoomDisconnected(:final canRetry, :final removed):
+        _onLost(canRetry: canRetry, removed: removed);
     }
   }
 
   /// The room gave up: join again with a fresh token, a few times.
-  void _onLost({required bool canRetry}) {
+  void _onLost({required bool canRetry, required bool removed}) {
     if (!isInVoice) return;
     _generation++;
     _micOn = false;
     _participants = const [];
     unawaited(_closeRoom());
     if (canRetry && _scheduleRetry()) return;
-    _set(VoiceStatus.failed, failure: VoiceFailure.unknown);
+    _set(
+      VoiceStatus.failed,
+      failure: removed ? VoiceFailure.notAMember : VoiceFailure.unknown,
+    );
   }
 
   static bool _canRetryAfter(VoiceFailure failure) =>

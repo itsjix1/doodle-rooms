@@ -14,8 +14,13 @@ import '../board_messages.dart';
 import 'confirm_dialog.dart';
 import 'member_avatar.dart';
 
-/// Opens [MembersSheet] for the admins of [boardId].
-Future<void> showMembersSheet(BuildContext context, String boardId) {
+/// Opens [MembersSheet] for the admins of [boardId]. [onRemoved] is called
+/// with the user id after a member was removed.
+Future<void> showMembersSheet(
+  BuildContext context,
+  String boardId, {
+  required ValueChanged<String> onRemoved,
+}) {
   return showModalBottomSheet<void>(
     context: context,
     useRootNavigator: true,
@@ -25,7 +30,7 @@ Future<void> showMembersSheet(BuildContext context, String boardId) {
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
     ),
-    builder: (_) => MembersSheet(boardId: boardId),
+    builder: (_) => MembersSheet(boardId: boardId, onRemoved: onRemoved),
   );
 }
 
@@ -33,9 +38,16 @@ enum _MemberAction { promote, remove }
 
 /// Members of a board with promote and remove actions, for admins.
 class MembersSheet extends ConsumerStatefulWidget {
-  const MembersSheet({super.key, required this.boardId});
+  const MembersSheet({
+    super.key,
+    required this.boardId,
+    required this.onRemoved,
+  });
 
   final String boardId;
+
+  /// Called even when the sheet was closed while the request was running.
+  final ValueChanged<String> onRemoved;
 
   @override
   ConsumerState<MembersSheet> createState() => _MembersSheetState();
@@ -71,6 +83,7 @@ class _MembersSheetState extends ConsumerState<MembersSheet> {
       _failure = null;
     });
     final repository = ref.read(boardsRepositoryProvider);
+    final onRemoved = widget.onRemoved;
     try {
       switch (action) {
         case _MemberAction.promote:
@@ -83,14 +96,17 @@ class _MembersSheetState extends ConsumerState<MembersSheet> {
             boardId: widget.boardId,
             userId: member.userId,
           );
+          onRemoved(member.userId);
       }
     } catch (error) {
       if (mounted) setState(() => _failure = boardFailureOf(error));
     } finally {
       // Reload either way: a failure often means the list is out of date.
-      ref.invalidate(boardRoomProvider(widget.boardId));
-      ref.invalidate(myBoardsProvider);
-      if (mounted) setState(() => _busyUserId = null);
+      if (mounted) {
+        ref.invalidate(boardRoomProvider(widget.boardId));
+        ref.invalidate(myBoardsProvider);
+        setState(() => _busyUserId = null);
+      }
     }
   }
 

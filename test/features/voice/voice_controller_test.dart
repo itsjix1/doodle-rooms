@@ -253,6 +253,23 @@ void main() {
       });
     });
 
+    test('being taken out of the room reads as not a member', () {
+      fakeAsync((async) {
+        final voice = controller();
+        voice.join();
+        async.flushMicrotasks();
+
+        rooms.last.emit(
+          const VoiceRoomDisconnected(canRetry: false, removed: true),
+        );
+        async.elapse(const Duration(seconds: 30));
+        expect(voice.status, VoiceStatus.failed);
+        expect(voice.failure, VoiceFailure.notAMember);
+        expect(tokens.requests, hasLength(1), reason: 'no new token');
+        voice.dispose();
+      });
+    });
+
     test('a board refusal while rejoining is not retried', () {
       fakeAsync((async) {
         final voice = controller();

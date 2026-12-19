@@ -1,13 +1,70 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:doodle_rooms/features/voice/data/voice_token_repository.dart';
 import 'package:doodle_rooms/features/voice/domain/voice_failure.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:http/http.dart' show ClientException;
+import 'package:http/http.dart';
+import 'package:http/testing.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 void main() {
+  group('kick', () {
+    late List<Object?> bodies;
+
+    SupabaseVoiceTokenRepository answering(int status, Object body) {
+      bodies = [];
+      return SupabaseVoiceTokenRepository(
+        SupabaseClient(
+          'http://localhost:1',
+          'key',
+          httpClient: MockClient((request) async {
+            expect(request.url.path, endsWith('/voice-token'));
+            bodies.add(jsonDecode(request.body));
+            return Response(
+              jsonEncode(body),
+              status,
+              headers: {'content-type': 'application/json'},
+            );
+          }),
+        ),
+      );
+    }
+
+    Matcher fails(VoiceFailure failure) => throwsA(
+      isA<VoiceFailureException>().having((e) => e.failure, 'failure', failure),
+    );
+
+    test('asks the function to take the user out', () async {
+      await answering(200, {
+        'removed': true,
+      }).kick(boardId: 'board-1', userId: 'u2');
+      expect(bodies, [
+        {'action': 'kick', 'board_id': 'board-1', 'user_id': 'u2'},
+      ]);
+    });
+
+    test('fails when the function refuses', () async {
+      await expectLater(
+        answering(429, {
+          'error': 'rate_limited',
+        }).kick(boardId: 'board-1', userId: 'u2'),
+        fails(VoiceFailure.rateLimited),
+      );
+    });
+
+    test('a function that only knows tokens did not kick', () async {
+      await expectLater(
+        answering(200, {
+          'token': 'abc',
+          'url': 'wss://voice.example',
+        }).kick(boardId: 'board-1', userId: 'u2'),
+        fails(VoiceFailure.unknown),
+      );
+    });
+  });
+
   group('voiceFailureOf maps the function errors', () {
     FunctionException http(int status, Object? details) =>
         FunctionsHttpException(status: status, details: details);

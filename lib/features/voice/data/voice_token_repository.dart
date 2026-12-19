@@ -21,6 +21,10 @@ class VoiceCredentials {
 abstract interface class VoiceTokenRepository {
   /// Throws [VoiceFailureException].
   Future<VoiceCredentials> fetchToken(String boardId);
+
+  /// Takes [userId] out of the voice room of [boardId]. For admins of the
+  /// board, after removing that member. Throws [VoiceFailureException].
+  Future<void> kick({required String boardId, required String userId});
 }
 
 class SupabaseVoiceTokenRepository implements VoiceTokenRepository {
@@ -31,17 +35,27 @@ class SupabaseVoiceTokenRepository implements VoiceTokenRepository {
   static const String functionName = 'voice-token';
 
   @override
-  Future<VoiceCredentials> fetchToken(String boardId) async {
-    final FunctionResponse response;
+  Future<VoiceCredentials> fetchToken(String boardId) async =>
+      credentialsFrom(await _invoke({'board_id': boardId}));
+
+  @override
+  Future<void> kick({required String boardId, required String userId}) async {
+    final data = await _invoke({
+      'action': 'kick',
+      'board_id': boardId,
+      'user_id': userId,
+    });
+    if (data case {'removed': true}) return;
+    throw const VoiceFailureException(VoiceFailure.unknown);
+  }
+
+  Future<Object?> _invoke(Map<String, dynamic> body) async {
     try {
-      response = await _client.functions.invoke(
-        functionName,
-        body: {'board_id': boardId},
-      );
+      final response = await _client.functions.invoke(functionName, body: body);
+      return response.data;
     } catch (error) {
       throw VoiceFailureException(voiceFailureOf(error));
     }
-    return credentialsFrom(response.data);
   }
 }
 

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -20,6 +22,7 @@ import '../../live/application/board_live_session.dart';
 import '../../live/application/live_providers.dart';
 import '../../live/presentation/live_widgets.dart';
 import '../../voice/application/voice_controller.dart';
+import '../../voice/application/voice_kick.dart';
 import '../../voice/application/voice_providers.dart';
 import '../../voice/domain/voice_failure.dart';
 import '../../voice/presentation/voice_actions.dart';
@@ -51,6 +54,11 @@ enum _RoomAction { share, members, voteFinish, cancelVote, tips, leave }
 /// Members of a private live room can talk in voice ([VoiceController]);
 /// leaving the room leaves voice too.
 ///
+/// Someone who is no longer a member goes back home at once. Membership is
+/// checked on the server when a [MemberRemovedMessage] names this user, when
+/// the live channel reconnects or is refused, when voice drops them, and when
+/// the app comes back from the background.
+///
 /// The first time a user opens a live room, short tips point at the code,
 /// the tools, the save button and the menu; the menu can show them again.
 class BoardRoomScreen extends ConsumerStatefulWidget {
@@ -80,6 +88,19 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
   bool? _wasLive;
   bool _celebrated = false;
   bool _voting = false;
+
+  /// This user is leaving the board themselves.
+  bool _leaving = false;
+
+  /// This user turned out not to be a member any more.
+  bool _removed = false;
+
+  /// The server still has to say whether this user is a member.
+  bool _membershipDoubt = false;
+  Timer? _membershipRetry;
+  bool _wasInBackground = false;
+
+  static const _membershipRetryDelay = Duration(seconds: 5);
 
   /// The first-time tips are on screen.
   bool _showingTips = false;
@@ -111,24 +132,99 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
       onStateChange: (state) {
         if (state != AppLifecycleState.resumed) _session?.flushDraft();
         _voice?.appLifecycleChanged(state);
+        switch (state) {
+          case AppLifecycleState.hidden || AppLifecycleState.paused:
+            _wasInBackground = true;
+          case AppLifecycleState.resumed when _wasInBackground:
+            _wasInBackground = false;
+            _checkMembership();
+          case _:
+            break;
+        }
       },
     );
     _roomSubscription = ref.listenManual(boardRoomProvider(widget.boardId), (
       _,
       next,
     ) {
-      if (next.value case final room?) _onRoom(room);
+      _onRoomState(next);
     }, fireImmediately: true);
   }
 
   @override
   void dispose() {
     _lifecycle.dispose();
+    _membershipRetry?.cancel();
     _roomSubscription?.close();
     _closeVoice();
     _live?.dispose();
     _session?.dispose();
     super.dispose();
+  }
+
+  void _onRoomState(AsyncValue<BoardRoom> state) {
+    if (!state.isLoading) {
+      if (state.hasError) {
+        _onRoomError(state.error!);
+        return;
+      }
+      _membershipDoubt = false;
+      _membershipRetry?.cancel();
+    }
+    if (state.value case final room?) _onRoom(room);
+  }
+
+  /// The room could not be read again. One that never opened says so in the
+  /// page instead.
+  void _onRoomError(Object error) {
+    if (_wasLive == null) return;
+    switch (boardFailureOf(error)) {
+      case BoardFailure.boardNotFound || BoardFailure.notAMember:
+        _onRemoved();
+      case _ when _membershipDoubt:
+        _membershipRetry?.cancel();
+        _membershipRetry = Timer(_membershipRetryDelay, _checkMembership);
+      case _:
+        break;
+    }
+  }
+
+  /// Asks the server whether this user is still a member, by reading the
+  /// room again. Tries until there is an answer.
+  void _checkMembership() {
+    if (!mounted || _removed || _leaving || _wasLive == null) return;
+    _membershipDoubt = true;
+    ref.invalidate(boardRoomProvider(widget.boardId));
+  }
+
+  /// This user was removed (or left on another device): stops the live
+  /// channel and voice, and goes home with a message.
+  void _onRemoved() {
+    if (!mounted || _removed || _leaving) return;
+    _removed = true;
+    _membershipRetry?.cancel();
+    _closeLive();
+    _closeVoice();
+    ref.invalidate(myBoardsProvider);
+    final title = ref
+        .read(boardRoomProvider(widget.boardId))
+        .value
+        ?.board
+        .title;
+    _rebuild();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      // Unsaved strokes stay as a draft: the code still lets them back in.
+      _session?.flushDraft();
+      final l10n = AppLocalizations.of(context);
+      _showMessage(
+        context,
+        title == null
+            ? l10n.boardErrorNotAMember
+            : l10n.removedFromBoard(title),
+      );
+      context.go(AppRoutes.home);
+    });
   }
 
   /// The board or its members were (re)read.
@@ -178,6 +274,7 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
       channels: ref.read(boardChannelFactoryProvider),
       onVotesChanged: _refreshVotes,
       onMembersStale: () => ref.invalidate(boardRoomProvider(widget.boardId)),
+      onMembershipDoubt: _checkMembership,
     );
     _rebuild();
   }
@@ -251,11 +348,13 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
       ..showSnackBar(
         SnackBar(content: Text(l10n.voiceFailureMessage(failure))),
       );
-    if (failure
-        case VoiceFailure.notAMember ||
-            VoiceFailure.boardClosed ||
-            VoiceFailure.voiceNotAvailable) {
-      ref.invalidate(boardRoomProvider(widget.boardId));
+    switch (failure) {
+      case VoiceFailure.notAMember:
+        _checkMembership();
+      case VoiceFailure.boardClosed || VoiceFailure.voiceNotAvailable:
+        ref.invalidate(boardRoomProvider(widget.boardId));
+      case _:
+        break;
     }
   }
 
@@ -346,17 +445,30 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
       destructive: true,
     );
     if (!confirmed || !mounted) return;
+    _leaving = true;
     try {
       await ref.read(boardsRepositoryProvider).leaveBoard(widget.boardId);
-      // Leaving took this user's finish vote away.
-      _live?.sendVoteChanged();
+      // Also for this user's other devices. Leaving took their finish vote
+      // away.
+      if (_live case final live?) {
+        live
+          ..sendMemberRemoved(live.userId)
+          ..sendVoteChanged();
+      }
       // A draft for a board you left is of no use.
       await _session?.discardUnsaved();
       ref.invalidate(myBoardsProvider);
       if (mounted) context.go(AppRoutes.home);
     } catch (error) {
+      _leaving = false;
       if (!mounted) return;
-      _showMessage(context, l10n.boardFailureMessage(boardFailureOf(error)));
+      final failure = boardFailureOf(error);
+      if (failure == BoardFailure.notAMember) {
+        // Removed a moment ago.
+        _onRemoved();
+        return;
+      }
+      _showMessage(context, l10n.boardFailureMessage(failure));
     }
   }
 
@@ -408,8 +520,27 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
   }
 
   Future<void> _openMembers() async {
-    await showMembersSheet(context, widget.boardId);
-    // A removed member's finish vote went with them.
+    final boardId = widget.boardId;
+    final tokens = ref.read(voiceTokenRepositoryProvider);
+    final board = ref.read(boardRoomProvider(boardId)).value?.board;
+    final hasVoice = board?.visibility == BoardVisibility.private;
+    await showMembersSheet(
+      context,
+      boardId,
+      // May run after the sheet, or even this room, was closed.
+      onRemoved: (userId) {
+        if (hasVoice) {
+          kickFromVoice(tokens, boardId: boardId, userId: userId).ignore();
+        }
+        _live?.sendMemberRemoved(userId);
+        if (!mounted) return;
+        ref
+          ..invalidate(boardRoomProvider(boardId))
+          ..invalidate(myBoardsProvider);
+      },
+    );
+    // A removed member's finish vote went with them, and roles may have
+    // changed.
     _live?.sendVoteChanged();
     if (mounted) ref.invalidate(finishVotesProvider(widget.boardId));
   }

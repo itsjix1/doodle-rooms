@@ -1460,6 +1460,12 @@ abstract class AppLocalizations {
   /// **'You\'re no longer a member of this board.'**
   String get boardErrorNotAMember;
 
+  /// Shown on the home screen after the user was removed from the board they had open (or left it on another device).
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re no longer a member of “{title}”.'**
+  String removedFromBoard(String title);
+
   /// Board error: the action needs an admin.
   ///
   /// In en, this message translates to:

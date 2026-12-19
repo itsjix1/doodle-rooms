@@ -1,10 +1,18 @@
-// Edge Function "voice-token": a LiveKit token for the voice room of a
-// private board the signed-in user is a member of.
+// Edge Function "voice-token": LiveKit voice rooms of private boards.
 //
-// POST { "board_id": "<uuid>" } with the user's Supabase access token as
-// "Authorization: Bearer <jwt>". Answers { "token", "url" }, or
-// { "error": code } (see handler.ts). The checks run in the database
-// function voice_access(), called with the user's JWT.
+// POST with the user's Supabase access token as "Authorization: Bearer
+// <jwt>" and one of these bodies:
+//
+//   { "board_id": "<uuid>" }
+//     A token for the voice room of a board the user is a member of.
+//     Answers { "token", "url" }. Checked by voice_access().
+//
+//   { "action": "kick", "board_id": "<uuid>", "user_id": "<uuid>" }
+//     Takes someone an admin removed from the board out of its voice room.
+//     Answers { "removed": true }. Checked by voice_kick_access().
+//
+// Errors are { "error": code } (see handler.ts). The database functions run
+// with the user's JWT.
 //
 // Secrets: LIVEKIT_URL, LIVEKIT_API_KEY, LIVEKIT_API_SECRET. SUPABASE_URL
 // (and SUPABASE_ANON_KEY while the legacy API keys are on) are provided by
@@ -13,7 +21,11 @@
 
 import { createClient } from "@supabase/supabase-js";
 import { createVoiceTokenHandler, VoiceAccessError } from "./handler.ts";
-import { createLiveKitToken } from "./livekit.ts";
+import {
+  createLiveKitToken,
+  createRoomService,
+  removeFromRoom,
+} from "./livekit.ts";
 
 const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
 const anonKey = Deno.env.get("SUPABASE_ANON_KEY") || null;
@@ -53,8 +65,20 @@ const handlerFor = (apiKey: string) =>
       return { displayName: row.display_name, avatarColor: row.avatar_color };
     },
 
+    async kickAccess(jwt, boardId, targetId) {
+      const { error } = await clientFor(apiKey, jwt)
+        .rpc("voice_kick_access", { p_board_id: boardId, p_user_id: targetId });
+      if (error) throw new VoiceAccessError(error.message);
+    },
+
     createToken: (request) =>
       createLiveKitToken(livekitKey, livekitSecret, request),
+
+    removeParticipant: (request) =>
+      removeFromRoom(
+        createRoomService(livekitUrl ?? "", livekitKey, livekitSecret),
+        request,
+      ),
   });
 
 Deno.serve((request) =>

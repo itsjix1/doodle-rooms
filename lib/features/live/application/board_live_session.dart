@@ -80,6 +80,15 @@ const int _kMaxRemoteStrokes = 20000;
 ///   from the server are fetched again. Everything is keyed by stroke id,
 ///   so duplicates from any path are ignored.
 ///
+/// - `member_removed` after someone was removed or left. Receivers read the
+///   members again; the one it names asks the server whether they are still
+///   a member ([onMembershipDoubt]).
+///
+/// Realtime checks the policies when joining and when it gets a new JWT, not
+/// for every message, so someone removed could stay connected. Besides the
+/// message above, membership is therefore checked again whenever the channel
+/// is lost, refused or joined again.
+///
 /// Messages that do not decode, have another version, break the limits, or
 /// come from someone who is not a current member are ignored.
 class BoardLiveSession extends ChangeNotifier implements LocalStrokeListener {
@@ -92,6 +101,7 @@ class BoardLiveSession extends ChangeNotifier implements LocalStrokeListener {
     required this._channels,
     this.onVotesChanged,
     this.onMembersStale,
+    this.onMembershipDoubt,
     this.pointsInterval = const Duration(milliseconds: 50),
     this.cursorInterval = const Duration(milliseconds: 100),
     this.cursorFade = const Duration(milliseconds: 1500),
@@ -128,6 +138,9 @@ class BoardLiveSession extends ChangeNotifier implements LocalStrokeListener {
   /// The member list looks out of date (someone unknown is here, or
   /// someone left): read it again and pass it to [updateMembers].
   final VoidCallback? onMembersStale;
+
+  /// This user may not be a member any more: ask the server.
+  final VoidCallback? onMembershipDoubt;
 
   final Duration pointsInterval;
   final Duration cursorInterval;
@@ -175,6 +188,7 @@ class BoardLiveSession extends ChangeNotifier implements LocalStrokeListener {
 
   BoardChannel? _channel;
   bool _closed = false;
+  bool _joinedBefore = false;
 
   /// Highest seq up to which every committed stroke has been read from the
   /// server. Not moved by broadcasts: a stroke saved by someone whose
@@ -316,7 +330,9 @@ class BoardLiveSession extends ChangeNotifier implements LocalStrokeListener {
 
   void _onStatus(bool joined) {
     if (_closed) return;
+    if (!joined || _joinedBefore) onMembershipDoubt?.call();
     if (joined) {
+      _joinedBefore = true;
       _status = LiveStatus.connected;
       _onJoined();
     } else {
@@ -391,6 +407,10 @@ class BoardLiveSession extends ChangeNotifier implements LocalStrokeListener {
 
   /// Announces that finish votes changed (after voting or cancelling).
   void sendVoteChanged() => _send(const VoteChangedMessage());
+
+  /// Announces that [memberId] was removed, or left (this user).
+  void sendMemberRemoved(String memberId) =>
+      _send(MemberRemovedMessage(memberId));
 
   void _onCanvasChanged() {
     final revision = document.unsavedRevision;
@@ -575,7 +595,8 @@ class BoardLiveSession extends ChangeNotifier implements LocalStrokeListener {
     final envelope = LiveEnvelope.decode(event, payload);
     if (envelope == null) return;
     final sender = envelope.sender;
-    if (sender == userId) return;
+    // From this user's other device: only leaving the board matters here.
+    if (sender == userId && envelope.message is! MemberRemovedMessage) return;
     if (!_members.containsKey(sender)) {
       // Maybe someone who just joined: read the members again. Only a
       // sync request is worth keeping until then.
@@ -629,6 +650,12 @@ class BoardLiveSession extends ChangeNotifier implements LocalStrokeListener {
         _moveCursor(sender, Offset(x, y));
       case VoteChangedMessage():
         onVotesChanged?.call();
+      case MemberRemovedMessage(:final memberId):
+        if (memberId == userId) {
+          onMembershipDoubt?.call();
+        } else {
+          _membersStale();
+        }
     }
   }
 

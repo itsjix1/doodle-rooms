@@ -91,6 +91,8 @@ Each board has one private Supabase Realtime channel. Policies on `realtime.mess
 2. `strokes_saved`, `strokes_add` and `stroke_remove` keep unsaved strokes in step through saving, redo and undo.
 3. On every join, the app sends `sync_request` to get the others' unsaved strokes, and fetches committed strokes after the last `seq` it has. This repairs gaps after a lost connection.
 
+4. `member_removed` tells the room that someone was removed or left. It is only a hint: the app it names asks the server before it closes the room.
+
 Messages carry a protocol version. Anything malformed, over the size limits or from a non-member is ignored.
 
 ### Voice
@@ -105,6 +107,8 @@ App ──(WebRTC audio)──▶ LiveKit
 ```
 
 `voice_access()` requires a live private board and membership, and limits each user to 20 tokens a minute. A token is valid for one hour, for one room, and for microphone audio only.
+
+When an admin removes a member, the admin's app calls the same function with `action: "kick"`. `voice_kick_access()` checks that the caller is an admin of that board and that the target is no longer a member, and the function then disconnects them with LiveKit's `RemoveParticipant`.
 
 ## Key engineering decisions
 
@@ -125,6 +129,20 @@ App ──(WebRTC audio)──▶ LiveKit
 - A board that does not exist and a board you are not a member of give the same error.
 - Google sign-in uses a hashed nonce, so a captured ID token cannot be reused.
 
+### When a member is removed
+
+The database refuses a removed member at once: they cannot read the board, save strokes or get a voice token. Connections that are already open are closed like this:
+
+- **Live channel:** Realtime checks its policies when a client joins a channel and when the client sends a new JWT, [not for every message](https://supabase.com/docs/guides/realtime/authorization#updating-rls-policies), and it has no way to disconnect one user. So the removed member's app leaves by itself: it asks the server whether it is still a member when a `member_removed` message names it, when the channel reconnects or is refused, and when the app returns from the background.
+- **Voice:** the server disconnects them from LiveKit. LiveKit Cloud also [refuses the tokens they still have](https://docs.livekit.io/intro/basics/rooms-participants-tracks/participants/#remove-participant).
+
+What this does not cover:
+
+- **A modified app** can ignore the message and stay on the live channel until its JWT expires (one hour by default in Supabase). Until then it can follow the live drawing and who is present, and send live messages, even under another member's name. It cannot save anything to the board. A shorter JWT expiry in the Supabase Auth settings shortens this time.
+- **The voice kick is sent by the admin's app**, which tries four times. If it goes offline right after removing someone, only the removed member's own app ends their voice session.
+- **A self-hosted LiveKit server** does not revoke tokens, so a modified app could rejoin voice until its token expires, after at most one hour.
+- **There are no bans.** A removed member who still has the board code can join again.
+
 Please report security problems to [jixcontact1@gmail.com](mailto:jixcontact1@gmail.com) instead of opening a public issue.
 
 ## Testing
@@ -132,8 +150,8 @@ Please report security problems to [jixcontact1@gmail.com](mailto:jixcontact1@gm
 | Suite | Tests | Covers |
 | --- | ---: | --- |
 | Flutter | 369 | Domain rules, repositories, live and voice sessions, and whole-app widget flows with fake backends |
-| Migrations ([PGlite](https://pglite.dev)) | 14 | Applies the real migrations to an in-process Postgres with a stubbed `auth` schema, and tests account deletion and the join limit |
-| Edge Function (Deno) | 10 | Request checks, error mapping and the permissions inside the voice token |
+| Migrations ([PGlite](https://pglite.dev)) | 14 | Applies the real migrations to an in-process Postgres with a stubbed `auth` schema, and tests account deletion, the join limit and the voice kick checks |
+| Edge Function (Deno) | 10 | Request checks, error mapping, the permissions inside the voice token, and removing people from voice |
 
 ```bash
 flutter analyze
@@ -172,6 +190,7 @@ Run the files in `supabase/migrations` in file name order, in the SQL editor or 
 8. `voice_access`
 9. `delete_my_account`
 10. `join_attempt_limit`
+11. `voice_kick_access`
 
 ### 3. Authentication
 

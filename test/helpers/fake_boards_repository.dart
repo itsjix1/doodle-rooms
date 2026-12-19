@@ -28,6 +28,9 @@ class FakeBoardsRepository implements BoardsRepository {
   /// When set, [myBoards] waits for it, to show the loading state.
   Completer<void>? myBoardsGate;
 
+  /// When set, [removeMember] waits for it.
+  Completer<void>? removeGate;
+
   /// Board [quickMatch] joins; when null it fails with noBoardAvailable.
   String? quickMatchBoardId;
 
@@ -199,6 +202,7 @@ class FakeBoardsRepository implements BoardsRepository {
     required String userId,
   }) async {
     removeCalls.add(userId);
+    await removeGate?.future;
     if (memberActionFailure != null) _fail(memberActionFailure!);
     members[boardId]!.removeWhere((m) => m.userId == userId);
     votes[boardId]?.remove(userId);

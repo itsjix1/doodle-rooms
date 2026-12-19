@@ -1,28 +1,47 @@
-import { assertEquals, assertExists } from "@std/assert";
+import { assertEquals, assertExists, assertRejects } from "@std/assert";
 import { TokenVerifier } from "livekit-server-sdk";
 import {
   createVoiceTokenHandler,
+  type RemoveRequest,
   roomOf,
   type TokenRequest,
   VoiceAccessError,
   voiceErrorFromDatabase,
   type VoiceTokenDeps,
 } from "./handler.ts";
-import { createLiveKitToken } from "./livekit.ts";
+import {
+  createLiveKitToken,
+  createRoomService,
+  removeFromRoom,
+} from "./livekit.ts";
 
 const boardId = "6f1d2c3b-4a5e-4f60-8a7b-9c0d1e2f3a4b";
 const userId = "11111111-2222-4333-8444-555555555555";
+const targetId = "99999999-8888-4777-8666-555555555555";
 const goodJwt = "good.jwt.token";
+
+// Dummy LiveKit credentials.
+const key = "APItestkey";
+const secret = "test-secret-that-is-long-enough-for-hs256-signing";
 
 interface Calls {
   verified: string[];
   access: Array<{ jwt: string; boardId: string }>;
+  kicks: Array<{ jwt: string; boardId: string; targetId: string }>;
   tokens: TokenRequest[];
+  removed: RemoveRequest[];
   logs: string[];
 }
 
 function setUp(overrides: Partial<VoiceTokenDeps> = {}) {
-  const calls: Calls = { verified: [], access: [], tokens: [], logs: [] };
+  const calls: Calls = {
+    verified: [],
+    access: [],
+    kicks: [],
+    tokens: [],
+    removed: [],
+    logs: [],
+  };
   const handler = createVoiceTokenHandler({
     livekitUrl: "wss://voice.example.test",
     verifyUser(jwt) {
@@ -33,9 +52,17 @@ function setUp(overrides: Partial<VoiceTokenDeps> = {}) {
       calls.access.push({ jwt, boardId: id });
       return Promise.resolve({ displayName: "سارة", avatarColor: "#F07C9B" });
     },
+    kickAccess(jwt, id, target) {
+      calls.kicks.push({ jwt, boardId: id, targetId: target });
+      return Promise.resolve();
+    },
     createToken(request) {
       calls.tokens.push(request);
       return Promise.resolve("livekit-token");
+    },
+    removeParticipant(request) {
+      calls.removed.push(request);
+      return Promise.resolve();
     },
     log: (message) => calls.logs.push(message),
     ...overrides,
@@ -124,7 +151,15 @@ Deno.test("rejects a missing, invalid or anonymous JWT", async () => {
 
 Deno.test("rejects a missing or malformed board id", async () => {
   for (
-    const body of [{}, { board_id: 42 }, { board_id: "not-a-uuid" }, "{oops"]
+    const body of [
+      {},
+      { board_id: 42 },
+      { board_id: "not-a-uuid" },
+      { action: "dance", board_id: boardId },
+      { action: null, board_id: boardId },
+      "{oops",
+      "null",
+    ]
   ) {
     const { handler, calls } = setUp();
     const response = await handler(
@@ -196,8 +231,6 @@ Deno.test("maps database messages to codes", () => {
 });
 
 Deno.test("signs a microphone-only token for one room, valid for an hour", async () => {
-  const key = "APItestkey";
-  const secret = "test-secret-that-is-long-enough-for-hs256-signing";
   const jwt = await createLiveKitToken(key, secret, {
     room: `board-${boardId}`,
     identity: userId,
@@ -230,4 +263,158 @@ Deno.test("signs a microphone-only token for one room, valid for an hour", async
     canSubscribe: true,
     canPublishData: false,
   });
+});
+
+const kickBody = { action: "kick", board_id: boardId, user_id: targetId };
+
+Deno.test("the token action can be named", async () => {
+  const { handler, calls } = setUp();
+  const response = await handler(
+    post({ action: "token", board_id: boardId }),
+  );
+  assertEquals(response.status, 200);
+  assertEquals(calls.tokens.length, 1);
+  assertEquals(calls.removed, []);
+});
+
+Deno.test("kick removes the participant after the database allows it", async () => {
+  const { handler, calls } = setUp();
+  const response = await handler(
+    post({ ...kickBody, user_id: targetId.toUpperCase() }),
+  );
+  assertEquals(response.status, 200);
+  assertEquals(await response.json(), { removed: true });
+  // The database is asked as the caller (their JWT).
+  assertEquals(calls.kicks, [{ jwt: goodJwt, boardId, targetId }]);
+  assertEquals(calls.removed, [{
+    room: `board-${boardId}`,
+    identity: targetId,
+  }]);
+  assertEquals(calls.tokens, [], "no token on a kick");
+});
+
+Deno.test("kick needs a signed-in user and a valid target", async () => {
+  const { handler, calls } = setUp();
+  assertEquals((await handler(post(kickBody, { jwt: null }))).status, 401);
+  assertEquals((await handler(post(kickBody, { jwt: "bad" }))).status, 401);
+  for (const user_id of [undefined, 42, "someone", ""]) {
+    assertEquals(
+      await errorOf(await handler(post({ ...kickBody, user_id }))),
+      { status: 400, body: { error: "invalid_request" } },
+    );
+  }
+  assertEquals(calls.kicks, []);
+  assertEquals(calls.removed, []);
+});
+
+Deno.test("kick never reaches LiveKit when the database refuses", async () => {
+  const cases: Array<[string, number, string]> = [
+    ["not_admin", 403, "not_admin"],
+    ["not_a_member", 403, "not_a_member"],
+    ["still_a_member", 409, "still_a_member"],
+    ["rate_limited", 429, "rate_limited"],
+    ["function voice_kick_access does not exist", 500, "server_error"],
+  ];
+  for (const [message, status, error] of cases) {
+    const { handler, calls } = setUp({
+      kickAccess: () => Promise.reject(new VoiceAccessError(message)),
+    });
+    assertEquals(await errorOf(await handler(post(kickBody))), {
+      status,
+      body: { error },
+    });
+    assertEquals(calls.removed, [], message);
+  }
+});
+
+Deno.test("a kick LiveKit fails is a server error, logged without details", async () => {
+  const { handler, calls } = setUp({
+    removeParticipant: () => Promise.reject(new Error("secret-ish")),
+  });
+  assertEquals(await errorOf(await handler(post(kickBody))), {
+    status: 500,
+    body: { error: "server_error" },
+  });
+  assertEquals(calls.logs.length, 1);
+  assertEquals(calls.logs[0].includes("secret-ish"), false);
+});
+
+Deno.test("removing also refuses the tokens issued before", async () => {
+  const seen: unknown[] = [];
+  await removeFromRoom(
+    {
+      removeParticipant(room, identity, options) {
+        seen.push([room, identity, options]);
+        return Promise.resolve();
+      },
+    },
+    { room: "board-1", identity: targetId },
+    () => 1_800_000_000_999,
+  );
+  assertEquals(seen, [["board-1", targetId, {
+    revokeTokenTs: 1_800_000_000n,
+  }]]);
+});
+
+Deno.test("removing someone who is not in the room is fine", async () => {
+  const failing = (error: unknown) => ({
+    removeParticipant: () => Promise.reject(error),
+  });
+  const request = { room: "board-1", identity: targetId };
+  await removeFromRoom(
+    failing(Object.assign(new Error("gone"), { status: 404 })),
+    request,
+  );
+  await removeFromRoom(
+    failing(Object.assign(new Error("gone"), { code: "not_found" })),
+    request,
+  );
+  await assertRejects(
+    () =>
+      removeFromRoom(
+        failing(Object.assign(new Error("denied"), { status: 401 })),
+        request,
+      ),
+    Error,
+    "denied",
+  );
+});
+
+Deno.test("calls RemoveParticipant on the LiveKit server as room admin", async () => {
+  const requests: Array<{ url: string; auth: string; body: unknown }> = [];
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (input, init) => {
+    const request = new Request(input, init);
+    requests.push({
+      url: request.url,
+      auth: request.headers.get("Authorization") ?? "",
+      body: await request.json(),
+    });
+    return Response.json({});
+  };
+  try {
+    await removeFromRoom(
+      createRoomService("wss://voice.example.test", key, secret),
+      { room: `board-${boardId}`, identity: targetId },
+      () => 1_800_000_000_000,
+    );
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+
+  assertEquals(requests.length, 1);
+  assertEquals(
+    requests[0].url,
+    "https://voice.example.test/twirp/livekit.RoomService/RemoveParticipant",
+  );
+  assertEquals(requests[0].body, {
+    room: `board-${boardId}`,
+    identity: targetId,
+    revokeTokenTs: "1800000000",
+  });
+  const claims = await new TokenVerifier(key, secret).verify(
+    requests[0].auth.replace("Bearer ", ""),
+  );
+  assertEquals(claims.video?.roomAdmin, true);
+  assertEquals(claims.video?.room, `board-${boardId}`);
 });

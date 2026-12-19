@@ -11,6 +11,11 @@ class FakeVoiceTokens implements VoiceTokenRepository {
   final List<String> requests = [];
   VoiceFailure? failure;
 
+  final List<({String boardId, String userId})> kicks = [];
+
+  /// Failures of the next kicks, in order; then they work.
+  final List<VoiceFailure> kickFailures = [];
+
   /// When set, requests wait for it.
   Completer<void>? gate;
 
@@ -23,6 +28,14 @@ class FakeVoiceTokens implements VoiceTokenRepository {
       token: 'token-${requests.length}',
       url: 'wss://voice.test',
     );
+  }
+
+  @override
+  Future<void> kick({required String boardId, required String userId}) async {
+    kicks.add((boardId: boardId, userId: userId));
+    if (kickFailures.isNotEmpty) {
+      throw VoiceFailureException(kickFailures.removeAt(0));
+    }
   }
 }
 

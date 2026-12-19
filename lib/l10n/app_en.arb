@@ -535,6 +535,11 @@
   },
   "boardErrorNotAMember": "You're no longer a member of this board.",
   "@boardErrorNotAMember": { "description": "Board error: the user is not a member." },
+  "removedFromBoard": "You're no longer a member of “{title}”.",
+  "@removedFromBoard": {
+    "description": "Shown on the home screen after the user was removed from the board they had open (or left it on another device).",
+    "placeholders": { "title": { "type": "String" } }
+  },
   "boardErrorNotAdmin": "Only admins can do this.",
   "@boardErrorNotAdmin": { "description": "Board error: the action needs an admin." },
   "boardErrorMemberNotFound": "This member is no longer on the board.",

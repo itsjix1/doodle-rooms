@@ -121,6 +121,24 @@ void main() {
         _roundTrip(const VoteChangedMessage())!.message,
         isA<VoteChangedMessage>(),
       );
+      final removed =
+          _roundTrip(const MemberRemovedMessage('u-2'))!.message
+              as MemberRemovedMessage;
+      expect(removed.memberId, 'u-2');
+    });
+
+    test('member_removed needs a member id', () {
+      for (final member in [null, '', 7, 'x' * 65]) {
+        expect(
+          LiveEnvelope.decode(LiveEvent.memberRemoved, {
+            'v': 1,
+            'u': 'u-1',
+            'm': member,
+          }),
+          isNull,
+          reason: '$member',
+        );
+      }
     });
 
     test('payloads carry the version and sender, and stay small', () {

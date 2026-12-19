@@ -227,6 +227,7 @@
   "boardErrorClosed": "انتهت هذه اللوحة ولم يعد ممكنًا الانضمام إليها.",
   "boardErrorTooManyAttempts": "محاولات كثيرة غير ناجحة. حاول مرة أخرى بعد {minutes, plural, =1{دقيقة واحدة} =2{دقيقتين} few{{minutes} دقائق} other{{minutes} دقيقة}}.",
   "boardErrorNotAMember": "لم تعد عضوًا في هذه اللوحة.",
+  "removedFromBoard": "لم تعد عضوًا في لوحة «{title}».",
   "boardErrorNotAdmin": "هذا الإجراء متاح للمشرفين فقط.",
   "boardErrorMemberNotFound": "هذا العضو لم يعد في اللوحة.",
   "boardErrorCannotRemoveSelf": "لا يمكنك إزالة نفسك. استخدم «مغادرة اللوحة» بدلًا من ذلك.",

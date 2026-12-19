@@ -850,6 +850,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'You\'re no longer a member of this board.';
 
   @override
+  String removedFromBoard(String title) {
+    return 'You\'re no longer a member of “$title”.';
+  }
+
+  @override
   String get boardErrorNotAdmin => 'Only admins can do this.';
 
   @override

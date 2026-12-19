@@ -48,6 +48,7 @@ class _Peer {
   final BoardLiveSession live;
   int stale = 0;
   int votes = 0;
+  int doubts = 0;
 
   DrawingDocument get document => canvasSession.canvas.document;
 
@@ -103,6 +104,7 @@ void main() {
       channels: hub.open,
       onMembersStale: () => peer.stale++,
       onVotesChanged: () => peer.votes++,
+      onMembershipDoubt: () => peer.doubts++,
       random: math.Random(seed),
     );
     peer = _Peer(canvasSession, live);
@@ -608,6 +610,50 @@ void main() {
     await settle(tester);
     expect(laila.votes, 1);
     expect(sara.votes, 0);
+    await finish(tester);
+  });
+
+  testWidgets('member_removed: the one it names checks their membership, the '
+      'others read the members again', (tester) async {
+    final sara = await join(tester, _sara);
+    final laila = await join(tester, _laila);
+    final omar = await join(tester, _omar);
+    final stale = omar.stale;
+    expect(laila.doubts, 0, reason: 'not for the first join');
+
+    sara.live.sendMemberRemoved(_laila.userId);
+    await settle(tester);
+    expect([sara.doubts, laila.doubts, omar.doubts], [0, 1, 0]);
+    expect(omar.stale, stale + 1);
+    // A hint only: the session goes on until the server has answered.
+    expect(laila.live.status, LiveStatus.connected);
+    await finish(tester);
+  });
+
+  testWidgets('leaving on another device is noticed here', (tester) async {
+    final sara = await join(tester, _sara);
+    // Anything else from this user's other device is ignored.
+    hub.receiveMessage(_board, _sara.userId, const VoteChangedMessage());
+    await settle(tester);
+    expect(sara.votes, 0);
+
+    hub.receiveMessage(
+      _board,
+      _sara.userId,
+      MemberRemovedMessage(_sara.userId),
+    );
+    await settle(tester);
+    expect(sara.doubts, 1);
+    await finish(tester);
+  });
+
+  testWidgets('membership is in doubt when the channel is lost and joined '
+      'again', (tester) async {
+    final sara = await join(tester, _sara);
+    final channel = hub.channelOf(_sara.userId)..disconnect();
+    expect(sara.doubts, 1);
+    channel.connect();
+    expect(sara.doubts, 2);
     await finish(tester);
   });
 

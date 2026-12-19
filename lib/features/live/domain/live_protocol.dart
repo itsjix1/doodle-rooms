@@ -20,6 +20,7 @@ abstract final class LiveEvent {
   static const String syncResponse = 'sync_response';
   static const String cursor = 'cursor';
   static const String voteChanged = 'vote_changed';
+  static const String memberRemoved = 'member_removed';
 }
 
 /// Limits on what is sent and accepted. Anything bigger is ignored.
@@ -268,6 +269,23 @@ class VoteChangedMessage extends LiveMessage {
   Map<String, dynamic> fields() => const {};
 }
 
+/// [memberId] is no longer on the board: an admin removed them, or they left
+/// (then it is the sender).
+///
+/// Only a hint to read the members again: any member could send it, so
+/// nobody leaves a room because of this message alone.
+class MemberRemovedMessage extends LiveMessage {
+  const MemberRemovedMessage(this.memberId);
+
+  final String memberId;
+
+  @override
+  String get event => LiveEvent.memberRemoved;
+
+  @override
+  Map<String, dynamic> fields() => {'m': memberId};
+}
+
 /// Splits [strokes] into groups small enough for one message.
 List<List<Stroke>> strokeMessageBatches(List<Stroke> strokes) =>
     buildSaveBatches(
@@ -351,6 +369,9 @@ LiveMessage? _decodeMessage(String event, Map<dynamic, dynamic> p) {
       return CursorMessage(x.toDouble(), y.toDouble());
     case LiveEvent.voteChanged:
       return const VoteChangedMessage();
+    case LiveEvent.memberRemoved:
+      final memberId = _token(p['m']);
+      return memberId == null ? null : MemberRemovedMessage(memberId);
   }
   return null;
 }

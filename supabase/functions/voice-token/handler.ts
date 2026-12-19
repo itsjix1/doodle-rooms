@@ -11,6 +11,8 @@ export type VoiceErrorCode =
   | "not_a_member"
   | "board_closed"
   | "voice_not_available"
+  | "not_admin"
+  | "still_a_member"
   | "rate_limited"
   | "server_error";
 
@@ -22,17 +24,22 @@ const statusOf: Record<VoiceErrorCode, number> = {
   not_a_member: 403,
   board_closed: 409,
   voice_not_available: 403,
+  not_admin: 403,
+  still_a_member: 409,
   rate_limited: 429,
   server_error: 500,
 };
 
-/** Codes voice_access() raises (see the voice_access migration). */
+/** Codes voice_access() and voice_kick_access() raise (see the migrations
+ * of the same names). */
 const databaseCodes = new Set<VoiceErrorCode>([
   "not_authenticated",
   "profile_required",
   "not_a_member",
   "board_closed",
   "voice_not_available",
+  "not_admin",
+  "still_a_member",
   "rate_limited",
 ]);
 
@@ -55,7 +62,8 @@ export interface VoiceAccess {
   avatarColor: string;
 }
 
-/** A failed voice_access() call, with the database error message. */
+/** A failed voice_access() or voice_kick_access() call, with the database
+ * error message. */
 export class VoiceAccessError extends Error {}
 
 export interface TokenRequest {
@@ -63,6 +71,12 @@ export interface TokenRequest {
   identity: string;
   name: string;
   metadata: string;
+}
+
+/** Someone to take out of a voice room. */
+export interface RemoveRequest {
+  room: string;
+  identity: string;
 }
 
 export interface VoiceTokenDeps {
@@ -76,8 +90,17 @@ export interface VoiceTokenDeps {
    * apply). Throws VoiceAccessError with the database message. */
   voiceAccess(jwt: string, boardId: string): Promise<VoiceAccess>;
 
+  /** Runs voice_kick_access() as the user: are they an admin of the board,
+   * and is the target no longer a member? Throws VoiceAccessError with the
+   * database message when not. */
+  kickAccess(jwt: string, boardId: string, targetId: string): Promise<void>;
+
   /** Signs a LiveKit access token. */
   createToken(request: TokenRequest): Promise<string>;
+
+  /** Disconnects someone from a LiveKit room and refuses the tokens they
+   * still have. Someone who is not in the room is not an error. */
+  removeParticipant(request: RemoveRequest): Promise<void>;
 
   /** Logs a line without secrets or tokens. */
   log?(message: string): void;
@@ -107,18 +130,100 @@ function bearerToken(request: Request): string | null {
   return match ? match[1] : null;
 }
 
-async function boardIdOf(request: Request): Promise<string | null> {
+type VoiceRequest =
+  | { action: "token"; boardId: string }
+  | { action: "kick"; boardId: string; targetId: string };
+
+const uuidOf = (value: unknown): string | null =>
+  typeof value === "string" && uuidPattern.test(value)
+    ? value.toLowerCase()
+    : null;
+
+/** The request in the body; null when malformed. Without an action it asks
+ * for a token (what the app sent before there were actions). */
+async function parseRequest(request: Request): Promise<VoiceRequest | null> {
+  let body;
   try {
-    const body = await request.json();
-    const id = body?.board_id;
-    return typeof id === "string" && uuidPattern.test(id) ? id : null;
+    body = await request.json();
   } catch {
     return null;
+  }
+  const boardId = uuidOf(body?.board_id);
+  if (!boardId) return null;
+  switch (body.action) {
+    case undefined:
+    case "token":
+      return { action: "token", boardId };
+    case "kick": {
+      const targetId = uuidOf(body.user_id);
+      return targetId ? { action: "kick", boardId, targetId } : null;
+    }
+    default:
+      return null;
   }
 }
 
 export function createVoiceTokenHandler(deps: VoiceTokenDeps) {
   const log = deps.log ?? ((message: string) => console.log(message));
+
+  /** The answer to a failed database check. */
+  const refusal = (error: unknown, name: string): Response => {
+    const code = error instanceof VoiceAccessError
+      ? voiceErrorFromDatabase(error.message)
+      : null;
+    if (code) return fail(code);
+    log(`voice-token: ${name} failed unexpectedly`);
+    return fail("server_error");
+  };
+
+  const giveToken = async (
+    user: VerifiedUser,
+    jwt: string,
+    boardId: string,
+  ): Promise<Response> => {
+    let access: VoiceAccess;
+    try {
+      access = await deps.voiceAccess(jwt, boardId);
+    } catch (error) {
+      return refusal(error, "voice_access");
+    }
+
+    try {
+      const token = await deps.createToken({
+        room: roomOf(boardId),
+        identity: user.id,
+        name: access.displayName,
+        metadata: access.avatarColor,
+      });
+      return json({ token, url: deps.livekitUrl });
+    } catch {
+      log("voice-token: signing the token failed");
+      return fail("server_error");
+    }
+  };
+
+  const kick = async (
+    jwt: string,
+    boardId: string,
+    targetId: string,
+  ): Promise<Response> => {
+    try {
+      await deps.kickAccess(jwt, boardId, targetId);
+    } catch (error) {
+      return refusal(error, "voice_kick_access");
+    }
+
+    try {
+      await deps.removeParticipant({
+        room: roomOf(boardId),
+        identity: targetId,
+      });
+      return json({ removed: true });
+    } catch {
+      log("voice-token: removing the participant failed");
+      return fail("server_error");
+    }
+  };
 
   return async (request: Request): Promise<Response> => {
     // The app calls from mobile only (no browser CORS), but a preflight
@@ -142,37 +247,16 @@ export function createVoiceTokenHandler(deps: VoiceTokenDeps) {
     }
     if (!user) return fail("not_authenticated");
 
-    const boardId = await boardIdOf(request);
-    if (!boardId) return fail("invalid_request");
+    const voiceRequest = await parseRequest(request);
+    if (!voiceRequest) return fail("invalid_request");
 
     if (!deps.livekitUrl) {
       log("voice-token: LiveKit is not configured");
       return fail("server_error");
     }
 
-    let access: VoiceAccess;
-    try {
-      access = await deps.voiceAccess(jwt, boardId);
-    } catch (error) {
-      const code = error instanceof VoiceAccessError
-        ? voiceErrorFromDatabase(error.message)
-        : null;
-      if (code) return fail(code);
-      log("voice-token: voice_access failed unexpectedly");
-      return fail("server_error");
-    }
-
-    try {
-      const token = await deps.createToken({
-        room: roomOf(boardId),
-        identity: user.id,
-        name: access.displayName,
-        metadata: access.avatarColor,
-      });
-      return json({ token, url: deps.livekitUrl });
-    } catch {
-      log("voice-token: signing the token failed");
-      return fail("server_error");
-    }
+    return voiceRequest.action === "kick"
+      ? kick(jwt, voiceRequest.boardId, voiceRequest.targetId)
+      : giveToken(user, jwt, voiceRequest.boardId);
   };
 }
