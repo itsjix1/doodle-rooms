@@ -266,6 +266,11 @@ ul.features {
   background: var(--pink);
 }
 
+.features .challenge {
+  grid-column: 1 / -1;
+  background: var(--mustard);
+}
+
 .features .public {
   background: var(--surface);
   box-shadow: inset 0 0 0 1px var(--outline);

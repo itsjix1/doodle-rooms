@@ -20,6 +20,7 @@
 - **Pen, marker and eraser** with a colour picker, undo and redo, pan and zoom up to 5x.
 - **Private rooms** joined with an 8-character code (older 6-character codes still work), and **voice chat** inside them.
 - **Scrapbook boards**: photos from the gallery or camera and text notes above the drawing. Everyone can move, scale and rotate them live, and a finished scrapbook can be shared as an image. Always private.
+- **Challenge boards**: one drawing idea against the clock, in rounds of 5, 10 or 15 minutes. As a team on one canvas, or versus: everyone draws alone, then the drawings are revealed side by side and members give each other badges. No ranking.
 - **Public boards** found through quick match.
 - **Finish by vote**: a board is finished when more than half of its members agree, and stays in their profiles.
 - **Drafts**: unsaved strokes survive closing the app or losing the connection.
@@ -75,6 +76,7 @@ lib/
     canvas/        Drawing engine: model, gestures, rendering, saving, drafts
     live/          Realtime protocol, presence, remote strokes and pens
     scrapbook/     Photos and notes: editing, upload, cache, live sync, export
+    challenge/     Rounds: ideas and votes, the shared clock, reveal, badges
     voice/         LiveKit room, microphone permission, voice controls
     home/ profile/ community/
   l10n/            ARB files and generated localizations
@@ -105,7 +107,8 @@ Each board has one private Supabase Realtime channel. Policies on `realtime.mess
 2. `strokes_saved`, `strokes_add` and `stroke_remove` keep unsaved strokes in step through saving, redo and undo.
 3. On every join, the app sends `sync_request` to get the others' unsaved strokes, and fetches committed strokes after the last `seq` it has. This repairs gaps after a lost connection.
 4. `item_upsert`, `item_remove`, `item_lock` and `item_unlock` carry the photos and notes of scrapbook boards (see below).
-5. `member_removed` tells the room that someone was removed or left. It is only a hint: the app it names asks the server before it closes the room.
+5. `round_changed`, `candidate_added`, `vote_changed`, `ready_changed`, `extension_vote` and `badge_given` say that a round of a challenge board changed, and `drawing_presence` that someone is drawing (see below).
+6. `member_removed` tells the room that someone was removed or left. It is only a hint: the app it names asks the server before it closes the room.
 
 Messages carry a protocol version. Anything malformed, over the size limits or from a non-member is ignored.
 
@@ -117,6 +120,36 @@ Photos and notes are rows in `board_items`, not strokes, because they change aft
 - **Conflicts:** the last write wins by `version`. Every device applies the same rule, so all of them end with the same board.
 - **Dragging** sends at most 15 `item_upsert` messages a second and saves once, at the end. `item_lock` stops others from grabbing the same item, and expires by itself if its owner disappears.
 - **Gaps** are repaired like strokes: after every join, the app loads the items again with `get_board_items` and merges them with its own unsaved changes.
+
+### Challenge rounds
+
+A challenge board plays up to 20 rounds. The state of a round lives in Postgres and changes only through functions, which lock the board row first:
+
+```
+              all members ready,           the time is over
+              or an admin starts           (any member may ask)
+  ┌─────────┐   2+ members     ┌─────────┐                    ┌────────┐
+  │ picking │ ───────────────▶ │ drawing │ ─────────────────▶ │ reveal │
+  └─────────┘                  └─────────┘                    └────────┘
+       ▲                         │     ▲                           │
+       │                         └─────┘                           │
+       │              team: +5 minutes, once, by majority          │
+       │                                                           ▼
+       └──────────────── an admin opens the next round ───────── done
+```
+
+- **Picking:** a round starts with a random card from `challenge_prompts`, and members can add up to three more ideas: other cards, or their own words on private boards. Everyone has one vote. Most votes win, and the idea that was added first wins a tie.
+- **The clock:** `ends_at` is set by the server. Every answer carries the server's time, from which the app works out how far its own clock is off, so all members see the same countdown.
+- **The end of a round** needs no scheduled job. When `ends_at` has passed, every app asks for the reveal after a short random delay. The first request changes the phase and the others change nothing. Strokes are accepted for 3 more seconds, so the last ones drawn in time also arrive in time.
+- **Live messages** carry only the number and the `revision` of the round, never its content. An app that is behind reads the state again with `get_challenge_state`, as it does after every join, so a lost or forged message cannot show a wrong state.
+
+**Versus rounds are private until the reveal**, and that does not depend on the app:
+
+- Every stroke of a round has a `round_id`, and in versus rounds a `drawing_id`. The select policy on `board_strokes` gives a versus stroke only to its author until the phase is `reveal`.
+- `get_round_strokes` applies the same rule, because `security definer` functions are not subject to policies. `get_board_strokes` never returns strokes of a round.
+- The app sends no stroke or pen messages in a versus round. The others only get `drawing_presence`.
+
+Tests read the table and call the functions as another member, before and after the reveal.
 
 ### Photos
 
@@ -192,8 +225,8 @@ Please report security problems to [jixcontact1@gmail.com](mailto:jixcontact1@gm
 
 | Suite | Tests | Covers |
 | --- | ---: | --- |
-| Flutter | 500 | Domain rules, repositories, photo processing, live, scrapbook and voice sessions, and whole-app widget flows with fake backends |
-| Migrations ([PGlite](https://pglite.dev)) | 91 | Applies the real migrations to an in-process Postgres with stubbed `auth` and `storage` schemas, and tests board codes, scrapbook items and limits, the storage policies, media cleanup, account deletion, the join limit and the voice kick checks |
+| Flutter | 573 | Domain rules, repositories, photo processing, live, scrapbook, challenge and voice sessions (with randomized games of several members on bad connections), and whole-app widget flows with fake backends |
+| Migrations ([PGlite](https://pglite.dev)) | 159 | Applies the real migrations to an in-process Postgres with stubbed `auth` and `storage` schemas, and tests board codes, scrapbook items and limits, every phase of a challenge round, the privacy of versus drawings, badges, the storage policies, media cleanup, account deletion, the join limit and the voice kick checks |
 | Edge Functions (Deno) | 30 | `voice-token`: request checks, error mapping, the permissions inside the token, and removing people from voice. `media-cleanup`: the secret, batches and failures |
 
 ```bash
@@ -240,6 +273,10 @@ Run the files in `supabase/migrations` in file name order, in the SQL editor or 
 14. `board_media_storage` (creates the `board-media` bucket)
 15. `delete_account_media`
 16. `schedule_media_cleanup` (after step 5 below; needs `pg_cron` and `pg_net`)
+17. `challenge_prompts` (the drawing ideas; add more with SQL)
+18. `challenge_rounds`
+19. `challenge_strokes`
+20. `challenge_badges`
 
 ### 3. Authentication
 
@@ -263,7 +300,7 @@ supabase secrets set MEDIA_CLEANUP_SECRET=<long random value>
 supabase functions deploy media-cleanup --no-verify-jwt
 ```
 
-Then add two secrets in the dashboard under Integrations > Vault, and run the last migration:
+Then add two secrets in the dashboard under Integrations > Vault, and run `schedule_media_cleanup`:
 
 | Vault secret | Value |
 | --- | --- |
@@ -301,7 +338,6 @@ Without `android/key.properties`, release builds are signed with the debug key a
 
 ## Roadmap
 
-- **Challenge rooms:** the same drawing prompt for everyone, as one team or against each other.
 - **Community:** share finished boards.
 
 ## License
