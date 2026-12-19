@@ -18,7 +18,8 @@
 
 - **Live drawing** for two to four people on one board: strokes appear while they are being drawn, with everyone's pen position and presence.
 - **Pen, marker and eraser** with a colour picker, undo and redo, pan and zoom up to 5x.
-- **Private rooms** joined with a 6-character code, and **voice chat** inside them.
+- **Private rooms** joined with an 8-character code (older 6-character codes still work), and **voice chat** inside them.
+- **Scrapbook boards**: photos from the gallery or camera and text notes above the drawing. Everyone can move, scale and rotate them live, and a finished scrapbook can be shared as an image. Always private.
 - **Public boards** found through quick match.
 - **Finish by vote**: a board is finished when more than half of its members agree, and stays in their profiles.
 - **Drafts**: unsaved strokes survive closing the app or losing the connection.
@@ -73,6 +74,7 @@ lib/
     boards/        Create, join, quick match, members, finish votes
     canvas/        Drawing engine: model, gestures, rendering, saving, drafts
     live/          Realtime protocol, presence, remote strokes and pens
+    scrapbook/     Photos and notes: editing, upload, cache, live sync, export
     voice/         LiveKit room, microphone permission, voice controls
     home/ profile/ community/
   l10n/            ARB files and generated localizations
@@ -102,10 +104,37 @@ Each board has one private Supabase Realtime channel. Policies on `realtime.mess
 1. While someone draws, the app sends `stroke_begin`, batches of new points in `stroke_points`, and `stroke_end`. Receivers simplify the points exactly like the sender, so a stroke looks the same before and after it is saved.
 2. `strokes_saved`, `strokes_add` and `stroke_remove` keep unsaved strokes in step through saving, redo and undo.
 3. On every join, the app sends `sync_request` to get the others' unsaved strokes, and fetches committed strokes after the last `seq` it has. This repairs gaps after a lost connection.
-
-4. `member_removed` tells the room that someone was removed or left. It is only a hint: the app it names asks the server before it closes the room.
+4. `item_upsert`, `item_remove`, `item_lock` and `item_unlock` carry the photos and notes of scrapbook boards (see below).
+5. `member_removed` tells the room that someone was removed or left. It is only a hint: the app it names asks the server before it closes the room.
 
 Messages carry a protocol version. Anything malformed, over the size limits or from a non-member is ignored.
+
+### Scrapbook items
+
+Photos and notes are rows in `board_items`, not strokes, because they change after they are added. Each has a place, scale, rotation, a layer (`z`) and a `version`.
+
+- **Writes** go through `upsert_board_item`, `reorder_board_item` and `delete_board_item`. They check membership, that the board is live, and the limits: 100 items, 20 of them photos, and 200 characters per note. Any member can move an item, only its author can edit its content, and its author or an admin can delete it.
+- **Conflicts:** the last write wins by `version`. Every device applies the same rule, so all of them end with the same board.
+- **Dragging** sends at most 15 `item_upsert` messages a second and saves once, at the end. `item_lock` stops others from grabbing the same item, and expires by itself if its owner disappears.
+- **Gaps** are repaired like strokes: after every join, the app loads the items again with `get_board_items` and merges them with its own unsaved changes.
+
+### Photos
+
+```
+Gallery / camera ──▶ on the phone: turn upright, at most 1600 px, JPEG, no metadata
+                       │ upload with progress and retry
+                       ▼
+              private bucket "board-media": <board_id>/<item_id>.jpg
+                       │ only then: upsert_board_item and item_upsert
+                       ▼
+Other members ◀── short-lived signed URL, then the cache on the device
+
+Deleted item, board or account ──▶ hourly job ──▶ media-cleanup ──▶ Storage API
+```
+
+- **Processing** decodes the photo and encodes only its pixels again, so EXIF data such as the GPS position cannot survive. A test proves it with a geotagged photo.
+- **The bucket** is private and accepts only JPEG and WebP files up to 2 MB. Policies on `storage.objects` let the members of a board read its files, and upload only into the folder of a live scrapbook board that has room for more photos. Nobody can replace a file.
+- **Cleanup:** Supabase Storage files [cannot be deleted with SQL](https://supabase.com/docs/guides/storage/management/delete-objects). `pg_cron` and `pg_net` call the `media-cleanup` Edge Function every hour. It asks the database which files no item uses and deletes them through the Storage API. The shared secret is kept in Supabase Vault and in the function's secrets.
 
 ### Voice
 
@@ -128,9 +157,10 @@ When an admin removes a member, the admin's app calls the same function with `ac
 - **IDs made on the client.** Retrying a save after a lost response cannot duplicate strokes, and duplicates from any realtime path are ignored by ID.
 - **Two-layer rendering.** Finished strokes are cached as an image and only the active ones are painted each frame. When zoomed in, the visible part is rendered again at full resolution.
 - **The database is the authority.** Seat limits, votes, roles and rate limits are enforced in Postgres, so a modified client cannot get around them.
-- **Board codes are treated like passwords.** They come from a cryptographic random source with rejection sampling, without characters that look alike.
+- **Photos are uploaded before they are announced.** Nobody sees an item whose file is missing, and an upload that never becomes an item is cleaned up.
+- **Board codes are treated like passwords.** They have 8 characters (more than 850 billion combinations) and come from a cryptographic random source with rejection sampling, without characters that look alike.
 - **Broadcast for live, Postgres for truth.** Live messages may be lost. Committed strokes are always recovered from the database.
-- **Shared boards outlive accounts.** Deleting an account hands its shared boards to another member and keeps the strokes without an author.
+- **Shared boards outlive accounts.** Deleting an account hands its shared boards to another member and keeps the strokes and notes without an author. Photos are deleted.
 
 ## Security
 
@@ -138,6 +168,7 @@ When an admin removes a member, the admin's app calls the same function with `ac
 - Functions that are not meant for clients have their `execute` privilege revoked, and every `security definer` function has an empty `search_path`.
 - Guessing board codes is slow: after 10 failed joins in 10 minutes, a user cannot join by code until the window passes. The database counts them, also when many requests arrive at once.
 - Birth dates are used only for the 13+ check. No function or policy returns them to other users.
+- Photos are in a private bucket, and only members of the board can create a signed URL for them. A signed URL works for anyone who has it until it expires, so it is short-lived.
 - A board that does not exist and a board you are not a member of give the same error.
 - Google sign-in uses a hashed nonce, so a captured ID token cannot be reused.
 
@@ -161,9 +192,9 @@ Please report security problems to [jixcontact1@gmail.com](mailto:jixcontact1@gm
 
 | Suite | Tests | Covers |
 | --- | ---: | --- |
-| Flutter | 399 | Domain rules, repositories, live and voice sessions, and whole-app widget flows with fake backends |
-| Migrations ([PGlite](https://pglite.dev)) | 31 | Applies the real migrations to an in-process Postgres with a stubbed `auth` schema, and tests account deletion, the join limit and the voice kick checks |
-| Edge Function (Deno) | 18 | Request checks, error mapping, the permissions inside the voice token, and removing people from voice |
+| Flutter | 500 | Domain rules, repositories, photo processing, live, scrapbook and voice sessions, and whole-app widget flows with fake backends |
+| Migrations ([PGlite](https://pglite.dev)) | 91 | Applies the real migrations to an in-process Postgres with stubbed `auth` and `storage` schemas, and tests board codes, scrapbook items and limits, the storage policies, media cleanup, account deletion, the join limit and the voice kick checks |
+| Edge Functions (Deno) | 30 | `voice-token`: request checks, error mapping, the permissions inside the token, and removing people from voice. `media-cleanup`: the secret, batches and failures |
 
 ```bash
 flutter analyze
@@ -172,6 +203,7 @@ flutter test
 cd supabase/tests && npm ci && npm test
 
 cd supabase/functions/voice-token && deno task test
+cd supabase/functions/media-cleanup && deno task test
 ```
 
 ## Local setup
@@ -203,6 +235,11 @@ Run the files in `supabase/migrations` in file name order, in the SQL editor or 
 9. `delete_my_account`
 10. `join_attempt_limit`
 11. `voice_kick_access`
+12. `eight_character_codes`
+13. `board_items`
+14. `board_media_storage` (creates the `board-media` bucket)
+15. `delete_account_media`
+16. `schedule_media_cleanup` (after step 5 below; needs `pg_cron` and `pg_net`)
 
 ### 3. Authentication
 
@@ -219,7 +256,23 @@ supabase functions deploy voice-token --no-verify-jwt
 
 The function verifies the JWT itself, which is why the gateway check is off.
 
-### 5. Run
+### 5. Media cleanup
+
+```bash
+supabase secrets set MEDIA_CLEANUP_SECRET=<long random value>
+supabase functions deploy media-cleanup --no-verify-jwt
+```
+
+Then add two secrets in the dashboard under Integrations > Vault, and run the last migration:
+
+| Vault secret | Value |
+| --- | --- |
+| `project_url` | Project URL |
+| `media_cleanup_secret` | The same value as `MEDIA_CLEANUP_SECRET` |
+
+The function checks the secret itself, which is why the gateway check is off. Nothing is deleted until both Vault secrets exist.
+
+### 6. Run
 
 ```bash
 flutter pub get
@@ -248,8 +301,7 @@ Without `android/key.properties`, release builds are signed with the debug key a
 
 ## Roadmap
 
-- **Challenge rooms:** timed drawing prompts.
-- **Scrapbook:** private boards that friends fill over time.
+- **Challenge rooms:** the same drawing prompt for everyone, as one team or against each other.
 - **Community:** share finished boards.
 
 ## License
