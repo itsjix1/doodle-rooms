@@ -1626,7 +1626,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String challengeMoreTime(int minutes) {
-    return '+$minutes دقائق';
+    return '‎+$minutes دقائق';
   }
 
   @override

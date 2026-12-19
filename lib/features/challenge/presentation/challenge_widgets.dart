@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
-import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/pill_label.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../boards/domain/board.dart';
@@ -347,5 +346,4 @@ ButtonStyle challengePrimaryStyle() => FilledButton.styleFrom(
   foregroundColor: AppColors.ink,
   disabledBackgroundColor: AppColors.pink.withValues(alpha: 0.4),
   disabledForegroundColor: AppColors.ink.withValues(alpha: 0.55),
-  minimumSize: const Size(64, kMinTouchTarget + 4),
 );

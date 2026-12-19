@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../canvas/application/board_canvas_session.dart';
 import '../../canvas/presentation/canvas_tools.dart';
@@ -37,6 +38,9 @@ class DrawingView extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
           child: Row(
             children: [
+              // As high as the button for more time, so that the canvas stays
+              // where it is when the button appears.
+              const SizedBox(height: kMinTouchTarget),
               // Large text keeps some room for the idea, which opens in full.
               MediaQuery.withClampedTextScaling(
                 maxScaleFactor: 1.2,

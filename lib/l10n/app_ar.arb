@@ -440,7 +440,7 @@
   "challengeTenSecondsLeft": "بقيت 10 ثوانٍ",
   "challengeTimeOver": "انتهى الوقت!",
   "challengeTimeOverMessage": "نحفظ آخر الخطوط…",
-  "challengeMoreTime": "+{minutes} دقائق",
+  "challengeMoreTime": "\u200e+{minutes} دقائق",
   "challengeMoreTimeLabel": "صوّت لإضافة {minutes} دقائق. صوّت {votes} من {members}.",
   "challengeMoreTimeAdded": "{minutes} دقائق إضافية!",
   "challengeDrawingNow": "{count, plural, other{جارٍ الرسم: {names}…}}",

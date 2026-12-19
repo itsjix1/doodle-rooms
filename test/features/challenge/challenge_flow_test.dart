@@ -309,7 +309,7 @@ void main() {
 
       await goTo(tester, 150);
       expect(find.text('2:30'), findsOneWidget);
-      expect(find.text('+5 دقائق'), findsNothing);
+      expect(find.text('\u200e+5 دقائق'), findsNothing);
       await goTo(tester, 0);
       expect(find.text('انتهى الوقت!'), findsOneWidget);
       expect(challenge.strokesOf(1), hasLength(1));
@@ -328,15 +328,20 @@ void main() {
     ) async {
       await openRoom(tester);
       await start(tester);
+      final canvas = tester.getRect(find.byType(DrawingCanvas));
       await goTo(tester, 100);
-      await tapText(tester, '+5 دقائق');
+      expect(find.text('\u200e+5 دقائق'), findsOneWidget);
+      // Nothing moves under the pen.
+      expect(tester.getRect(find.byType(DrawingCanvas)), canvas);
+      await tapText(tester, '\u200e+5 دقائق');
+      expect(tester.getRect(find.byType(DrawingCanvas)), canvas);
       expect(challenge.round.extensionVotes, {'user-1'});
       expect(find.text('1/3'), findsOneWidget);
 
       await server.as('u2').voteExtension(challenge.round.id);
       await changed(tester);
       expect(challenge.round.extended, isTrue);
-      expect(find.text('+5 دقائق'), findsNothing);
+      expect(find.text('\u200e+5 دقائق'), findsNothing);
       expect(find.textContaining('6:3'), findsOneWidget);
     });
 
@@ -392,7 +397,7 @@ void main() {
       challenge.seedStrokes('u2', [testStroke('s1')]);
       await goTo(tester, 100);
       // Only team rounds can be made longer.
-      expect(find.text('+5 دقائق'), findsNothing);
+      expect(find.text('\u200e+5 دقائق'), findsNothing);
       await reveal(tester);
 
       expect(find.text('حان وقت الكشف!'), findsOneWidget);
