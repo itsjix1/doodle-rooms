@@ -835,6 +835,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get boardErrorClosed => 'This board has ended and can\'t be joined.';
 
   @override
+  String boardErrorTooManyAttempts(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes minutes',
+      one: '1 minute',
+    );
+    return 'Too many failed attempts. Try again in $_temp0.';
+  }
+
+  @override
   String get boardErrorNotAMember =>
       'You\'re no longer a member of this board.';
 

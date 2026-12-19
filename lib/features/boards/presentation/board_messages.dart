@@ -8,28 +8,38 @@ import '../domain/board_failure.dart';
 /// Most active boards a user may own; matches the database limit.
 const int kMaxActiveBoards = 10;
 
+/// How long joining by code stays blocked after too many failed attempts;
+/// matches the database window. Used when the server did not say how long.
+const Duration kJoinAttemptWindow = Duration(minutes: 10);
+
 /// Localized text for boards.
 extension BoardMessages on AppLocalizations {
-  String boardFailureMessage(BoardFailure failure) => switch (failure) {
-    BoardFailure.notSignedIn => authErrorNotSignedIn,
-    BoardFailure.profileRequired => boardErrorProfileRequired,
-    BoardFailure.invalidTitle => boardErrorInvalidTitle,
-    BoardFailure.invalidSettings => boardErrorInvalidSettings,
-    BoardFailure.typeNotAvailable => boardErrorTypeNotAvailable,
-    BoardFailure.tooManyBoards => boardErrorTooManyBoards(kMaxActiveBoards),
-    BoardFailure.boardNotFound => boardErrorNotFound,
-    BoardFailure.boardFull => boardErrorFull,
-    BoardFailure.boardClosed => boardErrorClosed,
-    BoardFailure.noBoardAvailable => quickMatchEmptyTitle,
-    BoardFailure.notAMember => boardErrorNotAMember,
-    BoardFailure.notAdmin => boardErrorNotAdmin,
-    BoardFailure.memberNotFound => boardErrorMemberNotFound,
-    BoardFailure.cannotRemoveSelf => boardErrorCannotRemoveSelf,
-    BoardFailure.strokeLimit => boardErrorStrokeLimit,
-    BoardFailure.invalidDrawing => boardErrorInvalidDrawing,
-    BoardFailure.network => authErrorNetwork,
-    BoardFailure.unknown => authErrorUnknown,
-  };
+  /// [retryAfter] is how long to wait, for [BoardFailure.tooManyAttempts].
+  String boardFailureMessage(BoardFailure failure, {Duration? retryAfter}) =>
+      switch (failure) {
+        BoardFailure.notSignedIn => authErrorNotSignedIn,
+        BoardFailure.profileRequired => boardErrorProfileRequired,
+        BoardFailure.invalidTitle => boardErrorInvalidTitle,
+        BoardFailure.invalidSettings => boardErrorInvalidSettings,
+        BoardFailure.typeNotAvailable => boardErrorTypeNotAvailable,
+        BoardFailure.tooManyBoards => boardErrorTooManyBoards(kMaxActiveBoards),
+        BoardFailure.boardNotFound => boardErrorNotFound,
+        BoardFailure.boardFull => boardErrorFull,
+        BoardFailure.boardClosed => boardErrorClosed,
+        BoardFailure.noBoardAvailable => quickMatchEmptyTitle,
+        BoardFailure.tooManyAttempts => boardErrorTooManyAttempts(
+          // Rounded up: trying again when the time is over must work.
+          ((retryAfter ?? kJoinAttemptWindow).inSeconds / 60).ceil(),
+        ),
+        BoardFailure.notAMember => boardErrorNotAMember,
+        BoardFailure.notAdmin => boardErrorNotAdmin,
+        BoardFailure.memberNotFound => boardErrorMemberNotFound,
+        BoardFailure.cannotRemoveSelf => boardErrorCannotRemoveSelf,
+        BoardFailure.strokeLimit => boardErrorStrokeLimit,
+        BoardFailure.invalidDrawing => boardErrorInvalidDrawing,
+        BoardFailure.network => authErrorNetwork,
+        BoardFailure.unknown => authErrorUnknown,
+      };
 
   String boardTypeName(BoardType type) => switch (type) {
     BoardType.free => boardTypeFree,

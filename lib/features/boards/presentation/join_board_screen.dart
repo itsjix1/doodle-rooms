@@ -32,6 +32,7 @@ class _JoinBoardScreenState extends ConsumerState<JoinBoardScreen> {
   );
   bool _loading = false;
   BoardFailure? _failure;
+  Duration? _retryAfter;
 
   @override
   void initState() {
@@ -80,6 +81,7 @@ class _JoinBoardScreenState extends ConsumerState<JoinBoardScreen> {
       setState(() {
         _loading = false;
         _failure = boardFailureOf(error);
+        _retryAfter = error is BoardFailureException ? error.retryAfter : null;
       });
     }
   }
@@ -96,7 +98,12 @@ class _JoinBoardScreenState extends ConsumerState<JoinBoardScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (_failure != null) ...[
-            FormErrorBanner(message: l10n.boardFailureMessage(_failure!)),
+            FormErrorBanner(
+              message: l10n.boardFailureMessage(
+                _failure!,
+                retryAfter: _retryAfter,
+              ),
+            ),
             const SizedBox(height: 12),
           ],
           LoadingButton(

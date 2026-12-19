@@ -1448,6 +1448,12 @@ abstract class AppLocalizations {
   /// **'This board has ended and can\'t be joined.'**
   String get boardErrorClosed;
 
+  /// Board error: joining by code is blocked for a while after too many failed attempts.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many failed attempts. Try again in {minutes, plural, =1{1 minute} other{{minutes} minutes}}.'**
+  String boardErrorTooManyAttempts(int minutes);
+
   /// Board error: the user is not a member.
   ///
   /// In en, this message translates to:

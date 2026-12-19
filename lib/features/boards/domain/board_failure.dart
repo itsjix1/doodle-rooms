@@ -20,6 +20,9 @@ enum BoardFailure {
   boardClosed,
   noBoardAvailable,
 
+  /// Too many failed joins by code; see [BoardFailureException.retryAfter].
+  tooManyAttempts,
+
   /// The user is not (or no longer) a member of the board.
   notAMember,
   notAdmin,
@@ -40,9 +43,12 @@ enum BoardFailure {
 }
 
 class BoardFailureException implements Exception {
-  const BoardFailureException(this.failure, [this.cause]);
+  const BoardFailureException(this.failure, [this.cause, this.retryAfter]);
 
   final BoardFailure failure;
+
+  /// How long to wait before trying again, when the server said so.
+  final Duration? retryAfter;
 
   /// Original error, for logging only.
   final Object? cause;

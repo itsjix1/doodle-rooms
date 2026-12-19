@@ -18,6 +18,7 @@ class FakeBoardsRepository implements BoardsRepository {
   /// When set, the matching call throws it.
   BoardFailure? createFailure;
   BoardFailure? joinFailure;
+  Duration? joinRetryAfter;
   BoardFailure? quickMatchFailure;
   BoardFailure? myBoardsFailure;
   BoardFailure? fetchRoomFailure;
@@ -143,7 +144,9 @@ class FakeBoardsRepository implements BoardsRepository {
   @override
   Future<Board> joinByCode(String code) async {
     joinCalls.add(code);
-    if (joinFailure != null) _fail(joinFailure!);
+    if (joinFailure != null) {
+      throw BoardFailureException(joinFailure!, null, joinRetryAfter);
+    }
     final board = boards.values.where((b) => b.code == code).firstOrNull;
     if (board == null) _fail(BoardFailure.boardNotFound);
     if (!_isMember(board.id)) {

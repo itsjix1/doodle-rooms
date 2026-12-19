@@ -853,6 +853,19 @@ class AppLocalizationsAr extends AppLocalizations {
       'انتهت هذه اللوحة ولم يعد ممكنًا الانضمام إليها.';
 
   @override
+  String boardErrorTooManyAttempts(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes دقيقة',
+      few: '$minutes دقائق',
+      two: 'دقيقتين',
+      one: 'دقيقة واحدة',
+    );
+    return 'محاولات كثيرة غير ناجحة. حاول مرة أخرى بعد $_temp0.';
+  }
+
+  @override
   String get boardErrorNotAMember => 'لم تعد عضوًا في هذه اللوحة.';
 
   @override

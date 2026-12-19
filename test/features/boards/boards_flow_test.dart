@@ -293,6 +293,24 @@ void main() {
       expect(find.text('هذه اللوحة ممتلئة.'), findsNothing);
     });
 
+    testWidgets('says how long to wait after too many codes', (tester) async {
+      boards
+        ..joinFailure = BoardFailure.tooManyAttempts
+        ..joinRetryAfter = const Duration(minutes: 7, seconds: 12);
+      await pump(tester);
+      await openJoin(tester);
+
+      await tester.enterText(find.byType(TextField), 'ABC234');
+      await tester.pump();
+      await tester.tap(filled('انضمام'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('محاولات كثيرة غير ناجحة. حاول مرة أخرى بعد 8 دقائق.'),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('pastes the code out of an invitation', (tester) async {
       tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
         SystemChannels.platform,

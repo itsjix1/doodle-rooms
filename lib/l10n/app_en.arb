@@ -528,6 +528,11 @@
   "@boardErrorFull": { "description": "Board error: no free seat." },
   "boardErrorClosed": "This board has ended and can't be joined.",
   "@boardErrorClosed": { "description": "Board error: the board is finished or expired." },
+  "boardErrorTooManyAttempts": "Too many failed attempts. Try again in {minutes, plural, =1{1 minute} other{{minutes} minutes}}.",
+  "@boardErrorTooManyAttempts": {
+    "description": "Board error: joining by code is blocked for a while after too many failed attempts.",
+    "placeholders": { "minutes": { "type": "int" } }
+  },
   "boardErrorNotAMember": "You're no longer a member of this board.",
   "@boardErrorNotAMember": { "description": "Board error: the user is not a member." },
   "boardErrorNotAdmin": "Only admins can do this.",

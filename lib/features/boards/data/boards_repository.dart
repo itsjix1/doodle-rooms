@@ -17,7 +17,8 @@ abstract interface class BoardsRepository {
   });
 
   /// Joins the board with [code] (normalized by the server too). Returns
-  /// the board when the user is already a member.
+  /// the board when the user is already a member. After too many failed
+  /// codes it fails with [BoardFailure.tooManyAttempts] for a while.
   Future<Board> joinByCode(String code);
 
   /// Joins a random public board with a free seat.
@@ -61,7 +62,11 @@ class SupabaseBoardsRepository implements BoardsRepository {
       return await body();
     } catch (error) {
       if (error is BoardFailureException) rethrow;
-      throw BoardFailureException(mapBoardError(error), error);
+      throw BoardFailureException(
+        mapBoardError(error),
+        error,
+        boardRetryAfter(error),
+      );
     }
   }
 

@@ -120,6 +120,7 @@ App ──(WebRTC audio)──▶ LiveKit
 
 - No secrets in the app or this repository. The app only contains the Supabase URL, the publishable key and the Google web client ID. LiveKit credentials exist only as Edge Function secrets.
 - Functions that are not meant for clients have their `execute` privilege revoked, and every `security definer` function has an empty `search_path`.
+- Guessing board codes is slow: after 10 failed joins in 10 minutes, a user cannot join by code until the window passes. The database counts them, also when many requests arrive at once.
 - Birth dates are used only for the 13+ check. No function or policy returns them to other users.
 - A board that does not exist and a board you are not a member of give the same error.
 - Google sign-in uses a hashed nonce, so a captured ID token cannot be reused.
@@ -131,7 +132,7 @@ Please report security problems to [jixcontact1@gmail.com](mailto:jixcontact1@gm
 | Suite | Tests | Covers |
 | --- | ---: | --- |
 | Flutter | 369 | Domain rules, repositories, live and voice sessions, and whole-app widget flows with fake backends |
-| Migrations ([PGlite](https://pglite.dev)) | 14 | Applies the real migrations to an in-process Postgres with a stubbed `auth` schema, and tests account deletion |
+| Migrations ([PGlite](https://pglite.dev)) | 14 | Applies the real migrations to an in-process Postgres with a stubbed `auth` schema, and tests account deletion and the join limit |
 | Edge Function (Deno) | 10 | Request checks, error mapping and the permissions inside the voice token |
 
 ```bash
@@ -170,6 +171,7 @@ Run the files in `supabase/migrations` in file name order, in the SQL editor or 
 7. `board_finish_votes`
 8. `voice_access`
 9. `delete_my_account`
+10. `join_attempt_limit`
 
 ### 3. Authentication
 

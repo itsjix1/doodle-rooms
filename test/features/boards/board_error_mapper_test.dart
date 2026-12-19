@@ -30,6 +30,7 @@ void main() {
         'board_full': BoardFailure.boardFull,
         'board_closed': BoardFailure.boardClosed,
         'no_board_available': BoardFailure.noBoardAvailable,
+        'too_many_attempts': BoardFailure.tooManyAttempts,
         'not_a_member': BoardFailure.notAMember,
         'not_admin': BoardFailure.notAdmin,
         'member_not_found': BoardFailure.memberNotFound,
@@ -91,6 +92,44 @@ void main() {
         BoardFailure.boardFull,
       );
     });
+  });
+
+  test('reads how long to wait from too_many_attempts only', () {
+    Duration? waitOf(String message, Object? details) => boardRetryAfter(
+      PostgrestException(message: message, code: 'P0001', details: details),
+    );
+    expect(waitOf('too_many_attempts', '431'), const Duration(seconds: 431));
+    expect(waitOf('too_many_attempts', null), isNull);
+    expect(waitOf('too_many_attempts', 'soon'), isNull);
+    expect(waitOf('board_full', '431'), isNull);
+    expect(boardRetryAfter(StateError('boom')), isNull);
+  });
+
+  test('too many attempts says how long to wait, in both languages', () {
+    String ar(Duration? wait) => AppLocalizationsAr().boardFailureMessage(
+      BoardFailure.tooManyAttempts,
+      retryAfter: wait,
+    );
+    String en(Duration? wait) => AppLocalizationsEn().boardFailureMessage(
+      BoardFailure.tooManyAttempts,
+      retryAfter: wait,
+    );
+    expect(
+      en(const Duration(seconds: 431)),
+      'Too many failed attempts. Try again in 8 minutes.',
+    );
+    expect(
+      en(const Duration(seconds: 5)),
+      'Too many failed attempts. Try again in 1 minute.',
+    );
+    expect(
+      ar(const Duration(seconds: 431)),
+      'محاولات كثيرة غير ناجحة. حاول مرة أخرى بعد 8 دقائق.',
+    );
+    expect(ar(const Duration(seconds: 60)), contains('بعد دقيقة واحدة.'));
+    expect(ar(const Duration(seconds: 61)), contains('بعد دقيقتين.'));
+    // The server did not say: the whole window.
+    expect(en(null), contains('10 minutes'));
   });
 
   test('every failure has a message in both languages', () {

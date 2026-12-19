@@ -225,6 +225,7 @@
   "boardErrorNotFound": "لم نجد لوحة بهذا الكود. تحقّق منه وحاول مرة أخرى.",
   "boardErrorFull": "هذه اللوحة ممتلئة.",
   "boardErrorClosed": "انتهت هذه اللوحة ولم يعد ممكنًا الانضمام إليها.",
+  "boardErrorTooManyAttempts": "محاولات كثيرة غير ناجحة. حاول مرة أخرى بعد {minutes, plural, =1{دقيقة واحدة} =2{دقيقتين} few{{minutes} دقائق} other{{minutes} دقيقة}}.",
   "boardErrorNotAMember": "لم تعد عضوًا في هذه اللوحة.",
   "boardErrorNotAdmin": "هذا الإجراء متاح للمشرفين فقط.",
   "boardErrorMemberNotFound": "هذا العضو لم يعد في اللوحة.",
