@@ -412,7 +412,7 @@
   "@createBoardSubmit": { "description": "Create board: submit button." },
   "joinCodeHeading": "Enter the board code",
   "@joinCodeHeading": { "description": "Join screen heading." },
-  "joinCodeMessage": "Ask your friends for the 6-character code of their board.",
+  "joinCodeMessage": "Ask your friends for the 8-character code of their board. Older 6-character codes still work.",
   "@joinCodeMessage": { "description": "Join screen message under the heading." },
   "joinCodeFieldLabel": "Board code",
   "@joinCodeFieldLabel": { "description": "Join screen: code field label." },

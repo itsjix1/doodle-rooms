@@ -671,7 +671,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get joinCodeMessage =>
-      'Ask your friends for the 6-character code of their board.';
+      'Ask your friends for the 8-character code of their board. Older 6-character codes still work.';
 
   @override
   String get joinCodeFieldLabel => 'Board code';

@@ -8,7 +8,7 @@ import '../../domain/board_code.dart';
 /// Big single-line input for a board code.
 ///
 /// Uppercases as you type, ignores spaces, dashes and other separators,
-/// converts Arabic-Indic digits, keeps at most 6 characters and picks the
+/// converts Arabic-Indic digits, keeps at most 8 characters and picks the
 /// code out of a pasted invitation message.
 class BoardCodeField extends StatelessWidget {
   const BoardCodeField({
@@ -28,7 +28,7 @@ class BoardCodeField extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final style = Theme.of(context).textTheme.headlineMedium?.copyWith(
-      letterSpacing: 10,
+      letterSpacing: 6,
       fontFeatures: const [FontFeature.tabularFigures()],
     );
 
@@ -49,7 +49,7 @@ class BoardCodeField extends StatelessWidget {
       decoration: InputDecoration(
         labelText: l10n.joinCodeFieldLabel,
         helperText: l10n.joinCodeHelper,
-        hintText: 'ABC234',
+        hintText: 'ABCD2345',
         hintTextDirection: TextDirection.ltr,
         hintStyle: style?.copyWith(color: AppColors.outline),
         contentPadding: const EdgeInsets.symmetric(

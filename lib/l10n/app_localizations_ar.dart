@@ -692,7 +692,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get joinCodeMessage =>
-      'اطلب من أصدقائك كود لوحتهم المكوّن من 6 خانات.';
+      'اطلب من أصدقائك كود لوحتهم المكوّن من 8 خانات. الأكواد القديمة من 6 خانات ما زالت تعمل.';
 
   @override
   String get joinCodeFieldLabel => 'كود اللوحة';

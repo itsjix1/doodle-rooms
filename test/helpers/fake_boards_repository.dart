@@ -135,7 +135,7 @@ class FakeBoardsRepository implements BoardsRepository {
     ));
     if (createFailure != null) _fail(createFailure!);
     return addBoard(
-      code: 'NEW${createCalls.length}AB'.substring(0, 6),
+      code: 'NEWCDE2${createCalls.length + 1}',
       title: title,
       type: type,
       maxPlayers: maxPlayers,

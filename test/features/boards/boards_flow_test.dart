@@ -275,6 +275,31 @@ void main() {
       expect(find.text('قطط في الفضاء'), findsOneWidget);
     });
 
+    testWidgets('takes 8-character codes, but not 7 characters', (
+      tester,
+    ) async {
+      boards.addBoard(
+        code: 'ABCD2345',
+        boardMembers: [
+          FakeBoardsRepository.member('u2', 'ليلى', role: BoardRole.admin),
+        ],
+      );
+      await pump(tester);
+      await openJoin(tester);
+      final joinButton = filled('انضمام');
+
+      await tester.enterText(find.byType(TextField), 'abcd-234');
+      await tester.pump();
+      expect(tester.widget<FilledButton>(joinButton).onPressed, isNull);
+
+      await tester.enterText(find.byType(TextField), 'abcd-2345');
+      await tester.pump();
+      await tester.tap(joinButton);
+      await tester.pumpAndSettle();
+      expect(boards.joinCalls, ['ABCD2345']);
+      expect(find.text('ABCD-2345'), findsOneWidget);
+    });
+
     testWidgets('shows friendly errors', (tester) async {
       boards.joinFailure = BoardFailure.boardFull;
       await pump(tester);

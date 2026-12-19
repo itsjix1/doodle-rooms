@@ -15,7 +15,7 @@ import '../domain/board_failure.dart';
 import 'board_messages.dart';
 import 'widgets/board_code_field.dart';
 
-/// Joins a board with its 6-character code.
+/// Joins a board with its code.
 class JoinBoardScreen extends ConsumerStatefulWidget {
   const JoinBoardScreen({super.key, this.initialCode = ''});
 

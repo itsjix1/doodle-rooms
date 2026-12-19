@@ -1175,7 +1175,7 @@ abstract class AppLocalizations {
   /// Join screen message under the heading.
   ///
   /// In en, this message translates to:
-  /// **'Ask your friends for the 6-character code of their board.'**
+  /// **'Ask your friends for the 8-character code of their board. Older 6-character codes still work.'**
   String get joinCodeMessage;
 
   /// Join screen: code field label.

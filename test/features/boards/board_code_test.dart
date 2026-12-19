@@ -23,8 +23,9 @@ void main() {
       expect(normalizeBoardCode('ab-'), 'AB');
     });
 
-    test('keeps at most 6 characters', () {
-      expect(normalizeBoardCode('ABC2345678'), 'ABC234');
+    test('keeps at most 8 characters', () {
+      expect(normalizeBoardCode('ABCD2345678'), 'ABCD2345');
+      expect(normalizeBoardCode(' abcd - ٢٣٤٥ '), 'ABCD2345');
     });
 
     test('drops anything that is not a latin letter or digit', () {
@@ -47,6 +48,21 @@ void main() {
       );
     });
 
+    test('picks codes of both lengths out of an invitation', () {
+      expect(
+        normalizeBoardCode(
+          'انضم إليّ في لوحة «ABC-234» على غرف الرسم! الكود: HJKM-4567',
+        ),
+        'HJKM4567',
+      );
+      expect(
+        normalizeBoardCode(
+          'Join me on “ABCD-2345” in Doodle Rooms! Code: XYZ-789',
+        ),
+        'XYZ789',
+      );
+    });
+
     test('the last dashed code wins over one in the title', () {
       expect(
         normalizeBoardCode(
@@ -57,9 +73,13 @@ void main() {
     });
   });
 
-  test('isCompleteBoardCode', () {
+  test('isCompleteBoardCode accepts 8 characters, and 6 for older boards', () {
+    expect(isCompleteBoardCode('ABCD2345'), isTrue);
     expect(isCompleteBoardCode('ABC234'), isTrue);
     expect(isCompleteBoardCode('ABC23'), isFalse);
+    expect(isCompleteBoardCode('ABC2345'), isFalse);
+    expect(isCompleteBoardCode('ABCD23456'), isFalse);
+    expect(isCompleteBoardCode('ABCD2340'), isFalse);
     // 0, O, 1, I and L are never used.
     expect(isCompleteBoardCode('ABC230'), isFalse);
     expect(isCompleteBoardCode('ABCOIL'), isFalse);
@@ -67,6 +87,7 @@ void main() {
   });
 
   test('formatBoardCode', () {
+    expect(formatBoardCode('ABCD2345'), 'ABCD-2345');
     expect(formatBoardCode('ABC234'), 'ABC-234');
     expect(formatBoardCode('ABC'), 'ABC');
   });
