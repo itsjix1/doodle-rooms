@@ -26,6 +26,18 @@
 - **Accounts** with email and a 6-digit code, or native Google sign-in. Accounts can be deleted in the app.
 - **Arabic and English**, with full right-to-left layout.
 
+## Download
+
+Android 7.0 or newer. These links always give the newest release:
+
+| File | For |
+| --- | --- |
+| [`doodle-rooms-arm64.apk`](https://github.com/itsjix1/doodle-rooms/releases/latest/download/doodle-rooms-arm64.apk) | Recommended: almost every phone since 2017 |
+| [`doodle-rooms-armv7.apk`](https://github.com/itsjix1/doodle-rooms/releases/latest/download/doodle-rooms-armv7.apk) | Older 32-bit phones |
+| [`doodle-rooms-universal.apk`](https://github.com/itsjix1/doodle-rooms/releases/latest/download/doodle-rooms-universal.apk) | Any device, but a much larger download |
+
+All of them are signed with the same key and can replace each other without losing anything.
+
 ## Screenshots
 
 <!--
@@ -149,9 +161,9 @@ Please report security problems to [jixcontact1@gmail.com](mailto:jixcontact1@gm
 
 | Suite | Tests | Covers |
 | --- | ---: | --- |
-| Flutter | 369 | Domain rules, repositories, live and voice sessions, and whole-app widget flows with fake backends |
-| Migrations ([PGlite](https://pglite.dev)) | 14 | Applies the real migrations to an in-process Postgres with a stubbed `auth` schema, and tests account deletion, the join limit and the voice kick checks |
-| Edge Function (Deno) | 10 | Request checks, error mapping, the permissions inside the voice token, and removing people from voice |
+| Flutter | 399 | Domain rules, repositories, live and voice sessions, and whole-app widget flows with fake backends |
+| Migrations ([PGlite](https://pglite.dev)) | 31 | Applies the real migrations to an in-process Postgres with a stubbed `auth` schema, and tests account deletion, the join limit and the voice kick checks |
+| Edge Function (Deno) | 18 | Request checks, error mapping, the permissions inside the voice token, and removing people from voice |
 
 ```bash
 flutter analyze
@@ -219,11 +231,20 @@ flutter run --dart-define-from-file=env.json
 Create `android/key.properties` (ignored by git) with `storeFile`, `storePassword`, `keyAlias` and `keyPassword`, then run:
 
 ```bash
+flutter build apk --release --split-per-abi --dart-define-from-file=env.json
 flutter build apk --release --dart-define-from-file=env.json
 flutter build appbundle --release --dart-define-from-file=env.json
 ```
 
-Without that file, release builds are signed with the debug key and the build prints a warning.
+The first command makes one small APK per processor type, the second one universal APK. Every GitHub release has three files, always with the same names because the website and this page link to them through `releases/latest/download`:
+
+| Built file | Release file |
+| --- | --- |
+| `app-arm64-v8a-release.apk` | `doodle-rooms-arm64.apk` |
+| `app-armeabi-v7a-release.apk` | `doodle-rooms-armv7.apk` |
+| `app-release.apk` | `doodle-rooms-universal.apk` |
+
+Without `android/key.properties`, release builds are signed with the debug key and the build prints a warning.
 
 ## Roadmap
 

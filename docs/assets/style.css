@@ -222,6 +222,10 @@ h3 {
   font-size: 0.95rem;
 }
 
+.download-note + .download-note {
+  margin-top: 0.35rem;
+}
+
 .features {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
