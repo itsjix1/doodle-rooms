@@ -114,7 +114,16 @@ class CanvasController extends ChangeNotifier implements CanvasGestureTarget {
     notifyListeners();
   }
 
-  bool get canUndo => !_historyLocked && document.canUndo;
+  /// How many of the oldest unsaved strokes are being saved: undo stops at
+  /// them.
+  int _undoFloor = 0;
+  set undoFloor(int value) {
+    if (value == _undoFloor) return;
+    _undoFloor = value;
+    notifyListeners();
+  }
+
+  bool get canUndo => !_historyLocked && document.unsavedCount > _undoFloor;
   bool get canRedo => !_historyLocked && document.canRedo;
 
   /// False while the board is loading or closed: gestures still pan and

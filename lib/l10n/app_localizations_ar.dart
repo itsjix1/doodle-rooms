@@ -592,10 +592,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get boardTypeChallengeDescription =>
-      'ارسموا الموضوع نفسه، والفوز لأجمل فكرة!';
-
-  @override
-  String get soonBadge => 'قريباً';
+      'ارسموا فكرة واحدة قبل أن ينتهي الوقت: معاً، أو كلٌّ وحده.';
 
   @override
   String get createBoardSubtitle => 'اختر طريقة الرسم ثم ادعُ أصدقاءك.';
@@ -1466,4 +1463,313 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get boardErrorUploadRefused => 'تعذّر رفع الصورة. حاول مرة أخرى.';
+
+  @override
+  String get challengeModeLabel => 'كيف تريدون اللعب؟';
+
+  @override
+  String get challengeModeTeam => 'فريق';
+
+  @override
+  String get challengeModeTeamHint => 'ترسمون الفكرة معاً على لوحة واحدة.';
+
+  @override
+  String get challengeModeVersus => 'مواجهة';
+
+  @override
+  String get challengeModeVersusHint =>
+      'يرسم كلٌّ منكم الفكرة وحده، ثم تكشفون الرسومات وتتبادلون الأوسمة.';
+
+  @override
+  String get challengeTimeLabel => 'وقت الجولة';
+
+  @override
+  String challengeMinutes(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes دقيقة',
+      few: '$minutes دقائق',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String challengeRound(int number) {
+    return 'الجولة $number';
+  }
+
+  @override
+  String get challengePickTitle => 'ماذا نرسم؟';
+
+  @override
+  String get moodEerie => 'غريب لطيف';
+
+  @override
+  String get moodCozy => 'غابة دافئة';
+
+  @override
+  String get moodNostalgic => 'حنين وهدوء';
+
+  @override
+  String get moodTwist => 'تحدٍّ';
+
+  @override
+  String get challengeOwnIdeaTag => 'فكرة خاصة';
+
+  @override
+  String challengeAddedBy(String name) {
+    return 'أضافها $name';
+  }
+
+  @override
+  String get challengeChangeIdea => 'تغيير الفكرة بالتصويت';
+
+  @override
+  String challengeVotes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count صوتاً',
+      few: '$count أصوات',
+      two: 'صوتان',
+      one: 'صوت واحد',
+      zero: 'لا أصوات بعد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get challengeVote => 'صوّت';
+
+  @override
+  String get challengeVoted => 'صوتك';
+
+  @override
+  String get challengeTieNote =>
+      'تفوز الفكرة الأكثر أصواتاً، وعند التعادل التي أضيفت أولاً.';
+
+  @override
+  String challengeIdeasFull(int max) {
+    return 'وصلت هذه الجولة إلى $max أفكار، وهو الحد الأقصى.';
+  }
+
+  @override
+  String get challengeAddIdeaTitle => 'أضف فكرة للتصويت';
+
+  @override
+  String get challengeAnyMood => 'أي مزاج';
+
+  @override
+  String get challengeDrawCard => 'اسحب بطاقة عشوائية';
+
+  @override
+  String get challengeWriteIdea => 'أو اكتب فكرتك الخاصة';
+
+  @override
+  String get challengeIdeaHint => 'مثلاً: قطة تعزف على البيانو';
+
+  @override
+  String get challengeAddIdea => 'أضف فكرتي';
+
+  @override
+  String get challengeNoIdeas => 'لا توجد فكرة بعد. أضف واحدة لنبدأ.';
+
+  @override
+  String get challengeReady => 'أنا جاهز';
+
+  @override
+  String get challengeNotReady => 'لست جاهزاً بعد';
+
+  @override
+  String challengeReadyCount(int ready, int members) {
+    return 'الجاهزون: $ready من $members';
+  }
+
+  @override
+  String get challengeStart => 'ابدأ الآن';
+
+  @override
+  String get challengeStartsWhenReady =>
+      'تبدأ الجولة عندما يكون الجميع جاهزين.';
+
+  @override
+  String get challengeNeedsMembers =>
+      'تحتاج الجولة إلى عضوين على الأقل. شارك الكود لدعوة أحد.';
+
+  @override
+  String get challengeSettings => 'إعدادات الجولة';
+
+  @override
+  String get challengeSettingsSave => 'حفظ الإعدادات';
+
+  @override
+  String get challengeSettingsNote =>
+      'بعد التغيير يؤكد الجميع جاهزيتهم من جديد.';
+
+  @override
+  String challengeTimeLeftLabel(int minutes, int seconds) {
+    return 'الوقت المتبقي: $minutes د و$seconds ث';
+  }
+
+  @override
+  String get challengeOneMinuteLeft => 'بقيت دقيقة واحدة';
+
+  @override
+  String get challengeTenSecondsLeft => 'بقيت 10 ثوانٍ';
+
+  @override
+  String get challengeTimeOver => 'انتهى الوقت!';
+
+  @override
+  String get challengeTimeOverMessage => 'نحفظ آخر الخطوط…';
+
+  @override
+  String challengeMoreTime(int minutes) {
+    return '+$minutes دقائق';
+  }
+
+  @override
+  String challengeMoreTimeLabel(int minutes, int votes, int members) {
+    return 'صوّت لإضافة $minutes دقائق. صوّت $votes من $members.';
+  }
+
+  @override
+  String challengeMoreTimeAdded(int minutes) {
+    return '$minutes دقائق إضافية!';
+  }
+
+  @override
+  String challengeDrawingNow(int count, String names) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'جارٍ الرسم: $names…',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get challengeSecret => 'لا يرى رسمتك أحد قبل الكشف.';
+
+  @override
+  String get challengeRevealTeam => 'انظروا ماذا رسمتم!';
+
+  @override
+  String get challengeRevealVersus => 'حان وقت الكشف!';
+
+  @override
+  String get challengeArtError => 'تعذّر تحميل الرسومات.';
+
+  @override
+  String get challengeNoDrawings => 'لم يرسم أحد شيئاً هذه المرة.';
+
+  @override
+  String get challengeYourDrawing => 'رسمتك';
+
+  @override
+  String challengeDrawingOf(String name) {
+    return 'رسمة $name';
+  }
+
+  @override
+  String get challengeTeamDrawing => 'رسمة الجميع';
+
+  @override
+  String get formerMember => 'عضو سابق';
+
+  @override
+  String get badgeCreative => 'الأكثر إبداعاً';
+
+  @override
+  String get badgeColors => 'أجمل ألوان';
+
+  @override
+  String get badgeFunny => 'أضحكني';
+
+  @override
+  String get badgeClosest => 'الأقرب للفكرة';
+
+  @override
+  String get challengeBadgesHint =>
+      'امنح كل وسام مرة واحدة لأي رسمة غير رسمتك، ولا يمكن استرجاعه.';
+
+  @override
+  String get challengeGiveBadge => 'امنح وساماً';
+
+  @override
+  String challengeGiveBadgeTitle(String name) {
+    return 'وسام لـ $name';
+  }
+
+  @override
+  String get challengeBadgeHere => 'منحته لهذه الرسمة';
+
+  @override
+  String get challengeBadgeElsewhere => 'منحته لرسمة أخرى';
+
+  @override
+  String get challengeNewRound => 'جولة جديدة';
+
+  @override
+  String challengeNewRoundOpen(int number) {
+    return 'افتح الجولة $number';
+  }
+
+  @override
+  String get challengeWaitAdmin => 'يمكن للمشرف فتح الجولة التالية.';
+
+  @override
+  String challengeLastRound(int max) {
+    return 'كانت هذه آخر جولة: للوحة $max جولة كحد أقصى.';
+  }
+
+  @override
+  String get challengeRounds => 'كل الجولات';
+
+  @override
+  String get challengeRoundsEmpty => 'لا جولات بعد. ستظهر هنا بعد كشفها.';
+
+  @override
+  String get challengeRoundsError => 'تعذّر تحميل الجولات';
+
+  @override
+  String get challengeLoadError => 'تعذّر تحميل التحدي';
+
+  @override
+  String get tipChallengeIdea =>
+      'هذه هي الفكرة التي سترسمونها. تفوز الأكثر أصواتاً';
+
+  @override
+  String get tipChallengeChange => 'تريد فكرة أخرى؟ أضفها وصوّت لها';
+
+  @override
+  String get tipChallengeReady =>
+      'اضغط هنا عندما تكون جاهزاً. يبدأ الوقت حين يجهز الجميع';
+
+  @override
+  String get tipChallengeMenu =>
+      'هنا تجد الجولات السابقة والتصويت لإنهاء اللوحة';
+
+  @override
+  String get boardErrorRoundMoved =>
+      'تغيّرت الجولة قبل لحظات. هذه حالتها الآن.';
+
+  @override
+  String get boardErrorRoundTimeOver => 'لم تصل خطوطك الأخيرة في الوقت المحدد.';
+
+  @override
+  String get boardErrorNoPrompt => 'لا أفكار متبقية هنا. جرّب مزاجاً آخر.';
+
+  @override
+  String boardErrorInvalidIdea(int max) {
+    return 'لا يمكن استخدام هذه الفكرة. اكتب $max حرفاً كحد أقصى.';
+  }
+
+  @override
+  String get boardErrorExtension =>
+      'يمكن طلب وقت إضافي مرة واحدة في الجولة، في آخر دقيقتين منها.';
+
+  @override
+  String get boardErrorBadgeGiven => 'سبق أن منحت هذا الوسام لرسمة أخرى.';
 }

@@ -1055,14 +1055,8 @@ abstract class AppLocalizations {
   /// Description of the challenge board type.
   ///
   /// In en, this message translates to:
-  /// **'Everyone draws the same theme. May the best idea win!'**
+  /// **'Draw one idea against the clock: together, or each on your own.'**
   String get boardTypeChallengeDescription;
-
-  /// Badge on features that are not available yet.
-  ///
-  /// In en, this message translates to:
-  /// **'Coming soon'**
-  String get soonBadge;
 
   /// Subtitle of the create board screen.
   ///
@@ -2491,6 +2485,498 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t upload the photo. Try again.'**
   String get boardErrorUploadRefused;
+
+  /// Challenge: label over the choice of mode.
+  ///
+  /// In en, this message translates to:
+  /// **'How do you want to play?'**
+  String get challengeModeLabel;
+
+  /// Challenge mode: everyone draws together.
+  ///
+  /// In en, this message translates to:
+  /// **'Team'**
+  String get challengeModeTeam;
+
+  /// Explains the team mode.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone draws the idea together on one canvas.'**
+  String get challengeModeTeamHint;
+
+  /// Challenge mode: everyone draws alone.
+  ///
+  /// In en, this message translates to:
+  /// **'Versus'**
+  String get challengeModeVersus;
+
+  /// Explains the versus mode.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone draws the idea alone. Then you reveal the drawings and give badges.'**
+  String get challengeModeVersusHint;
+
+  /// Challenge: label over the choice of minutes.
+  ///
+  /// In en, this message translates to:
+  /// **'Time per round'**
+  String get challengeTimeLabel;
+
+  /// Challenge: minutes of a round.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min'**
+  String challengeMinutes(int minutes);
+
+  /// Challenge: number of a round.
+  ///
+  /// In en, this message translates to:
+  /// **'Round {number}'**
+  String challengeRound(int number);
+
+  /// Challenge: title while ideas are picked.
+  ///
+  /// In en, this message translates to:
+  /// **'What shall we draw?'**
+  String get challengePickTitle;
+
+  /// Mood of an idea.
+  ///
+  /// In en, this message translates to:
+  /// **'Cute & eerie'**
+  String get moodEerie;
+
+  /// Mood of an idea.
+  ///
+  /// In en, this message translates to:
+  /// **'Cozy forest'**
+  String get moodCozy;
+
+  /// Mood of an idea.
+  ///
+  /// In en, this message translates to:
+  /// **'Quiet nostalgia'**
+  String get moodNostalgic;
+
+  /// Mood of an idea: with a twist.
+  ///
+  /// In en, this message translates to:
+  /// **'Challenge'**
+  String get moodTwist;
+
+  /// Tag of an idea a member wrote.
+  ///
+  /// In en, this message translates to:
+  /// **'Own idea'**
+  String get challengeOwnIdeaTag;
+
+  /// Who added an idea.
+  ///
+  /// In en, this message translates to:
+  /// **'Added by {name}'**
+  String challengeAddedBy(String name);
+
+  /// Challenge: button that opens adding an idea.
+  ///
+  /// In en, this message translates to:
+  /// **'Change idea by vote'**
+  String get challengeChangeIdea;
+
+  /// Votes for an idea.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No votes yet} =1{1 vote} other{{count} votes}}'**
+  String challengeVotes(int count);
+
+  /// Button: votes for an idea.
+  ///
+  /// In en, this message translates to:
+  /// **'Vote'**
+  String get challengeVote;
+
+  /// Marks the idea the user voted for.
+  ///
+  /// In en, this message translates to:
+  /// **'Your vote'**
+  String get challengeVoted;
+
+  /// How the idea is chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'The idea with the most votes wins. With a tie, the one added first.'**
+  String get challengeTieNote;
+
+  /// No more ideas can be added.
+  ///
+  /// In en, this message translates to:
+  /// **'This round has {max} ideas, the most it can have.'**
+  String challengeIdeasFull(int max);
+
+  /// Title of the sheet for adding an idea.
+  ///
+  /// In en, this message translates to:
+  /// **'Add an idea to vote for'**
+  String get challengeAddIdeaTitle;
+
+  /// Random card of any mood.
+  ///
+  /// In en, this message translates to:
+  /// **'Any mood'**
+  String get challengeAnyMood;
+
+  /// Button: adds a random idea.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw a random card'**
+  String get challengeDrawCard;
+
+  /// Label over the field for an own idea.
+  ///
+  /// In en, this message translates to:
+  /// **'Or write your own idea'**
+  String get challengeWriteIdea;
+
+  /// Hint in the field for an own idea.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. A cat playing the piano'**
+  String get challengeIdeaHint;
+
+  /// Button: adds the own idea.
+  ///
+  /// In en, this message translates to:
+  /// **'Add my idea'**
+  String get challengeAddIdea;
+
+  /// The round has no ideas.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no idea yet. Add one to start.'**
+  String get challengeNoIdeas;
+
+  /// Button: marks the user ready.
+  ///
+  /// In en, this message translates to:
+  /// **'I\'m ready'**
+  String get challengeReady;
+
+  /// Button: takes being ready back.
+  ///
+  /// In en, this message translates to:
+  /// **'Not ready yet'**
+  String get challengeNotReady;
+
+  /// How many members are ready.
+  ///
+  /// In en, this message translates to:
+  /// **'{ready} of {members} ready'**
+  String challengeReadyCount(int ready, int members);
+
+  /// Admin button: starts the round.
+  ///
+  /// In en, this message translates to:
+  /// **'Start now'**
+  String get challengeStart;
+
+  /// When the round starts.
+  ///
+  /// In en, this message translates to:
+  /// **'The round starts when everyone is ready.'**
+  String get challengeStartsWhenReady;
+
+  /// A single member cannot start.
+  ///
+  /// In en, this message translates to:
+  /// **'A round needs at least 2 members. Share the code to invite someone.'**
+  String get challengeNeedsMembers;
+
+  /// Admin: mode and time of the round.
+  ///
+  /// In en, this message translates to:
+  /// **'Round settings'**
+  String get challengeSettings;
+
+  /// Button: saves the settings of the round.
+  ///
+  /// In en, this message translates to:
+  /// **'Save settings'**
+  String get challengeSettingsSave;
+
+  /// Note in the settings of the round.
+  ///
+  /// In en, this message translates to:
+  /// **'After a change everyone confirms again that they are ready.'**
+  String get challengeSettingsNote;
+
+  /// Countdown for screen readers.
+  ///
+  /// In en, this message translates to:
+  /// **'Time left: {minutes} min {seconds} s'**
+  String challengeTimeLeftLabel(int minutes, int seconds);
+
+  /// Announced a minute before the end.
+  ///
+  /// In en, this message translates to:
+  /// **'One minute left'**
+  String get challengeOneMinuteLeft;
+
+  /// Announced 10 seconds before the end.
+  ///
+  /// In en, this message translates to:
+  /// **'10 seconds left'**
+  String get challengeTenSecondsLeft;
+
+  /// The time of the round is over.
+  ///
+  /// In en, this message translates to:
+  /// **'Time\'s up!'**
+  String get challengeTimeOver;
+
+  /// Shown for the moment between the end and the reveal.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving the last strokes…'**
+  String get challengeTimeOverMessage;
+
+  /// Button: votes for more time.
+  ///
+  /// In en, this message translates to:
+  /// **'+{minutes} min'**
+  String challengeMoreTime(int minutes);
+
+  /// Screen reader label of the button for more time.
+  ///
+  /// In en, this message translates to:
+  /// **'Vote for {minutes} more minutes. {votes} of {members} voted.'**
+  String challengeMoreTimeLabel(int minutes, int votes, int members);
+
+  /// The vote for more time passed.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} more minutes!'**
+  String challengeMoreTimeAdded(int minutes);
+
+  /// Versus mode: who is drawing right now.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{names} is drawing…} other{{names} are drawing…}}'**
+  String challengeDrawingNow(int count, String names);
+
+  /// Versus mode: shown while drawing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody sees your drawing before the reveal.'**
+  String get challengeSecret;
+
+  /// Title of the reveal in team mode.
+  ///
+  /// In en, this message translates to:
+  /// **'Look what you made!'**
+  String get challengeRevealTeam;
+
+  /// Title of the reveal in versus mode.
+  ///
+  /// In en, this message translates to:
+  /// **'The big reveal!'**
+  String get challengeRevealVersus;
+
+  /// The drawings of a round did not load.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load the drawings.'**
+  String get challengeArtError;
+
+  /// A round without drawings.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody drew anything this time.'**
+  String get challengeNoDrawings;
+
+  /// Label of the user's own drawing.
+  ///
+  /// In en, this message translates to:
+  /// **'Your drawing'**
+  String get challengeYourDrawing;
+
+  /// Label of a drawing.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}\'s drawing'**
+  String challengeDrawingOf(String name);
+
+  /// Label of the drawing of a team round.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone\'s drawing'**
+  String get challengeTeamDrawing;
+
+  /// Name of someone who left the board.
+  ///
+  /// In en, this message translates to:
+  /// **'Former member'**
+  String get formerMember;
+
+  /// Badge.
+  ///
+  /// In en, this message translates to:
+  /// **'Most creative'**
+  String get badgeCreative;
+
+  /// Badge.
+  ///
+  /// In en, this message translates to:
+  /// **'Best colors'**
+  String get badgeColors;
+
+  /// Badge.
+  ///
+  /// In en, this message translates to:
+  /// **'Made me laugh'**
+  String get badgeFunny;
+
+  /// Badge.
+  ///
+  /// In en, this message translates to:
+  /// **'Closest to the idea'**
+  String get badgeClosest;
+
+  /// How badges work.
+  ///
+  /// In en, this message translates to:
+  /// **'Give each badge once, to any drawing but your own. It stays there.'**
+  String get challengeBadgesHint;
+
+  /// Button: opens the badges for a drawing.
+  ///
+  /// In en, this message translates to:
+  /// **'Give a badge'**
+  String get challengeGiveBadge;
+
+  /// Title of the sheet with the badges.
+  ///
+  /// In en, this message translates to:
+  /// **'A badge for {name}'**
+  String challengeGiveBadgeTitle(String name);
+
+  /// State of a badge.
+  ///
+  /// In en, this message translates to:
+  /// **'You gave it to this drawing'**
+  String get challengeBadgeHere;
+
+  /// State of a badge.
+  ///
+  /// In en, this message translates to:
+  /// **'You gave it to another drawing'**
+  String get challengeBadgeElsewhere;
+
+  /// Admin button: opens the next round.
+  ///
+  /// In en, this message translates to:
+  /// **'New round'**
+  String get challengeNewRound;
+
+  /// Button in the sheet for a new round.
+  ///
+  /// In en, this message translates to:
+  /// **'Open round {number}'**
+  String challengeNewRoundOpen(int number);
+
+  /// Shown to members after the reveal.
+  ///
+  /// In en, this message translates to:
+  /// **'An admin can open the next round.'**
+  String get challengeWaitAdmin;
+
+  /// The board played all its rounds.
+  ///
+  /// In en, this message translates to:
+  /// **'That was the last round: a board has {max} at most.'**
+  String challengeLastRound(int max);
+
+  /// Menu entry and title: rounds played so far.
+  ///
+  /// In en, this message translates to:
+  /// **'All rounds'**
+  String get challengeRounds;
+
+  /// No round was drawn yet.
+  ///
+  /// In en, this message translates to:
+  /// **'No rounds yet. They show up here after their reveal.'**
+  String get challengeRoundsEmpty;
+
+  /// The rounds did not load.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load the rounds'**
+  String get challengeRoundsError;
+
+  /// The current round did not load.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load the challenge'**
+  String get challengeLoadError;
+
+  /// Challenge tips: the idea card.
+  ///
+  /// In en, this message translates to:
+  /// **'This is the idea you\'ll draw. The one with the most votes wins'**
+  String get tipChallengeIdea;
+
+  /// Challenge tips: adding an idea.
+  ///
+  /// In en, this message translates to:
+  /// **'Want something else? Add an idea and vote for it'**
+  String get tipChallengeChange;
+
+  /// Challenge tips: the ready button.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap here when you\'re ready. The clock starts once everyone is'**
+  String get tipChallengeReady;
+
+  /// Challenge tips: the room menu.
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier rounds are in here, and so is the vote to finish the board'**
+  String get tipChallengeMenu;
+
+  /// Board error: the round is in another phase.
+  ///
+  /// In en, this message translates to:
+  /// **'The round has moved on. This is how it stands now.'**
+  String get boardErrorRoundMoved;
+
+  /// Board error: strokes saved after the end of the round.
+  ///
+  /// In en, this message translates to:
+  /// **'Your last strokes didn\'t arrive in time.'**
+  String get boardErrorRoundTimeOver;
+
+  /// Board error: no random idea left.
+  ///
+  /// In en, this message translates to:
+  /// **'No ideas left here. Try another mood.'**
+  String get boardErrorNoPrompt;
+
+  /// Board error: the own idea was refused.
+  ///
+  /// In en, this message translates to:
+  /// **'This idea can\'t be used. Write up to {max} characters.'**
+  String boardErrorInvalidIdea(int max);
+
+  /// Board error: no more time possible.
+  ///
+  /// In en, this message translates to:
+  /// **'You can ask for more time once per round, in its last 2 minutes.'**
+  String get boardErrorExtension;
+
+  /// Board error: each badge once per round.
+  ///
+  /// In en, this message translates to:
+  /// **'You already gave this badge to another drawing.'**
+  String get boardErrorBadgeGiven;
 }
 
 class _AppLocalizationsDelegate

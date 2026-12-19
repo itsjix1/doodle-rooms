@@ -16,6 +16,10 @@ abstract interface class DraftStore {
 
   Future<void> clear(String key);
 
+  /// Removes the drafts whose key starts with [prefix], except the one under
+  /// [keep].
+  Future<void> clearOthers(String prefix, {String? keep});
+
   /// Removes every draft of [userId] (see [draftKey]).
   Future<void> clearUser(String userId);
 }
@@ -108,19 +112,23 @@ class FileDraftStore implements DraftStore {
   });
 
   @override
-  Future<void> clearUser(String userId) async {
-    final prefix = _userPrefix(userId);
+  Future<void> clearUser(String userId) => clearOthers(_userPrefix(userId));
+
+  @override
+  Future<void> clearOthers(String prefix, {String? keep}) async {
     // Let writes that already started finish, so none reappears after.
     await Future.wait([
       for (final MapEntry(:key, :value) in _pending.entries.toList())
-        if (key.startsWith(prefix)) value.then((_) {}, onError: (_) {}),
+        if (key.startsWith(prefix) && key != keep)
+          value.then((_) {}, onError: (_) {}),
     ]);
     final folder = await _folder();
     if (!await folder.exists()) return;
     final safePrefix = _safeName(prefix);
+    final kept = keep == null ? null : '${_safeName(keep)}.json';
     await for (final entry in folder.list()) {
       final name = entry.path.split(Platform.pathSeparator).last;
-      if (entry is File && name.startsWith(safePrefix)) {
+      if (entry is File && name.startsWith(safePrefix) && name != kept) {
         await _deleteQuietly(entry);
       }
     }

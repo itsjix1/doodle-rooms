@@ -18,6 +18,12 @@ import '../../canvas/application/canvas_providers.dart';
 import '../../canvas/presentation/canvas_tools.dart';
 import '../../canvas/presentation/drawing_canvas.dart';
 import '../../canvas/presentation/room_canvas_widgets.dart';
+import '../../challenge/application/challenge_providers.dart';
+import '../../challenge/application/challenge_session.dart';
+import '../../challenge/domain/challenge.dart';
+import '../../challenge/presentation/challenge_room_view.dart';
+import '../../challenge/presentation/picking_view.dart';
+import '../../challenge/presentation/rounds_view.dart';
 import '../../live/application/board_live_session.dart';
 import '../../live/application/live_providers.dart';
 import '../../live/presentation/live_widgets.dart';
@@ -39,6 +45,7 @@ import '../../voice/presentation/voice_actions.dart';
 import '../../voice/presentation/voice_panel.dart';
 import '../../voice/presentation/voice_strip.dart';
 import '../application/boards_providers.dart';
+import '../data/room_tips_store.dart';
 import '../domain/board.dart';
 import '../domain/board_code.dart';
 import '../domain/board_failure.dart';
@@ -48,7 +55,7 @@ import 'widgets/finish_vote_widgets.dart';
 import 'widgets/member_avatar.dart';
 import 'widgets/members_sheet.dart';
 
-enum _RoomAction { share, members, voteFinish, cancelVote, tips, leave }
+enum _RoomAction { share, rounds, members, voteFinish, cancelVote, tips, leave }
 
 /// A board's room: the shared canvas with its tools, the members, and the
 /// board code.
@@ -64,6 +71,9 @@ enum _RoomAction { share, members, voteFinish, cancelVote, tips, leave }
 /// A scrapbook has photos and notes above the drawing ([ScrapbookSession]).
 /// They save themselves. A finished one can be shared as a picture.
 ///
+/// A challenge is played in rounds instead, each with its own canvas
+/// ([ChallengeSession]); its strokes save themselves too.
+///
 /// Members of a private live room can talk in voice ([VoiceController]);
 /// leaving the room leaves voice too.
 ///
@@ -73,7 +83,8 @@ enum _RoomAction { share, members, voteFinish, cancelVote, tips, leave }
 /// the app comes back from the background.
 ///
 /// The first time a user opens a live room, short tips point at the code,
-/// the tools, the save button and the menu; the menu can show them again.
+/// the tools, the save button and the menu; the menu can show them again. A
+/// challenge has tips of its own, shown while an idea is picked.
 class BoardRoomScreen extends ConsumerStatefulWidget {
   const BoardRoomScreen({super.key, required this.boardId});
 
@@ -93,6 +104,19 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
   /// The photos and notes; null when the board is not a scrapbook.
   ScrapbookSession? _scrapbook;
   ItemImages? _images;
+
+  /// The rounds; null when the board is not a challenge.
+  ChallengeSession? _challenge;
+  final _challengeTips = ChallengeTipTargets();
+
+  /// The last strokes of a round are being saved before leaving the room.
+  bool _closing = false;
+
+  /// How long leaving the room waits for them: they are kept as a draft too.
+  static const _closeTimeout = Duration(seconds: 4);
+
+  /// Who is here and the votes, whatever the type of the board.
+  RoomLive? get _roomLive => _challenge ?? _live;
 
   /// A picked photo is being made ready for its upload.
   bool _preparingPhoto = false;
@@ -153,13 +177,18 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
     // The app may be killed in the background: write the draft first.
     _lifecycle = AppLifecycleListener(
       onStateChange: (state) {
-        if (state != AppLifecycleState.resumed) _session?.flushDraft();
+        if (state != AppLifecycleState.resumed) {
+          _session?.flushDraft();
+          _challenge?.canvas?.flushDraft();
+        }
         _voice?.appLifecycleChanged(state);
         switch (state) {
           case AppLifecycleState.hidden || AppLifecycleState.paused:
+            if (!_wasInBackground) _challenge?.appPaused();
             _wasInBackground = true;
           case AppLifecycleState.resumed when _wasInBackground:
             _wasInBackground = false;
+            _challenge?.appResumed();
             _checkMembership();
           case _:
             break;
@@ -183,6 +212,7 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
     // Before the live channel: it lets go of an item still held.
     _scrapbook?.dispose();
     _images?.dispose();
+    _closeChallenge();
     _live?.dispose();
     _session?.dispose();
     super.dispose();
@@ -230,6 +260,7 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
     _removed = true;
     _membershipRetry?.cancel();
     _closeLive();
+    _closeChallenge();
     _closeVoice();
     _forgetPhotos();
     ref.invalidate(myBoardsProvider);
@@ -265,10 +296,15 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
       _openScrapbook(userId, readOnly: !live);
       _scrapbook!.updateMembers(room.members);
     }
+    if (room.board.type == BoardType.challenge) {
+      _openChallenge(userId, room.members, readOnly: !live);
+      _challenge!.updateMembers(room.members);
+    }
 
     if (!live) {
       session.finish();
       _scrapbook?.finish();
+      _challenge?.finish();
       _closeLive();
       _closeVoice();
       if (_wasLive! && room.board.isFinished && !_celebrated) {
@@ -286,11 +322,16 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
 
     final me = room.members.where((m) => m.userId == userId).firstOrNull;
     if (me == null) return;
-    _maybeShowTips(userId);
+    // Those of a challenge wait for an idea to be picked.
+    if (_challenge == null) _maybeShowTips(userId);
     if (room.board.visibility == BoardVisibility.private) {
       _openVoice();
     } else {
       _closeVoice();
+    }
+    if (_challenge != null) {
+      _rebuild();
+      return;
     }
     final existing = _live;
     if (existing != null) {
@@ -324,7 +365,7 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
       media: media,
       cache: cache,
       readOnly: readOnly,
-      onFailure: _onItemFailure,
+      onFailure: _onSaveFailure,
     );
     _images = ItemImages(
       media: media,
@@ -334,8 +375,59 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
     scrapbook.load();
   }
 
-  /// Something about a photo or note could not be saved.
-  void _onItemFailure(BoardFailure failure) {
+  void _openChallenge(
+    String userId,
+    List<BoardMember> members, {
+    required bool readOnly,
+  }) {
+    if (_challenge != null) return;
+    _challenge = ChallengeSession(
+      boardId: widget.boardId,
+      userId: userId,
+      members: members,
+      repository: ref.read(challengeRepositoryProvider),
+      drafts: ref.read(draftStoreProvider),
+      channels: ref.read(boardChannelFactoryProvider),
+      readOnly: readOnly,
+      onVotesChanged: _refreshVotes,
+      onMembersStale: _reloadRoom,
+      onMembershipDoubt: _checkMembership,
+      onBoardClosed: _reloadRoom,
+      onFailure: _onSaveFailure,
+    )..addListener(_onChallengeChanged);
+  }
+
+  void _closeChallenge() {
+    _challenge
+      ?..removeListener(_onChallengeChanged)
+      ..dispose();
+    _challenge = null;
+  }
+
+  void _reloadRoom() {
+    if (mounted) ref.invalidate(boardRoomProvider(widget.boardId));
+  }
+
+  /// The tips of a challenge point at things that are only there while an
+  /// idea is picked.
+  void _onChallengeChanged() {
+    final userId = ref.read(authUserIdProvider);
+    final challenge = _challenge;
+    if (!mounted || userId == null || challenge == null) return;
+    if (challenge.readOnly) return;
+    if (challenge.round?.phase == ChallengePhase.picking) {
+      _maybeShowTips(userId);
+    } else if (_showingTips && _tipsOverPicking) {
+      // The round started: there is drawing to do.
+      _showingTips = false;
+      _tipsChecked = false;
+      _rebuild();
+    }
+  }
+
+  /// Something that saves itself (a photo, a note, the strokes of a round)
+  /// could not be saved.
+  void _onSaveFailure(BoardFailure failure) {
     if (!mounted) return;
     _showMessage(
       context,
@@ -465,13 +557,23 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
     }
   }
 
+  RoomTips get _tips => _challenge == null ? RoomTips.room : RoomTips.challenge;
+
+  /// The tips on screen were opened while an idea was picked.
+  bool _tipsOverPicking = false;
+
+  void _showTips() => setState(() {
+    _showingTips = true;
+    _tipsOverPicking = _challenge?.round?.phase == ChallengePhase.picking;
+  });
+
   /// Shows the tips once per user, the first time they open a live room.
   Future<void> _maybeShowTips(String userId) async {
     if (_tipsChecked) return;
     _tipsChecked = true;
     final bool seen;
     try {
-      seen = await ref.read(roomTipsStoreProvider).hasSeen(userId);
+      seen = await ref.read(roomTipsStoreProvider).hasSeen(userId, _tips);
     } catch (_) {
       // Preferences unavailable: better no tips than tips every time.
       return;
@@ -482,7 +584,13 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
       if (!mounted || _session?.readOnly != false) return;
       if (ref.read(boardRoomProvider(widget.boardId)).value?.board.isLive() ??
           false) {
-        setState(() => _showingTips = true);
+        if (_challenge case final challenge?
+            when challenge.round?.phase != ChallengePhase.picking) {
+          // Too late for this round.
+          _tipsChecked = false;
+          return;
+        }
+        _showTips();
       }
     });
   }
@@ -491,7 +599,7 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
     setState(() => _showingTips = false);
     final userId = ref.read(authUserIdProvider);
     if (userId == null) return;
-    ref.read(roomTipsStoreProvider).markSeen(userId).ignore();
+    ref.read(roomTipsStoreProvider).markSeen(userId, _tips).ignore();
   }
 
   void _openVoice() {
@@ -585,6 +693,16 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
       context.canPop() ? context.pop() : context.go(AppRoutes.home);
 
   Future<void> _requestClose() async {
+    if (_challenge case final challenge? when challenge.hasUnsaved) {
+      if (_closing) return;
+      _closing = true;
+      await challenge.saveNow().timeout(
+        _closeTimeout,
+        onTimeout: () => BoardFailure.network,
+      );
+      _closing = false;
+      if (!mounted) return;
+    }
     final session = _session;
     if (session != null && session.hasUnsaved) {
       final choice = await showLeaveUnsavedDialog(context);
@@ -648,13 +766,14 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
       await ref.read(boardsRepositoryProvider).leaveBoard(widget.boardId);
       // Also for this user's other devices. Leaving took their finish vote
       // away.
-      if (_live case final live?) {
+      if (_roomLive case final live?) {
         live
           ..sendMemberRemoved(live.userId)
           ..sendVoteChanged();
       }
       // A draft for a board you left is of no use.
       await _session?.discardUnsaved();
+      await _challenge?.canvas?.discardUnsaved();
       _forgetPhotos();
       ref.invalidate(myBoardsProvider);
       if (mounted) context.go(AppRoutes.home);
@@ -680,6 +799,15 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
       _showMessage(context, l10n.leaveAddingTitle);
       return;
     }
+    // The vote may finish the board, and the round with it.
+    if (_challenge?.hasUnsaved ?? false) {
+      final failure = await _challenge?.saveNow();
+      if (!mounted) return;
+      if (failure != null) {
+        _showMessage(context, l10n.boardFailureMessage(failure));
+        return;
+      }
+    }
     if (session.hasUnsaved) {
       if (!await showSaveBeforeVoteDialog(context) || !mounted) return;
       if (!await _save() || !mounted) return;
@@ -702,7 +830,7 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
       final result = vote
           ? await repository.voteFinish(widget.boardId)
           : await repository.cancelFinishVote(widget.boardId);
-      _live?.sendVoteChanged();
+      _roomLive?.sendVoteChanged();
       if (!mounted) return;
       ref.invalidate(finishVotesProvider(widget.boardId));
       if (result.finished) {
@@ -736,7 +864,7 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
         if (hasVoice) {
           kickFromVoice(tokens, boardId: boardId, userId: userId).ignore();
         }
-        _live?.sendMemberRemoved(userId);
+        _roomLive?.sendMemberRemoved(userId);
         if (!mounted) return;
         ref
           ..invalidate(boardRoomProvider(boardId))
@@ -745,7 +873,7 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
     );
     // A removed member's finish vote went with them, and roles may have
     // changed.
-    _live?.sendVoteChanged();
+    _roomLive?.sendVoteChanged();
     if (mounted) ref.invalidate(finishVotesProvider(widget.boardId));
   }
 
@@ -772,12 +900,17 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
         : null;
     final voted = votes?.contains(userId) ?? false;
     final scrapbook = _scrapbook;
+    final challenge = _challenge;
 
     return ListenableBuilder(
-      listenable: Listenable.merge([session, live, scrapbook]),
+      listenable: Listenable.merge([session, live, scrapbook, challenge]),
       builder: (context, _) {
         final hasUnsaved =
-            (session?.hasUnsaved ?? false) || (scrapbook?.isAdding ?? false);
+            (session?.hasUnsaved ?? false) ||
+            (scrapbook?.isAdding ?? false) ||
+            // Leaving while a round is drawn saves what is new first.
+            challenge?.canvas != null;
+        final picking = challenge?.round?.phase == ChallengePhase.picking;
         final showTips = _showingTips && data != null && !readOnly;
         return PopScope(
           // Unsaved strokes: ask first. Opened without a page below (go):
@@ -808,7 +941,10 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
                       ? null
                       : _RoomTitle(board: data.board, codeKey: _codeKey),
                   actions: [
-                    if (data != null && session != null && !readOnly)
+                    if (data != null &&
+                        session != null &&
+                        !readOnly &&
+                        data.board.type != BoardType.challenge)
                       SaveDrawingButton(
                         key: _saveKey,
                         unsavedCount: session.unsavedCount,
@@ -831,12 +967,11 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
                         icon: const Icon(Icons.more_vert_rounded),
                         onSelected: (action) => switch (action) {
                           _RoomAction.share => _share(data.board),
+                          _RoomAction.rounds => showRounds(context, challenge!),
                           _RoomAction.members => _openMembers(),
                           _RoomAction.voteFinish => _voteFinish(),
                           _RoomAction.cancelVote => _changeVote(vote: false),
-                          _RoomAction.tips => setState(
-                            () => _showingTips = true,
-                          ),
+                          _RoomAction.tips => _showTips(),
                           _RoomAction.leave => _leave(),
                         },
                         itemBuilder: (context) => [
@@ -848,6 +983,15 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
                               title: Text(l10n.shareBoard),
                             ),
                           ),
+                          if (challenge != null)
+                            PopupMenuItem(
+                              value: _RoomAction.rounds,
+                              child: ListTile(
+                                contentPadding: EdgeInsets.zero,
+                                leading: const Icon(Icons.history_rounded),
+                                title: Text(l10n.challengeRounds),
+                              ),
+                            ),
                           if (isAdmin)
                             PopupMenuItem(
                               value: _RoomAction.members,
@@ -917,6 +1061,9 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
                         room: room,
                         session: session,
                         live: readOnly ? null : live,
+                        online: readOnly ? null : _roomLive?.onlineUserIds,
+                        challenge: challenge,
+                        challengeTips: _challengeTips,
                         voice: readOnly ? null : _voice,
                         onOpenVoicePanel: _openVoicePanel,
                         votes: votes,
@@ -950,12 +1097,33 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
                         target: _codeKey,
                         message: l10n.tipRoomCode,
                       ),
-                      CoachMarkStep(
-                        target: _toolsKey,
-                        message: l10n.tipToolbar,
-                      ),
-                      CoachMarkStep(target: _saveKey, message: l10n.tipSave),
-                      CoachMarkStep(target: _menuKey, message: l10n.tipMenu),
+                      if (challenge == null) ...[
+                        CoachMarkStep(
+                          target: _toolsKey,
+                          message: l10n.tipToolbar,
+                        ),
+                        CoachMarkStep(target: _saveKey, message: l10n.tipSave),
+                        CoachMarkStep(target: _menuKey, message: l10n.tipMenu),
+                      ] else ...[
+                        if (picking) ...[
+                          CoachMarkStep(
+                            target: _challengeTips.idea,
+                            message: l10n.tipChallengeIdea,
+                          ),
+                          CoachMarkStep(
+                            target: _challengeTips.change,
+                            message: l10n.tipChallengeChange,
+                          ),
+                          CoachMarkStep(
+                            target: _challengeTips.ready,
+                            message: l10n.tipChallengeReady,
+                          ),
+                        ],
+                        CoachMarkStep(
+                          target: _menuKey,
+                          message: l10n.tipChallengeMenu,
+                        ),
+                      ],
                     ],
                     onFinished: _finishTips,
                   ),
@@ -1105,6 +1273,9 @@ class _RoomBody extends StatelessWidget {
     required this.room,
     required this.session,
     required this.live,
+    required this.online,
+    required this.challenge,
+    required this.challengeTips,
     required this.voice,
     required this.onOpenVoicePanel,
     required this.votes,
@@ -1119,6 +1290,11 @@ class _RoomBody extends StatelessWidget {
   final BoardRoom room;
   final BoardCanvasSession session;
   final BoardLiveSession? live;
+
+  /// Members in the room now; null for a finished board.
+  final Set<String>? online;
+  final ChallengeSession? challenge;
+  final ChallengeTipTargets challengeTips;
   final VoiceController? voice;
   final VoidCallback onOpenVoicePanel;
   final Set<String>? votes;
@@ -1136,7 +1312,7 @@ class _RoomBody extends StatelessWidget {
       children: [
         _MembersStrip(
           room: room,
-          online: live?.onlineUserIds,
+          online: online,
           voice: voice,
           // Voice is for private rooms: public live rooms say so.
           voiceNote:
@@ -1147,31 +1323,46 @@ class _RoomBody extends StatelessWidget {
               ? 0
               : room.members.where((m) => votes.contains(m.userId)).length,
         ),
-        Expanded(
-          child: _CanvasArea(
-            session: session,
-            live: live,
-            voice: voice,
-            readOnly: readOnly,
-            scrapbook: scrapbook,
-            images: images,
-            members: room.members,
-          ),
-        ),
-        if (!readOnly)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
-            child: switch (scrapbook) {
-              null => CanvasTools(key: toolsKey, controller: session.canvas),
-              final scrapbook => ScrapbookTools(
-                key: toolsKey,
-                session: scrapbook,
-                controller: session.canvas,
-                actions: scrapbookActions,
-                preparing: preparingPhoto,
+        if (room.board.type == BoardType.challenge)
+          Expanded(
+            child: switch (challenge) {
+              final challenge? => ChallengeRoomView(
+                session: challenge,
+                isPrivate: room.board.visibility == BoardVisibility.private,
+                voice: voice,
+                tips: challengeTips,
               ),
+              // Closed a moment ago, on the way home.
+              null => const SizedBox.shrink(),
             },
+          )
+        else ...[
+          Expanded(
+            child: _CanvasArea(
+              session: session,
+              live: live,
+              voice: voice,
+              readOnly: readOnly,
+              scrapbook: scrapbook,
+              images: images,
+              members: room.members,
+            ),
           ),
+          if (!readOnly)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+              child: switch (scrapbook) {
+                null => CanvasTools(key: toolsKey, controller: session.canvas),
+                final scrapbook => ScrapbookTools(
+                  key: toolsKey,
+                  session: scrapbook,
+                  controller: session.canvas,
+                  actions: scrapbookActions,
+                  preparing: preparingPhoto,
+                ),
+              },
+            ),
+        ],
       ],
     );
   }
@@ -1295,99 +1486,63 @@ class _CanvasArea extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final textTheme = Theme.of(context).textTheme;
     final live = this.live;
     final scrapbook = this.scrapbook;
     final images = this.images;
 
-    return ListenableBuilder(
-      listenable: session,
-      builder: (context, _) => switch (session.loadState) {
-        CanvasLoadState.loading => Center(
-          child: Semantics(
-            liveRegion: true,
+    return CanvasLoadView(
+      session: session,
+      builder: (context) => Stack(
+        children: [
+          Positioned.fill(
+            child: DrawingCanvas(
+              controller: session.canvas,
+              semanticLabel: l10n.canvasLabel,
+            ),
+          ),
+          if (scrapbook != null && images != null)
+            Positioned.fill(
+              child: ItemsLayer(
+                session: scrapbook,
+                images: images,
+                controller: session.canvas,
+                members: members,
+              ),
+            ),
+          if (live != null)
+            Positioned.fill(
+              child: RemoteCursorsLayer(
+                session: live,
+                controller: session.canvas,
+              ),
+            ),
+          PositionedDirectional(
+            top: 8,
+            start: 0,
+            end: 0,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const SizedBox.square(
-                  dimension: 28,
-                  child: CircularProgressIndicator(strokeWidth: 3),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  l10n.canvasLoading,
-                  style: textTheme.bodyMedium?.copyWith(
-                    color: AppColors.mutedText,
-                  ),
-                ),
+                if (readOnly)
+                  const BoardFinishedBanner()
+                else ...[
+                  if (live?.status == LiveStatus.reconnecting)
+                    const Padding(
+                      padding: EdgeInsets.only(bottom: 6),
+                      child: LiveReconnectingPill(),
+                    ),
+                  if (voice case final voice?) VoiceStatusNotice(voice: voice),
+                  if (session.showDraftBanner)
+                    DraftBanner(onDismiss: session.dismissDraftBanner),
+                ],
+                if (scrapbook != null &&
+                    scrapbook.loadState == ItemsLoadState.failed)
+                  ItemsLoadFailedBanner(onRetry: scrapbook.load),
               ],
             ),
           ),
-        ),
-        CanvasLoadState.failed => PlaceholderView(
-          icon: Icons.cloud_off_rounded,
-          title: l10n.canvasLoadError,
-          message: l10n.boardFailureMessage(
-            session.loadFailure ?? BoardFailure.unknown,
-          ),
-          footer: FilledButton(
-            onPressed: session.load,
-            child: Text(l10n.retry),
-          ),
-        ),
-        CanvasLoadState.ready => Stack(
-          children: [
-            Positioned.fill(
-              child: DrawingCanvas(
-                controller: session.canvas,
-                semanticLabel: l10n.canvasLabel,
-              ),
-            ),
-            if (scrapbook != null && images != null)
-              Positioned.fill(
-                child: ItemsLayer(
-                  session: scrapbook,
-                  images: images,
-                  controller: session.canvas,
-                  members: members,
-                ),
-              ),
-            if (live != null)
-              Positioned.fill(
-                child: RemoteCursorsLayer(
-                  session: live,
-                  controller: session.canvas,
-                ),
-              ),
-            PositionedDirectional(
-              top: 8,
-              start: 0,
-              end: 0,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (readOnly)
-                    const BoardFinishedBanner()
-                  else ...[
-                    if (live?.status == LiveStatus.reconnecting)
-                      const Padding(
-                        padding: EdgeInsets.only(bottom: 6),
-                        child: LiveReconnectingPill(),
-                      ),
-                    if (voice case final voice?)
-                      VoiceStatusNotice(voice: voice),
-                    if (session.showDraftBanner)
-                      DraftBanner(onDismiss: session.dismissDraftBanner),
-                  ],
-                  if (scrapbook != null &&
-                      scrapbook.loadState == ItemsLoadState.failed)
-                    ItemsLoadFailedBanner(onRetry: scrapbook.load),
-                ],
-              ),
-            ),
-          ],
-        ),
-      },
+        ],
+      ),
     );
   }
 }

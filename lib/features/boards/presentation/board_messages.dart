@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../challenge/domain/challenge.dart'
+    show kIdeaMaxLength, kMaxChallengeCandidates, kMaxChallengeRounds;
 import '../../scrapbook/domain/board_item.dart'
     show kMaxBoardImages, kMaxBoardItems;
 import '../domain/board.dart';
@@ -45,6 +47,17 @@ extension BoardMessages on AppLocalizations {
         BoardFailure.itemGone => boardErrorItemGone,
         BoardFailure.notItemAuthor => boardErrorNotItemAuthor,
         BoardFailure.uploadRefused => boardErrorUploadRefused,
+        BoardFailure.roundMoved => boardErrorRoundMoved,
+        BoardFailure.roundTimeOver => boardErrorRoundTimeOver,
+        BoardFailure.candidateLimit => challengeIdeasFull(
+          kMaxChallengeCandidates,
+        ),
+        BoardFailure.noPromptAvailable => boardErrorNoPrompt,
+        BoardFailure.invalidIdea => boardErrorInvalidIdea(kIdeaMaxLength),
+        BoardFailure.notEnoughMembers => challengeNeedsMembers,
+        BoardFailure.extensionNotAvailable => boardErrorExtension,
+        BoardFailure.badgeAlreadyGiven => boardErrorBadgeGiven,
+        BoardFailure.roundLimit => challengeLastRound(kMaxChallengeRounds),
         BoardFailure.network => authErrorNetwork,
         BoardFailure.unknown => authErrorUnknown,
       };

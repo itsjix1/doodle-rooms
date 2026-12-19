@@ -1,5 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../challenge/domain/challenge.dart';
 import '../domain/board.dart';
 import '../domain/board_failure.dart';
 import 'board_error_mapper.dart';
@@ -9,11 +10,13 @@ import 'board_error_mapper.dart';
 /// Every method throws [BoardFailureException] on failure; callers never
 /// see backend-specific errors.
 abstract interface class BoardsRepository {
+  /// [challenge] sets up the first round of a challenge board.
   Future<Board> createBoard({
     required BoardType type,
     required String title,
     required int maxPlayers,
     required BoardVisibility visibility,
+    ChallengeOptions? challenge,
   });
 
   /// Joins the board with [code] (normalized by the server too). Returns
@@ -82,11 +85,16 @@ class SupabaseBoardsRepository implements BoardsRepository {
     required String title,
     required int maxPlayers,
     required BoardVisibility visibility,
+    ChallengeOptions? challenge,
   }) => _boardRpc('create_board', {
     'p_type': type.name,
     'p_title': title,
     'p_max_players': maxPlayers,
     'p_visibility': visibility.name,
+    if (challenge != null) ...{
+      'p_challenge_mode': challenge.mode.name,
+      'p_challenge_minutes': challenge.minutes,
+    },
   });
 
   @override
@@ -94,7 +102,9 @@ class SupabaseBoardsRepository implements BoardsRepository {
       _boardRpc('join_board_by_code', {'p_code': code});
 
   @override
-  Future<Board> quickMatch() => _boardRpc('quick_match');
+  Future<Board> quickMatch() =>
+      // Older apps do not say this, and are never matched with a challenge.
+      _boardRpc('quick_match', {'p_challenges': true});
 
   @override
   Future<void> leaveBoard(String boardId) => _guard(

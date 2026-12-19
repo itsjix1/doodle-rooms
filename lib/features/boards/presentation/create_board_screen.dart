@@ -7,11 +7,12 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
-import '../../../core/widgets/pill_label.dart';
 import '../../../core/widgets/task_scaffold.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../auth/presentation/widgets/form_error_banner.dart';
 import '../../auth/presentation/widgets/loading_button.dart';
+import '../../challenge/domain/challenge.dart';
+import '../../challenge/presentation/challenge_widgets.dart';
 import '../application/boards_providers.dart';
 import '../domain/board.dart';
 import '../domain/board_failure.dart';
@@ -24,7 +25,8 @@ const int _titleIdeaCount = 10;
 String normalizeBoardTitle(String title) =>
     title.trim().replaceAll(RegExp(r'\s+'), ' ');
 
-/// Form for a new board: type, title, player count and visibility.
+/// Form for a new board: type, title, player count and visibility, and for a
+/// challenge how its first round is played.
 class CreateBoardScreen extends ConsumerStatefulWidget {
   const CreateBoardScreen({
     super.key,
@@ -49,6 +51,7 @@ class _CreateBoardScreenState extends ConsumerState<CreateBoardScreen> {
 
   BoardType _type = BoardType.free;
   int _maxPlayers = kBoardMaxPlayers;
+  ChallengeOptions _challenge = const ChallengeOptions();
   int _titleIdea = -1;
   bool _loading = false;
   BoardFailure? _failure;
@@ -98,6 +101,7 @@ class _CreateBoardScreenState extends ConsumerState<CreateBoardScreen> {
             visibility: _type.isAlwaysPrivate
                 ? BoardVisibility.private
                 : _visibility,
+            challenge: _type == BoardType.challenge ? _challenge : null,
           );
       ref.invalidate(myBoardsProvider);
       if (!mounted) return;
@@ -160,6 +164,16 @@ class _CreateBoardScreenState extends ConsumerState<CreateBoardScreen> {
                   onSelected: _loading
                       ? null
                       : () => setState(() => _type = type),
+                ),
+                const SizedBox(height: 10),
+              ],
+              if (_type == BoardType.challenge) ...[
+                const SizedBox(height: 14),
+                ChallengeOptionsPicker(
+                  options: _challenge,
+                  onChanged: _loading
+                      ? null
+                      : (options) => setState(() => _challenge = options),
                 ),
                 const SizedBox(height: 10),
               ],
@@ -269,8 +283,7 @@ class _SectionLabel extends StatelessWidget {
   }
 }
 
-/// Selectable card for a board type. Types that are not available yet are
-/// shown disabled with a "Coming soon" badge.
+/// Selectable card for a board type.
 class _BoardTypeCard extends StatelessWidget {
   const _BoardTypeCard({
     required this.type,
@@ -286,7 +299,6 @@ class _BoardTypeCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final textTheme = Theme.of(context).textTheme;
-    final available = type.isAvailable;
 
     final card = Material(
       color: selected ? AppColors.pink : AppColors.surface,
@@ -299,7 +311,7 @@ class _BoardTypeCard extends StatelessWidget {
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: available ? onSelected : null,
+        onTap: onSelected,
         child: Padding(
           padding: const EdgeInsets.all(14),
           child: Row(
@@ -318,22 +330,9 @@ class _BoardTypeCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            l10n.boardTypeName(type),
-                            style: textTheme.titleMedium,
-                          ),
-                        ),
-                        if (!available) ...[
-                          const SizedBox(width: 8),
-                          PillLabel(
-                            text: l10n.soonBadge,
-                            backgroundColor: AppColors.mustard,
-                          ),
-                        ],
-                      ],
+                    Text(
+                      l10n.boardTypeName(type),
+                      style: textTheme.titleMedium,
                     ),
                     const SizedBox(height: 2),
                     Text(
@@ -360,8 +359,8 @@ class _BoardTypeCard extends StatelessWidget {
       button: true,
       inMutuallyExclusiveGroup: true,
       selected: selected,
-      enabled: available && onSelected != null,
-      child: available ? card : Opacity(opacity: 0.55, child: card),
+      enabled: onSelected != null,
+      child: card,
     );
   }
 }

@@ -521,4 +521,51 @@ void main() {
       );
     });
   });
+
+  group('rounds of a challenge', () {
+    test('every message survives the wire', () {
+      for (final change in RoundChange.values) {
+        final message = RoundChangedMessage(change, number: 3, revision: 17);
+        expect(message.event, change.event);
+        final decoded = _roundTrip(message)!.message as RoundChangedMessage;
+        expect(decoded.change, change);
+        expect([decoded.number, decoded.revision], [3, 17]);
+      }
+      final presence =
+          _roundTrip(const DrawingPresenceMessage(4))!.message
+              as DrawingPresenceMessage;
+      expect(presence.number, 4);
+    });
+
+    test('a vote for an idea is not a vote to finish the board', () {
+      expect(
+        _roundTrip(const VoteChangedMessage())!.message,
+        isA<VoteChangedMessage>(),
+      );
+      expect(
+        _roundTrip(
+          const RoundChangedMessage(RoundChange.votes, number: 1, revision: 2),
+        )!.message,
+        isA<RoundChangedMessage>(),
+      );
+    });
+
+    test('malformed ones are dropped', () {
+      for (final (event, fields) in [
+        (LiveEvent.roundChanged, <String, dynamic>{}),
+        (LiveEvent.roundChanged, {'n': 1}),
+        (LiveEvent.roundChanged, {'n': 0, 'rev': 1}),
+        (LiveEvent.candidateAdded, {'n': '1', 'rev': 1}),
+        (LiveEvent.voteChanged, {'n': 1, 'rev': -4}),
+        (LiveEvent.drawingPresence, <String, dynamic>{}),
+        (LiveEvent.drawingPresence, {'n': -1}),
+      ]) {
+        expect(
+          LiveEnvelope.decode(event, _payload(fields)),
+          isNull,
+          reason: '$event $fields',
+        );
+      }
+    });
+  });
 }

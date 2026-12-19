@@ -37,7 +37,7 @@ class PillLabel extends StatelessWidget {
               Icon(icon, size: 16, color: foregroundColor),
               const SizedBox(width: 6),
             ],
-            Text(text, style: style),
+            Flexible(child: Text(text, style: style)),
           ],
         ),
       ),

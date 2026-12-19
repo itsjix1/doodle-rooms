@@ -2,14 +2,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../auth/domain/profile.dart' show parseHexColor;
 
-/// Kind of board. [challenge] is planned; it cannot be created yet.
+/// Kind of board.
 enum BoardType {
   free,
   scrapbook,
   challenge;
-
-  /// Types that can be created in this version of the app.
-  bool get isAvailable => this != BoardType.challenge;
 
   /// Boards of this type have no public option and are never in quick match.
   bool get isAlwaysPrivate => this == BoardType.scrapbook;

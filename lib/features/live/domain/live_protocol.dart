@@ -3,6 +3,7 @@ import 'dart:ui';
 import '../../canvas/domain/canvas_space.dart';
 import '../../canvas/domain/save_batches.dart';
 import '../../canvas/domain/stroke.dart';
+import '../../challenge/domain/challenge.dart' show kMaxChallengeRounds;
 import '../../scrapbook/domain/board_item.dart';
 
 /// Version every live message carries as "v". Messages with another
@@ -28,6 +29,15 @@ abstract final class LiveEvent {
   static const String itemRemove = 'item_remove';
   static const String itemLock = 'item_lock';
   static const String itemUnlock = 'item_unlock';
+
+  // Rounds of a challenge board. A change of votes in a round is
+  // [voteChanged] with the fields of a round.
+  static const String roundChanged = 'round_changed';
+  static const String candidateAdded = 'candidate_added';
+  static const String readyChanged = 'ready_changed';
+  static const String extensionVote = 'extension_vote';
+  static const String badgeGiven = 'badge_given';
+  static const String drawingPresence = 'drawing_presence';
 }
 
 /// Limits on what is sent and accepted. Anything bigger is ignored.
@@ -365,6 +375,62 @@ class ItemUnlockMessage extends LiveItemMessage {
   Map<String, dynamic> fields() => {'id': itemId};
 }
 
+/// What changed in a round of a challenge board.
+enum RoundChange {
+  /// Its phase, its settings, or there is a new round.
+  round(LiveEvent.roundChanged),
+  candidateAdded(LiveEvent.candidateAdded),
+  votes(LiveEvent.voteChanged),
+  ready(LiveEvent.readyChanged),
+  extensionVote(LiveEvent.extensionVote),
+  badgeGiven(LiveEvent.badgeGiven);
+
+  const RoundChange(this.event);
+
+  final String event;
+}
+
+/// About the rounds of a challenge board.
+sealed class LiveRoundMessage extends LiveMessage {
+  const LiveRoundMessage();
+}
+
+/// Round [number] of the board changed and is now at [revision].
+///
+/// Only a hint: whoever has an older state reads it from the server, so a
+/// message that is lost, late or made up never changes what a member sees.
+class RoundChangedMessage extends LiveRoundMessage {
+  const RoundChangedMessage(
+    this.change, {
+    required this.number,
+    required this.revision,
+  });
+
+  final RoundChange change;
+  final int number;
+  final int revision;
+
+  @override
+  String get event => change.event;
+
+  @override
+  Map<String, dynamic> fields() => {'n': number, 'rev': revision};
+}
+
+/// The sender is drawing in versus round [number]. Says nothing about what:
+/// no stroke of a versus round is sent before its reveal.
+class DrawingPresenceMessage extends LiveRoundMessage {
+  const DrawingPresenceMessage(this.number);
+
+  final int number;
+
+  @override
+  String get event => LiveEvent.drawingPresence;
+
+  @override
+  Map<String, dynamic> fields() => {'n': number};
+}
+
 /// Splits [strokes] into groups small enough for one message.
 List<List<Stroke>> strokeMessageBatches(List<Stroke> strokes) =>
     buildSaveBatches(
@@ -447,7 +513,9 @@ LiveMessage? _decodeMessage(String event, Map<dynamic, dynamic> p) {
       if (!_inX(x.toDouble()) || !_inY(y.toDouble())) return null;
       return CursorMessage(x.toDouble(), y.toDouble());
     case LiveEvent.voteChanged:
-      return const VoteChangedMessage();
+      // Without a round: the votes to finish the board.
+      if (p['n'] == null) return const VoteChangedMessage();
+      return _roundChanged(RoundChange.votes, p);
     case LiveEvent.memberRemoved:
       final memberId = _token(p['m']);
       return memberId == null ? null : MemberRemovedMessage(memberId);
@@ -465,9 +533,35 @@ LiveMessage? _decodeMessage(String event, Map<dynamic, dynamic> p) {
     case LiveEvent.itemUnlock:
       final id = _objectId(p['id']);
       return id == null ? null : ItemUnlockMessage(id);
+    case LiveEvent.roundChanged:
+      return _roundChanged(RoundChange.round, p);
+    case LiveEvent.candidateAdded:
+      return _roundChanged(RoundChange.candidateAdded, p);
+    case LiveEvent.readyChanged:
+      return _roundChanged(RoundChange.ready, p);
+    case LiveEvent.extensionVote:
+      return _roundChanged(RoundChange.extensionVote, p);
+    case LiveEvent.badgeGiven:
+      return _roundChanged(RoundChange.badgeGiven, p);
+    case LiveEvent.drawingPresence:
+      final number = _roundNumber(p['n']);
+      return number == null ? null : DrawingPresenceMessage(number);
   }
   return null;
 }
+
+RoundChangedMessage? _roundChanged(
+  RoundChange change,
+  Map<dynamic, dynamic> p,
+) {
+  final number = _roundNumber(p['n']);
+  final revision = p['rev'];
+  if (number == null || revision is! int || revision < 1) return null;
+  return RoundChangedMessage(change, number: number, revision: revision);
+}
+
+int? _roundNumber(Object? value) =>
+    value is int && value >= 1 && value <= kMaxChallengeRounds ? value : null;
 
 String? _token(Object? value) =>
     value is String &&

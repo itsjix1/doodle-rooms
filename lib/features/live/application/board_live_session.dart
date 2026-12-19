@@ -62,6 +62,25 @@ abstract interface class LiveItemsListener {
   void liveMembersLeft(Set<String> userIds);
 }
 
+/// What a board's room needs from its live side, whatever the type of the
+/// board.
+abstract interface class RoomLive implements Listenable {
+  String get userId;
+  LiveStatus get status;
+
+  /// Members in the room right now, this user included.
+  Set<String> get onlineUserIds;
+
+  /// The current members (after the room was read again).
+  void updateMembers(List<BoardMember> members);
+
+  /// Announces that the votes to finish the board changed.
+  void sendVoteChanged();
+
+  /// Announces that [memberId] was removed, or left (this user).
+  void sendMemberRemoved(String memberId);
+}
+
 class _Signal extends ChangeNotifier {
   void ping() => notifyListeners();
 }
@@ -109,7 +128,8 @@ const int _kMaxRemoteStrokes = 20000;
 ///
 /// Messages that do not decode, have another version, break the limits, or
 /// come from someone who is not a current member are ignored.
-class BoardLiveSession extends ChangeNotifier implements LocalStrokeListener {
+class BoardLiveSession extends ChangeNotifier
+    implements LocalStrokeListener, RoomLive {
   BoardLiveSession({
     required this.boardId,
     required this.me,
@@ -177,9 +197,11 @@ class BoardLiveSession extends ChangeNotifier implements LocalStrokeListener {
 
   CanvasController get canvas => canvasSession.canvas;
   DrawingDocument get document => canvas.document;
+  @override
   String get userId => me.userId;
 
   LiveStatus _status = LiveStatus.connecting;
+  @override
   LiveStatus get status => _status;
   bool get isConnected => _status == LiveStatus.connected;
 
@@ -188,6 +210,7 @@ class BoardLiveSession extends ChangeNotifier implements LocalStrokeListener {
 
   /// Members in the room right now: this user, and the others as last
   /// seen (kept while reconnecting).
+  @override
   Set<String> get onlineUserIds => {
     for (final id in _present)
       if (_members.containsKey(id)) id,
@@ -307,7 +330,7 @@ class BoardLiveSession extends ChangeNotifier implements LocalStrokeListener {
 
   // --- Members -------------------------------------------------------------
 
-  /// The current members (after the room was read again).
+  @override
   void updateMembers(List<BoardMember> members) {
     if (_closed) return;
     final before = _members.keys.toSet();
@@ -439,10 +462,10 @@ class BoardLiveSession extends ChangeNotifier implements LocalStrokeListener {
     }
   }
 
-  /// Announces that finish votes changed (after voting or cancelling).
+  @override
   void sendVoteChanged() => _send(const VoteChangedMessage());
 
-  /// Announces that [memberId] was removed, or left (this user).
+  @override
   void sendMemberRemoved(String memberId) =>
       _send(MemberRemovedMessage(memberId));
 
@@ -693,6 +716,9 @@ class BoardLiveSession extends ChangeNotifier implements LocalStrokeListener {
         }
       case LiveItemMessage():
         items?.liveItemMessage(sender, message);
+      case LiveRoundMessage():
+        // Handled by the session of the challenge, which owns the channel.
+        break;
     }
   }
 

@@ -42,7 +42,9 @@ void main() {
     drafts = MemoryDraftStore()
       ..drafts[myDraft] = [_stroke]
       ..drafts[otherDraft] = [_stroke];
-    tips = MemoryRoomTipsStore()..seen.addAll(['user-1', 'user-2']);
+    tips = MemoryRoomTipsStore()
+      ..seen.addAll(['user-1', 'user-2'])
+      ..seenChallenge.addAll(['user-1', 'user-2']);
     scrapbook = FakeScrapbook();
     media = scrapbook.cache..files['b1/photo.jpg'] = Uint8List(1);
   });
@@ -50,6 +52,7 @@ void main() {
   void expectDeviceCleaned() {
     expect(drafts.drafts.keys, [otherDraft]);
     expect(tips.seen, {'user-2'});
+    expect(tips.seenChallenge, {'user-2'});
     expect(media.files, isEmpty);
   }
 

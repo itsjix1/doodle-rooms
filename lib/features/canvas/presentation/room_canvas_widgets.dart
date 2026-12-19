@@ -3,7 +3,11 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/placeholder_view.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../boards/domain/board_failure.dart';
+import '../../boards/presentation/board_messages.dart';
+import '../application/board_canvas_session.dart';
 
 /// Pink "Save" pill for the top bar, with a badge counting unsaved
 /// strokes.
@@ -175,4 +179,61 @@ Future<LeaveUnsavedChoice?> showLeaveUnsavedDialog(BuildContext context) {
       );
     },
   );
+}
+
+/// Shows the canvas of [session] once its strokes are loaded; until then
+/// that they are loading, or why they could not be.
+class CanvasLoadView extends StatelessWidget {
+  const CanvasLoadView({
+    super.key,
+    required this.session,
+    required this.builder,
+  });
+
+  final BoardCanvasSession session;
+  final WidgetBuilder builder;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    return ListenableBuilder(
+      listenable: session,
+      builder: (context, _) => switch (session.loadState) {
+        CanvasLoadState.loading => Center(
+          child: Semantics(
+            liveRegion: true,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const SizedBox.square(
+                  dimension: 28,
+                  child: CircularProgressIndicator(strokeWidth: 3),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  l10n.canvasLoading,
+                  style: textTheme.bodyMedium?.copyWith(
+                    color: AppColors.mutedText,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        CanvasLoadState.failed => PlaceholderView(
+          icon: Icons.cloud_off_rounded,
+          title: l10n.canvasLoadError,
+          message: l10n.boardFailureMessage(
+            session.loadFailure ?? BoardFailure.unknown,
+          ),
+          footer: FilledButton(
+            onPressed: session.load,
+            child: Text(l10n.retry),
+          ),
+        ),
+        CanvasLoadState.ready => builder(context),
+      },
+    );
+  }
 }

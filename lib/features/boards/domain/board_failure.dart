@@ -55,6 +55,31 @@ enum BoardFailure {
   /// user is not a member any more.
   uploadRefused,
 
+  // Challenge boards:
+
+  /// Someone else was faster: the round is already in another phase.
+  roundMoved,
+
+  /// The round ended before the strokes arrived.
+  roundTimeOver,
+
+  /// The round has as many ideas as it can have.
+  candidateLimit,
+
+  /// No idea left for this mood.
+  noPromptAvailable,
+  invalidIdea,
+  notEnoughMembers,
+
+  /// More time can only be asked for at the end of a team round, once.
+  extensionNotAvailable,
+
+  /// The user gave this badge to another drawing.
+  badgeAlreadyGiven,
+
+  /// The board played all of its rounds.
+  roundLimit,
+
   network,
   unknown,
 }

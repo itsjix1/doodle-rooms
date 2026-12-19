@@ -7,8 +7,8 @@ import '../domain/board_failure.dart';
 
 /// Error codes raised by the board and stroke RPCs as the exception
 /// message. See `supabase/migrations/*_create_boards.sql` and
-/// `*_create_board_strokes.sql`, `*_join_attempt_limit.sql` and
-/// `*_board_items.sql`.
+/// `*_create_board_strokes.sql`, `*_join_attempt_limit.sql`,
+/// `*_board_items.sql` and `*_challenge_*.sql`.
 const Map<String, BoardFailure> boardRpcErrorCodes = {
   'not_authenticated': BoardFailure.notSignedIn,
   'profile_required': BoardFailure.profileRequired,
@@ -42,6 +42,28 @@ const Map<String, BoardFailure> boardRpcErrorCodes = {
   'item_not_found': BoardFailure.itemGone,
   'not_item_author': BoardFailure.notItemAuthor,
   'media_missing': BoardFailure.uploadRefused,
+  'invalid_round_mode': BoardFailure.invalidSettings,
+  'invalid_round_minutes': BoardFailure.invalidSettings,
+  'invalid_mood': BoardFailure.invalidSettings,
+  'invalid_badge': BoardFailure.invalidSettings,
+  'not_a_challenge': BoardFailure.invalidSettings,
+  'own_ideas_private_only': BoardFailure.invalidSettings,
+  'badge_own_drawing': BoardFailure.invalidSettings,
+  'round_not_picking': BoardFailure.roundMoved,
+  'round_not_drawing': BoardFailure.roundMoved,
+  'round_not_over': BoardFailure.roundMoved,
+  'badges_not_open': BoardFailure.roundMoved,
+  'candidate_not_found': BoardFailure.roundMoved,
+  'drawing_not_found': BoardFailure.roundMoved,
+  'round_time_over': BoardFailure.roundTimeOver,
+  'round_limit': BoardFailure.roundLimit,
+  'candidate_limit': BoardFailure.candidateLimit,
+  'no_candidates': BoardFailure.noPromptAvailable,
+  'no_prompt_available': BoardFailure.noPromptAvailable,
+  'invalid_idea': BoardFailure.invalidIdea,
+  'not_enough_members': BoardFailure.notEnoughMembers,
+  'extension_not_available': BoardFailure.extensionNotAvailable,
+  'badge_already_given': BoardFailure.badgeAlreadyGiven,
 };
 
 /// Maps any error thrown while talking to the board RPCs to a

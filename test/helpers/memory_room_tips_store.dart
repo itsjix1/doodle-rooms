@@ -9,13 +9,25 @@ class MemoryRoomTipsStore implements RoomTipsStore {
   final bool seenByEveryone;
   final Set<String> seen = {};
 
-  @override
-  Future<bool> hasSeen(String userId) async =>
-      seenByEveryone || seen.contains(userId);
+  /// Users who have seen the tips of a challenge.
+  final Set<String> seenChallenge = {};
+
+  Set<String> _of(RoomTips tips) => switch (tips) {
+    RoomTips.room => seen,
+    RoomTips.challenge => seenChallenge,
+  };
 
   @override
-  Future<void> markSeen(String userId) async => seen.add(userId);
+  Future<bool> hasSeen(String userId, RoomTips tips) async =>
+      seenByEveryone || _of(tips).contains(userId);
 
   @override
-  Future<void> forget(String userId) async => seen.remove(userId);
+  Future<void> markSeen(String userId, RoomTips tips) async =>
+      _of(tips).add(userId);
+
+  @override
+  Future<void> forget(String userId) async {
+    seen.remove(userId);
+    seenChallenge.remove(userId);
+  }
 }

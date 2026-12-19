@@ -4,6 +4,7 @@ import 'package:doodle_rooms/core/localization/locale_provider.dart';
 import 'package:doodle_rooms/core/router/app_routes.dart';
 import 'package:doodle_rooms/features/boards/domain/board.dart';
 import 'package:doodle_rooms/features/boards/domain/board_failure.dart';
+import 'package:doodle_rooms/features/challenge/domain/challenge.dart';
 import 'package:doodle_rooms/features/boards/presentation/quick_match_screen.dart';
 import 'package:doodle_rooms/features/canvas/presentation/drawing_canvas.dart';
 import 'package:flutter/services.dart';
@@ -149,8 +150,6 @@ void main() {
         tester.widget<TextFormField>(titleField).controller!.text,
         isNotEmpty,
       );
-      // Challenges are not there yet.
-      expect(find.text('قريباً'), findsOneWidget);
       expect(
         find.text('الدردشة الصوتية متاحة في الغرف الخاصة فقط.'),
         findsOneWidget,
@@ -160,10 +159,8 @@ void main() {
         findsOneWidget,
       );
 
-      // Unavailable types cannot be selected.
-      await tester.tap(find.text('تحدٍّ'));
-      await tester.pump();
-      expect(find.byIcon(Icons.check_circle_rounded), findsOneWidget);
+      // Rounds are for challenges only.
+      expect(find.text('وقت الجولة'), findsNothing);
 
       await tester.enterText(titleField, '  حديقة   الألوان ');
       await tapCentered(tester, find.text('2'));
@@ -182,6 +179,7 @@ void main() {
       expect(call.title, 'حديقة الألوان');
       expect(call.maxPlayers, 2);
       expect(call.visibility, BoardVisibility.public);
+      expect(boards.createdChallenges.single, isNull);
       // The room opens, and the new board is on home afterwards.
       expect(find.byType(DrawingCanvas), findsOneWidget);
       expect(find.text('حديقة الألوان'), findsOneWidget);
@@ -215,6 +213,27 @@ void main() {
       expect(call.type, BoardType.scrapbook);
       expect(call.visibility, BoardVisibility.private);
       expect(find.text('NEWC-DE22'), findsOneWidget);
+    });
+
+    testWidgets('a challenge has a mode and a time per round', (tester) async {
+      final container = await pump(tester);
+      await goTo(tester, container, AppRoutes.create);
+
+      await tapCentered(tester, find.text('تحدٍّ'));
+      await tester.pump();
+      // Public ones are fine: quick match finds them.
+      expect(find.text('عامة'), findsOneWidget);
+      await tapCentered(tester, find.text('مواجهة'));
+      await tester.pump();
+      await tapCentered(tester, find.text('15 دقيقة'));
+      await tester.pump();
+
+      await tapCentered(tester, filled('إنشاء اللوحة'));
+      await tester.pump(const Duration(seconds: 1));
+      expect(boards.createCalls.single.type, BoardType.challenge);
+      final options = boards.createdChallenges.single!;
+      expect(options.mode, ChallengeMode.versus);
+      expect(options.minutes, 15);
     });
 
     testWidgets('requires a title', (tester) async {

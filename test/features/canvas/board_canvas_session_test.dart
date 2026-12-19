@@ -95,6 +95,58 @@ void main() {
   });
 
   group('saving', () {
+    test('can keep the last strokes unsaved, and undoable', () async {
+      await session.load();
+      draw(8);
+      expect(await session.save(keepLast: 5), isNull);
+      expect(server.saved(_board), hasLength(3));
+      expect(session.canvas.document.committedCount, 3);
+      expect(session.canvas.document.unsavedCount, 5);
+      for (var i = 0; i < 5; i++) {
+        expect(session.canvas.canUndo, isTrue);
+        session.canvas.undo();
+      }
+      expect(session.canvas.canUndo, isFalse);
+      expect(await session.save(keepLast: 5), isNull);
+      expect(server.saved(_board), hasLength(3));
+    });
+
+    test('strokes that are being saved cannot be undone', () async {
+      await session.load();
+      draw(7);
+      server.gate = Completer<void>();
+      final saving = session.save(keepLast: 5);
+      for (var i = 0; i < 10; i++) {
+        session.canvas.undo();
+      }
+      expect(session.canvas.document.unsavedCount, 2);
+      draw(1);
+      server.gate!.complete();
+      expect(await saving, isNull);
+      expect(server.saved(_board), hasLength(2));
+      expect(session.canvas.document.unsavedCount, 1);
+      expect(session.canvas.canUndo, isTrue);
+    });
+
+    test('a locked canvas takes no more strokes but still saves', () async {
+      await session.load();
+      draw(1);
+      session.canvas
+        ..strokeStart(const Offset(40, 40))
+        ..strokeUpdate(const Offset(80, 80));
+      session.locked = true;
+      // The stroke under the finger is kept.
+      expect(session.canvas.document.unsavedCount, 2);
+      draw(1);
+      expect(session.canvas.document.unsavedCount, 2);
+      expect(await session.save(), isNull);
+      expect(server.saved(_board), hasLength(2));
+
+      session.locked = false;
+      draw(1);
+      expect(session.canvas.document.unsavedCount, 1);
+    });
+
     test('moves unsaved strokes to committed, same ids, in order', () async {
       await session.load();
       draw(3);
@@ -294,6 +346,17 @@ void main() {
       expect(await store.load('k'), [_s('a'), _s('b')]);
       await store.clear('k');
       expect(await store.load('k'), isEmpty);
+    });
+
+    test('clears the drafts under a prefix, all but one', () async {
+      for (final key in ['u/b#1', 'u/b#2', 'u/b#3', 'u/c']) {
+        await store.save(key, [_s('a')]);
+      }
+      await store.clearOthers('u/b#', keep: 'u/b#2');
+      expect(await store.load('u/b#1'), isEmpty);
+      expect(await store.load('u/b#2'), hasLength(1));
+      expect(await store.load('u/b#3'), isEmpty);
+      expect(await store.load('u/c'), hasLength(1));
     });
 
     test('an empty draft removes the file', () async {

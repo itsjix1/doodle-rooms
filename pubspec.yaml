@@ -48,6 +48,8 @@ dependencies:
   perfect_freehand: ^2.5.2+1
   path_provider: ^2.1.7
   uuid: ^4.7.0
+  # The time, which tests can move forward.
+  clock: ^1.1.1
   shared_preferences: ^2.5.6
   livekit_client: ^2.15.0
   # Per-participant volume. Left open: livekit_client pins the version.

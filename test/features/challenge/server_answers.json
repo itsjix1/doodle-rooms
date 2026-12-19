@@ -1,0 +1,264 @@
+{
+  "picking": {
+    "round": {
+      "id": "81661ffe-86f4-4fce-bad0-028ee1dd945b",
+      "mode": "versus",
+      "phase": "picking",
+      "ready": [
+        "c7d08d41-e779-4d43-b36a-4baa917abdd3"
+      ],
+      "number": 1,
+      "ends_at": null,
+      "minutes": 10,
+      "drawings": [],
+      "extended": false,
+      "revision": 4,
+      "candidates": [
+        {
+          "id": "4c3ff2e4-5d24-4047-8bcd-396d910ae76b",
+          "mood": "eerie",
+          "votes": [],
+          "text_ar": "خفاش نائم مقلوباً يحتضن دميته",
+          "text_en": "A bat sleeping upside down, hugging its doll",
+          "own_text": null,
+          "author_id": null
+        },
+        {
+          "id": "11111111-1111-4111-8111-111111111111",
+          "mood": null,
+          "votes": [
+            "327def33-4b1f-499b-a6c6-81a9d62d50b4"
+          ],
+          "text_ar": null,
+          "text_en": null,
+          "own_text": "A cat on the moon",
+          "author_id": "c7d08d41-e779-4d43-b36a-4baa917abdd3"
+        }
+      ],
+      "started_at": null,
+      "candidate_id": null,
+      "extension_votes": []
+    },
+    "server_now": "2026-12-19T21:09:18.721+00:00"
+  },
+  "drawing": {
+    "round": {
+      "id": "81661ffe-86f4-4fce-bad0-028ee1dd945b",
+      "mode": "versus",
+      "phase": "drawing",
+      "ready": [
+        "c7d08d41-e779-4d43-b36a-4baa917abdd3"
+      ],
+      "number": 1,
+      "ends_at": "2026-12-19T21:19:18.724+00:00",
+      "minutes": 10,
+      "drawings": [
+        {
+          "id": "d5abb62f-a030-40b5-84d1-7033d6264f4e",
+          "badges": [],
+          "author_id": "f592f09f-658d-4198-b480-4b50fb720153"
+        },
+        {
+          "id": "57ea1ee8-5c10-458f-97ce-15c7e3d55106",
+          "badges": [],
+          "author_id": "c7d08d41-e779-4d43-b36a-4baa917abdd3"
+        }
+      ],
+      "extended": false,
+      "revision": 7,
+      "candidates": [
+        {
+          "id": "4c3ff2e4-5d24-4047-8bcd-396d910ae76b",
+          "mood": "eerie",
+          "votes": [],
+          "text_ar": "خفاش نائم مقلوباً يحتضن دميته",
+          "text_en": "A bat sleeping upside down, hugging its doll",
+          "own_text": null,
+          "author_id": null
+        },
+        {
+          "id": "11111111-1111-4111-8111-111111111111",
+          "mood": null,
+          "votes": [
+            "327def33-4b1f-499b-a6c6-81a9d62d50b4"
+          ],
+          "text_ar": null,
+          "text_en": null,
+          "own_text": "A cat on the moon",
+          "author_id": "c7d08d41-e779-4d43-b36a-4baa917abdd3"
+        }
+      ],
+      "started_at": "2026-12-19T21:09:18.724+00:00",
+      "candidate_id": "11111111-1111-4111-8111-111111111111",
+      "extension_votes": []
+    },
+    "server_now": "2026-12-19T21:09:18.751+00:00"
+  },
+  "reveal": {
+    "round": {
+      "id": "81661ffe-86f4-4fce-bad0-028ee1dd945b",
+      "mode": "versus",
+      "phase": "reveal",
+      "ready": [
+        "c7d08d41-e779-4d43-b36a-4baa917abdd3"
+      ],
+      "number": 1,
+      "ends_at": "2026-12-19T21:09:08.752+00:00",
+      "minutes": 10,
+      "drawings": [
+        {
+          "id": "d5abb62f-a030-40b5-84d1-7033d6264f4e",
+          "badges": [],
+          "author_id": "f592f09f-658d-4198-b480-4b50fb720153"
+        },
+        {
+          "id": "57ea1ee8-5c10-458f-97ce-15c7e3d55106",
+          "badges": [
+            {
+              "badge": "colors",
+              "giver_id": "f592f09f-658d-4198-b480-4b50fb720153"
+            }
+          ],
+          "author_id": "c7d08d41-e779-4d43-b36a-4baa917abdd3"
+        }
+      ],
+      "extended": false,
+      "revision": 9,
+      "candidates": [
+        {
+          "id": "4c3ff2e4-5d24-4047-8bcd-396d910ae76b",
+          "mood": "eerie",
+          "votes": [],
+          "text_ar": "خفاش نائم مقلوباً يحتضن دميته",
+          "text_en": "A bat sleeping upside down, hugging its doll",
+          "own_text": null,
+          "author_id": null
+        },
+        {
+          "id": "11111111-1111-4111-8111-111111111111",
+          "mood": null,
+          "votes": [
+            "327def33-4b1f-499b-a6c6-81a9d62d50b4"
+          ],
+          "text_ar": null,
+          "text_en": null,
+          "own_text": "A cat on the moon",
+          "author_id": "c7d08d41-e779-4d43-b36a-4baa917abdd3"
+        }
+      ],
+      "started_at": "2026-12-19T20:59:08.752+00:00",
+      "candidate_id": "11111111-1111-4111-8111-111111111111",
+      "extension_votes": []
+    },
+    "server_now": "2026-12-19T21:09:18.756+00:00"
+  },
+  "strokes": [
+    {
+      "id": "fad09599-7a5d-4cb2-abd1-dc2ce216114e",
+      "seq": 1,
+      "drawing_id": "d5abb62f-a030-40b5-84d1-7033d6264f4e",
+      "author_id": "f592f09f-658d-4198-b480-4b50fb720153",
+      "tool": "pen",
+      "color": "#F07C9B",
+      "width": 8,
+      "points": [
+        10,
+        10,
+        20,
+        20
+      ]
+    },
+    {
+      "id": "f24499ac-61a7-4486-b63f-871045807e04",
+      "seq": 2,
+      "drawing_id": "57ea1ee8-5c10-458f-97ce-15c7e3d55106",
+      "author_id": "c7d08d41-e779-4d43-b36a-4baa917abdd3",
+      "tool": "pen",
+      "color": "#F07C9B",
+      "width": 8,
+      "points": [
+        10,
+        10,
+        20,
+        20
+      ]
+    },
+    {
+      "id": "3cb5037e-a521-40ae-af8f-cfdf189afa48",
+      "seq": 3,
+      "drawing_id": "57ea1ee8-5c10-458f-97ce-15c7e3d55106",
+      "author_id": "c7d08d41-e779-4d43-b36a-4baa917abdd3",
+      "tool": "pen",
+      "color": "#F07C9B",
+      "width": 8,
+      "points": [
+        10,
+        10,
+        20,
+        20
+      ]
+    }
+  ],
+  "history": [
+    {
+      "id": "81661ffe-86f4-4fce-bad0-028ee1dd945b",
+      "mode": "versus",
+      "phase": "done",
+      "ready": [
+        "c7d08d41-e779-4d43-b36a-4baa917abdd3"
+      ],
+      "number": 1,
+      "ends_at": "2026-12-19T21:09:08.752+00:00",
+      "minutes": 10,
+      "drawings": [
+        {
+          "id": "d5abb62f-a030-40b5-84d1-7033d6264f4e",
+          "badges": [],
+          "author_id": "f592f09f-658d-4198-b480-4b50fb720153"
+        },
+        {
+          "id": "57ea1ee8-5c10-458f-97ce-15c7e3d55106",
+          "badges": [
+            {
+              "badge": "colors",
+              "giver_id": "f592f09f-658d-4198-b480-4b50fb720153"
+            }
+          ],
+          "author_id": "c7d08d41-e779-4d43-b36a-4baa917abdd3"
+        }
+      ],
+      "extended": false,
+      "revision": 10,
+      "candidates": [
+        {
+          "id": "4c3ff2e4-5d24-4047-8bcd-396d910ae76b",
+          "mood": "eerie",
+          "votes": [],
+          "text_ar": "خفاش نائم مقلوباً يحتضن دميته",
+          "text_en": "A bat sleeping upside down, hugging its doll",
+          "own_text": null,
+          "author_id": null
+        },
+        {
+          "id": "11111111-1111-4111-8111-111111111111",
+          "mood": null,
+          "votes": [
+            "327def33-4b1f-499b-a6c6-81a9d62d50b4"
+          ],
+          "text_ar": null,
+          "text_en": null,
+          "own_text": "A cat on the moon",
+          "author_id": "c7d08d41-e779-4d43-b36a-4baa917abdd3"
+        }
+      ],
+      "started_at": "2026-12-19T20:59:08.752+00:00",
+      "candidate_id": "11111111-1111-4111-8111-111111111111",
+      "extension_votes": []
+    }
+  ],
+  "users": [
+    "f592f09f-658d-4198-b480-4b50fb720153",
+    "c7d08d41-e779-4d43-b36a-4baa917abdd3",
+    "327def33-4b1f-499b-a6c6-81a9d62d50b4"
+  ]
+}

@@ -4,6 +4,7 @@ import 'package:doodle_rooms/core/theme/app_colors.dart';
 import 'package:doodle_rooms/features/boards/data/boards_repository.dart';
 import 'package:doodle_rooms/features/boards/domain/board.dart';
 import 'package:doodle_rooms/features/boards/domain/board_failure.dart';
+import 'package:doodle_rooms/features/challenge/domain/challenge.dart';
 
 /// In-memory [BoardsRepository] for widget tests. Acts as the user
 /// [currentUserId] (the signed-in user of `FakeAuthRepository.signedIn`).
@@ -46,6 +47,9 @@ class FakeBoardsRepository implements BoardsRepository {
     ({BoardType type, String title, int maxPlayers, BoardVisibility visibility})
   >
   createCalls = [];
+
+  /// How the first round is played, for each of [createCalls].
+  final List<ChallengeOptions?> createdChallenges = [];
   final List<String> joinCalls = [];
   final List<String> leaveCalls = [];
   final List<String> promoteCalls = [];
@@ -126,7 +130,9 @@ class FakeBoardsRepository implements BoardsRepository {
     required String title,
     required int maxPlayers,
     required BoardVisibility visibility,
+    ChallengeOptions? challenge,
   }) async {
+    createdChallenges.add(challenge);
     createCalls.add((
       type: type,
       title: title,

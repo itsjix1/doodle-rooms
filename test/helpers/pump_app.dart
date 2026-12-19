@@ -7,6 +7,7 @@ import 'package:doodle_rooms/features/boards/data/boards_repository.dart';
 import 'package:doodle_rooms/features/canvas/data/draft_store.dart';
 import 'package:doodle_rooms/features/canvas/data/strokes_repository.dart';
 import 'package:doodle_rooms/features/canvas/application/canvas_providers.dart';
+import 'package:doodle_rooms/features/challenge/application/challenge_providers.dart';
 import 'package:doodle_rooms/features/live/application/live_providers.dart';
 import 'package:doodle_rooms/features/scrapbook/application/scrapbook_providers.dart';
 import 'package:doodle_rooms/features/voice/application/voice_providers.dart';
@@ -16,6 +17,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'fake_auth_repository.dart';
 import 'fake_boards_repository.dart';
+import 'fake_challenge.dart';
 import 'fake_realtime.dart';
 import 'fake_scrapbook.dart';
 import 'fake_strokes_repository.dart';
@@ -31,7 +33,8 @@ typedef SharedTexts = List<String>;
 /// (a fake hub by default; nothing touches the network). Shared texts go to
 /// [shared] instead of the system share sheet. Room tips are remembered in
 /// [tips]; by default every user has already seen them. Voice uses the
-/// fakes of [voice], and scrapbooks those of [scrapbook].
+/// fakes of [voice], scrapbooks those of [scrapbook], and the rounds of
+/// challenges are played on [challenge].
 Future<ProviderContainer> pumpApp(
   WidgetTester tester, {
   required FakeAuthRepository repository,
@@ -43,6 +46,7 @@ Future<ProviderContainer> pumpApp(
   MemoryRoomTipsStore? tips,
   FakeVoice? voice,
   FakeScrapbook? scrapbook,
+  FakeChallengeServer? challenge,
   Locale? locale,
 }) async {
   tester.view.physicalSize = const Size(1080, 2400);
@@ -76,6 +80,9 @@ Future<ProviderContainer> pumpApp(
       ),
       mediaRepositoryProvider.overrideWithValue(fakeScrapbook.media),
       mediaCacheProvider.overrideWithValue(fakeScrapbook.cache),
+      challengeRepositoryProvider.overrideWithValue(
+        (challenge ?? FakeChallengeServer()).as('user-1'),
+      ),
       photoSourceProvider.overrideWithValue(fakeScrapbook.photos),
       cameraPermissionProvider.overrideWithValue(fakeScrapbook.camera),
       imageProcessorProvider.overrideWithValue(fakeScrapbook.process),
