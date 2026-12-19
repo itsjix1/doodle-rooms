@@ -920,6 +920,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get colorWhite => 'أبيض';
 
   @override
+  String get colorRed => 'أحمر';
+
+  @override
   String get colorPink => 'وردي';
 
   @override
@@ -1290,4 +1293,177 @@ class AppLocalizationsAr extends AppLocalizations {
   String memberSpeakingLabel(String name) {
     return '$name، يتحدث';
   }
+
+  @override
+  String get visibilityScrapbookNote =>
+      'لوحات الذكريات خاصة دائمًا: لا ينضم إليها إلا من لديه الكود.';
+
+  @override
+  String get deleteAccountGonePhotos => 'الصور التي أضفتها إلى لوحات الذكريات';
+
+  @override
+  String get scrapbookModeDraw => 'الرسم';
+
+  @override
+  String get scrapbookModeArrange => 'صور ونصوص';
+
+  @override
+  String get scrapbookHint =>
+      'اسحب العنصر لتحريكه، وبإصبعين لتكبيره أو تدويره.';
+
+  @override
+  String get scrapbookLoadFailed => 'تعذّر تحميل الصور والنصوص.';
+
+  @override
+  String get addFromGallery => 'المعرض';
+
+  @override
+  String get addFromCamera => 'الكاميرا';
+
+  @override
+  String get addNote => 'نص';
+
+  @override
+  String get photoPreparing => 'جارٍ تجهيز الصورة…';
+
+  @override
+  String get photoSourceFailed => 'تعذّر فتح الصورة. حاول مرة أخرى.';
+
+  @override
+  String get photoUnreadable =>
+      'لا يمكن استخدام هذا الملف كصورة. اختر صورة أخرى.';
+
+  @override
+  String get cameraRationaleTitle => 'استخدام الكاميرا';
+
+  @override
+  String get cameraRationaleMessage =>
+      'يحتاج التطبيق إلى إذن الكاميرا لالتقاط صورة وإضافتها إلى لوحتك. لا تُستخدم الكاميرا إلا عندما تختار التقاط صورة.';
+
+  @override
+  String get cameraRationaleContinue => 'متابعة';
+
+  @override
+  String get cameraDenied =>
+      'لم يُسمح باستخدام الكاميرا. يمكنك اختيار صورة من المعرض.';
+
+  @override
+  String get cameraBlockedTitle => 'الكاميرا غير مسموح بها';
+
+  @override
+  String get cameraBlockedMessage =>
+      'لالتقاط الصور، اسمح باستخدام الكاميرا من إعدادات التطبيق.';
+
+  @override
+  String get noteTitleNew => 'نص جديد';
+
+  @override
+  String get noteTitleEdit => 'تعديل النص';
+
+  @override
+  String get noteHint => 'اكتب شيئًا…';
+
+  @override
+  String get noteSizeSmall => 'صغير';
+
+  @override
+  String get noteSizeMedium => 'متوسط';
+
+  @override
+  String get noteSizeLarge => 'كبير';
+
+  @override
+  String get notePaper => 'خلفية ورقية';
+
+  @override
+  String get noteAdd => 'إضافة';
+
+  @override
+  String get noteSave => 'حفظ';
+
+  @override
+  String get itemToFront => 'إحضار إلى الأمام';
+
+  @override
+  String get itemToBack => 'إرسال إلى الخلف';
+
+  @override
+  String get itemDelete => 'حذف العنصر';
+
+  @override
+  String get itemDeleteTitle => 'حذف هذا العنصر؟';
+
+  @override
+  String get itemDeleteMessage =>
+      'سيختفي من اللوحة لدى الجميع، ولا يمكن التراجع عن ذلك.';
+
+  @override
+  String get itemDeleteConfirm => 'حذف';
+
+  @override
+  String get itemDiscard => 'تجاهل';
+
+  @override
+  String get itemSaving => 'جارٍ الإضافة…';
+
+  @override
+  String itemHeldBy(String name) {
+    return '$name يحرّك هذا العنصر الآن.';
+  }
+
+  @override
+  String get itemPhoto => 'صورة';
+
+  @override
+  String itemPhotoBy(String name) {
+    return 'صورة أضافها $name';
+  }
+
+  @override
+  String itemNote(String text) {
+    return 'نص: $text';
+  }
+
+  @override
+  String get leaveAddingTitle => 'ما زالت الإضافة جارية';
+
+  @override
+  String get leaveAddingMessage =>
+      'إذا غادرت الآن فلن تُضاف الصور أو النصوص التي لم يكتمل رفعها.';
+
+  @override
+  String get leaveAddingConfirm => 'المغادرة';
+
+  @override
+  String get shareAsImage => 'مشاركة كصورة';
+
+  @override
+  String get shareAsImageFailed => 'تعذّر إنشاء الصورة. حاول مرة أخرى.';
+
+  @override
+  String get shareAsImageMissing =>
+      'تعذّر تحميل بعض الصور. تحقق من الاتصال وحاول مرة أخرى.';
+
+  @override
+  String boardErrorItemLimit(int max) {
+    return 'امتلأت هذه اللوحة: $max عنصر كحد أقصى.';
+  }
+
+  @override
+  String boardErrorImageLimit(int max) {
+    return 'وصلت اللوحة إلى الحد الأقصى من الصور ($max).';
+  }
+
+  @override
+  String get boardErrorInvalidItem => 'تعذّر حفظ هذا العنصر.';
+
+  @override
+  String get boardErrorItemGone => 'حُذف هذا العنصر.';
+
+  @override
+  String get boardErrorNotItemAuthor =>
+      'لا يمكن تعديل هذا العنصر أو حذفه إلا لمن أضافه.';
+
+  @override
+  String get boardErrorUploadRefused => 'تعذّر رفع الصورة. حاول مرة أخرى.';
 }

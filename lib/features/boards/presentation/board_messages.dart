@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../scrapbook/domain/board_item.dart'
+    show kMaxBoardImages, kMaxBoardItems;
 import '../domain/board.dart';
 import '../domain/board_failure.dart';
 
@@ -37,6 +39,12 @@ extension BoardMessages on AppLocalizations {
         BoardFailure.cannotRemoveSelf => boardErrorCannotRemoveSelf,
         BoardFailure.strokeLimit => boardErrorStrokeLimit,
         BoardFailure.invalidDrawing => boardErrorInvalidDrawing,
+        BoardFailure.itemLimit => boardErrorItemLimit(kMaxBoardItems),
+        BoardFailure.imageLimit => boardErrorImageLimit(kMaxBoardImages),
+        BoardFailure.invalidItem => boardErrorInvalidItem,
+        BoardFailure.itemGone => boardErrorItemGone,
+        BoardFailure.notItemAuthor => boardErrorNotItemAuthor,
+        BoardFailure.uploadRefused => boardErrorUploadRefused,
         BoardFailure.network => authErrorNetwork,
         BoardFailure.unknown => authErrorUnknown,
       };

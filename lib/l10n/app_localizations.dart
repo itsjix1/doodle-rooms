@@ -1556,6 +1556,12 @@ abstract class AppLocalizations {
   /// **'White'**
   String get colorWhite;
 
+  /// Colour name.
+  ///
+  /// In en, this message translates to:
+  /// **'Red'**
+  String get colorRed;
+
   /// Drawing colour name, for screen readers.
   ///
   /// In en, this message translates to:
@@ -2179,6 +2185,312 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{name}, speaking'**
   String memberSpeakingLabel(String name);
+
+  /// Create board: replaces the privacy choice for scrapbooks.
+  ///
+  /// In en, this message translates to:
+  /// **'Scrapbooks are always private: only people with the code can join.'**
+  String get visibilityScrapbookNote;
+
+  /// Account deletion: what gets deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos you added to scrapbooks'**
+  String get deleteAccountGonePhotos;
+
+  /// Scrapbook: mode in which fingers draw.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw'**
+  String get scrapbookModeDraw;
+
+  /// Scrapbook: mode in which photos and notes are added and moved.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos & notes'**
+  String get scrapbookModeArrange;
+
+  /// Scrapbook: hint while nothing is selected.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag an item to move it. Use two fingers to resize or turn it.'**
+  String get scrapbookHint;
+
+  /// Scrapbook: items could not be loaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load the photos and notes.'**
+  String get scrapbookLoadFailed;
+
+  /// Scrapbook: button that adds a photo from the gallery.
+  ///
+  /// In en, this message translates to:
+  /// **'Gallery'**
+  String get addFromGallery;
+
+  /// Scrapbook: button that takes a photo.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera'**
+  String get addFromCamera;
+
+  /// Scrapbook: button that adds a text note.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get addNote;
+
+  /// Scrapbook: a picked photo is being resized.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing the photo…'**
+  String get photoPreparing;
+
+  /// Scrapbook: the gallery or camera failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open the photo. Try again.'**
+  String get photoSourceFailed;
+
+  /// Scrapbook: the picked file is not a readable image.
+  ///
+  /// In en, this message translates to:
+  /// **'This file can\'t be used as a photo. Choose another one.'**
+  String get photoUnreadable;
+
+  /// Dialog title before the camera permission request.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the camera'**
+  String get cameraRationaleTitle;
+
+  /// Why the camera is needed, shown before the system asks.
+  ///
+  /// In en, this message translates to:
+  /// **'The app needs the camera permission to take a photo for your board. The camera is used only when you choose to take a photo.'**
+  String get cameraRationaleMessage;
+
+  /// Button that goes on to the system camera permission dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get cameraRationaleContinue;
+
+  /// Message after the camera permission was denied.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera access was not allowed. You can pick a photo from the gallery instead.'**
+  String get cameraDenied;
+
+  /// Dialog title when the camera permission is denied for good.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera access is off'**
+  String get cameraBlockedTitle;
+
+  /// Dialog message when the camera permission is denied for good.
+  ///
+  /// In en, this message translates to:
+  /// **'To take photos, allow the camera in the app settings.'**
+  String get cameraBlockedMessage;
+
+  /// Note editor title.
+  ///
+  /// In en, this message translates to:
+  /// **'New note'**
+  String get noteTitleNew;
+
+  /// Note editor title and button of a selected note.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit note'**
+  String get noteTitleEdit;
+
+  /// Note editor: hint of the text field.
+  ///
+  /// In en, this message translates to:
+  /// **'Write something…'**
+  String get noteHint;
+
+  /// Note text size.
+  ///
+  /// In en, this message translates to:
+  /// **'Small'**
+  String get noteSizeSmall;
+
+  /// Note text size.
+  ///
+  /// In en, this message translates to:
+  /// **'Medium'**
+  String get noteSizeMedium;
+
+  /// Note text size.
+  ///
+  /// In en, this message translates to:
+  /// **'Large'**
+  String get noteSizeLarge;
+
+  /// Note editor: switch for the paper background.
+  ///
+  /// In en, this message translates to:
+  /// **'Paper background'**
+  String get notePaper;
+
+  /// Note editor: adds the new note.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get noteAdd;
+
+  /// Note editor: saves the changed note.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get noteSave;
+
+  /// Scrapbook item action.
+  ///
+  /// In en, this message translates to:
+  /// **'Bring to front'**
+  String get itemToFront;
+
+  /// Scrapbook item action.
+  ///
+  /// In en, this message translates to:
+  /// **'Send to back'**
+  String get itemToBack;
+
+  /// Scrapbook item action.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete item'**
+  String get itemDelete;
+
+  /// Confirmation title.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this item?'**
+  String get itemDeleteTitle;
+
+  /// Confirmation message.
+  ///
+  /// In en, this message translates to:
+  /// **'It disappears from the board for everyone. This can\'t be undone.'**
+  String get itemDeleteMessage;
+
+  /// Confirms deleting an item.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get itemDeleteConfirm;
+
+  /// Gives up on an item that could not be added.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get itemDiscard;
+
+  /// A new item is being uploaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Adding…'**
+  String get itemSaving;
+
+  /// Shown when an item cannot be grabbed.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is moving this item right now.'**
+  String itemHeldBy(String name);
+
+  /// Accessibility label of a photo whose author is unknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo'**
+  String get itemPhoto;
+
+  /// Accessibility label of a photo.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo by {name}'**
+  String itemPhotoBy(String name);
+
+  /// Accessibility label of a note.
+  ///
+  /// In en, this message translates to:
+  /// **'Note: {text}'**
+  String itemNote(String text);
+
+  /// Leave dialog title while items are being added.
+  ///
+  /// In en, this message translates to:
+  /// **'Still adding'**
+  String get leaveAddingTitle;
+
+  /// Leave dialog message while items are being added.
+  ///
+  /// In en, this message translates to:
+  /// **'If you leave now, photos or notes that haven\'t finished uploading won\'t be added.'**
+  String get leaveAddingMessage;
+
+  /// Leaves although items are still being added.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave'**
+  String get leaveAddingConfirm;
+
+  /// Finished scrapbook: shares the board as a picture.
+  ///
+  /// In en, this message translates to:
+  /// **'Share as image'**
+  String get shareAsImage;
+
+  /// Sharing the board as a picture failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t create the picture. Try again.'**
+  String get shareAsImageFailed;
+
+  /// Sharing as a picture needs every photo.
+  ///
+  /// In en, this message translates to:
+  /// **'Some photos couldn\'t be loaded. Check your connection and try again.'**
+  String get shareAsImageMissing;
+
+  /// Error: too many items on a scrapbook.
+  ///
+  /// In en, this message translates to:
+  /// **'This board is full: {max} items at most.'**
+  String boardErrorItemLimit(int max);
+
+  /// Error: too many images on a scrapbook.
+  ///
+  /// In en, this message translates to:
+  /// **'This board has the most photos it can hold ({max}).'**
+  String boardErrorImageLimit(int max);
+
+  /// Error: the server refused an item.
+  ///
+  /// In en, this message translates to:
+  /// **'This item couldn\'t be saved.'**
+  String get boardErrorInvalidItem;
+
+  /// Error: an item does not exist any more.
+  ///
+  /// In en, this message translates to:
+  /// **'This item was deleted.'**
+  String get boardErrorItemGone;
+
+  /// Error: not allowed to change an item.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the person who added this item can change it.'**
+  String get boardErrorNotItemAuthor;
+
+  /// Error: the photo upload was refused.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t upload the photo. Try again.'**
+  String get boardErrorUploadRefused;
 }
 
 class _AppLocalizationsDelegate

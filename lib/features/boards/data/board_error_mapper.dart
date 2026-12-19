@@ -7,7 +7,8 @@ import '../domain/board_failure.dart';
 
 /// Error codes raised by the board and stroke RPCs as the exception
 /// message. See `supabase/migrations/*_create_boards.sql` and
-/// `*_create_board_strokes.sql`, and `*_join_attempt_limit.sql`.
+/// `*_create_board_strokes.sql`, `*_join_attempt_limit.sql` and
+/// `*_board_items.sql`.
 const Map<String, BoardFailure> boardRpcErrorCodes = {
   'not_authenticated': BoardFailure.notSignedIn,
   'profile_required': BoardFailure.profileRequired,
@@ -32,6 +33,15 @@ const Map<String, BoardFailure> boardRpcErrorCodes = {
   'too_many_strokes': BoardFailure.invalidDrawing,
   'payload_too_large': BoardFailure.invalidDrawing,
   'stroke_id_conflict': BoardFailure.invalidDrawing,
+  'board_item_limit': BoardFailure.itemLimit,
+  'board_image_limit': BoardFailure.imageLimit,
+  'invalid_item': BoardFailure.invalidItem,
+  'items_not_available': BoardFailure.invalidItem,
+  'item_id_conflict': BoardFailure.invalidItem,
+  'item_deleted': BoardFailure.itemGone,
+  'item_not_found': BoardFailure.itemGone,
+  'not_item_author': BoardFailure.notItemAuthor,
+  'media_missing': BoardFailure.uploadRefused,
 };
 
 /// Maps any error thrown while talking to the board RPCs to a

@@ -902,6 +902,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get colorWhite => 'White';
 
   @override
+  String get colorRed => 'Red';
+
+  @override
   String get colorPink => 'Pink';
 
   @override
@@ -1269,4 +1272,178 @@ class AppLocalizationsEn extends AppLocalizations {
   String memberSpeakingLabel(String name) {
     return '$name, speaking';
   }
+
+  @override
+  String get visibilityScrapbookNote =>
+      'Scrapbooks are always private: only people with the code can join.';
+
+  @override
+  String get deleteAccountGonePhotos => 'Photos you added to scrapbooks';
+
+  @override
+  String get scrapbookModeDraw => 'Draw';
+
+  @override
+  String get scrapbookModeArrange => 'Photos & notes';
+
+  @override
+  String get scrapbookHint =>
+      'Drag an item to move it. Use two fingers to resize or turn it.';
+
+  @override
+  String get scrapbookLoadFailed => 'Couldn\'t load the photos and notes.';
+
+  @override
+  String get addFromGallery => 'Gallery';
+
+  @override
+  String get addFromCamera => 'Camera';
+
+  @override
+  String get addNote => 'Note';
+
+  @override
+  String get photoPreparing => 'Preparing the photo…';
+
+  @override
+  String get photoSourceFailed => 'Couldn\'t open the photo. Try again.';
+
+  @override
+  String get photoUnreadable =>
+      'This file can\'t be used as a photo. Choose another one.';
+
+  @override
+  String get cameraRationaleTitle => 'Use the camera';
+
+  @override
+  String get cameraRationaleMessage =>
+      'The app needs the camera permission to take a photo for your board. The camera is used only when you choose to take a photo.';
+
+  @override
+  String get cameraRationaleContinue => 'Continue';
+
+  @override
+  String get cameraDenied =>
+      'Camera access was not allowed. You can pick a photo from the gallery instead.';
+
+  @override
+  String get cameraBlockedTitle => 'Camera access is off';
+
+  @override
+  String get cameraBlockedMessage =>
+      'To take photos, allow the camera in the app settings.';
+
+  @override
+  String get noteTitleNew => 'New note';
+
+  @override
+  String get noteTitleEdit => 'Edit note';
+
+  @override
+  String get noteHint => 'Write something…';
+
+  @override
+  String get noteSizeSmall => 'Small';
+
+  @override
+  String get noteSizeMedium => 'Medium';
+
+  @override
+  String get noteSizeLarge => 'Large';
+
+  @override
+  String get notePaper => 'Paper background';
+
+  @override
+  String get noteAdd => 'Add';
+
+  @override
+  String get noteSave => 'Save';
+
+  @override
+  String get itemToFront => 'Bring to front';
+
+  @override
+  String get itemToBack => 'Send to back';
+
+  @override
+  String get itemDelete => 'Delete item';
+
+  @override
+  String get itemDeleteTitle => 'Delete this item?';
+
+  @override
+  String get itemDeleteMessage =>
+      'It disappears from the board for everyone. This can\'t be undone.';
+
+  @override
+  String get itemDeleteConfirm => 'Delete';
+
+  @override
+  String get itemDiscard => 'Discard';
+
+  @override
+  String get itemSaving => 'Adding…';
+
+  @override
+  String itemHeldBy(String name) {
+    return '$name is moving this item right now.';
+  }
+
+  @override
+  String get itemPhoto => 'Photo';
+
+  @override
+  String itemPhotoBy(String name) {
+    return 'Photo by $name';
+  }
+
+  @override
+  String itemNote(String text) {
+    return 'Note: $text';
+  }
+
+  @override
+  String get leaveAddingTitle => 'Still adding';
+
+  @override
+  String get leaveAddingMessage =>
+      'If you leave now, photos or notes that haven\'t finished uploading won\'t be added.';
+
+  @override
+  String get leaveAddingConfirm => 'Leave';
+
+  @override
+  String get shareAsImage => 'Share as image';
+
+  @override
+  String get shareAsImageFailed => 'Couldn\'t create the picture. Try again.';
+
+  @override
+  String get shareAsImageMissing =>
+      'Some photos couldn\'t be loaded. Check your connection and try again.';
+
+  @override
+  String boardErrorItemLimit(int max) {
+    return 'This board is full: $max items at most.';
+  }
+
+  @override
+  String boardErrorImageLimit(int max) {
+    return 'This board has the most photos it can hold ($max).';
+  }
+
+  @override
+  String get boardErrorInvalidItem => 'This item couldn\'t be saved.';
+
+  @override
+  String get boardErrorItemGone => 'This item was deleted.';
+
+  @override
+  String get boardErrorNotItemAuthor =>
+      'Only the person who added this item can change it.';
+
+  @override
+  String get boardErrorUploadRefused =>
+      'Couldn\'t upload the photo. Try again.';
 }

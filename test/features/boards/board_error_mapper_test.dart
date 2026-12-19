@@ -40,6 +40,15 @@ void main() {
         'too_many_strokes': BoardFailure.invalidDrawing,
         'payload_too_large': BoardFailure.invalidDrawing,
         'stroke_id_conflict': BoardFailure.invalidDrawing,
+        'board_item_limit': BoardFailure.itemLimit,
+        'board_image_limit': BoardFailure.imageLimit,
+        'invalid_item': BoardFailure.invalidItem,
+        'items_not_available': BoardFailure.invalidItem,
+        'item_id_conflict': BoardFailure.invalidItem,
+        'item_deleted': BoardFailure.itemGone,
+        'item_not_found': BoardFailure.itemGone,
+        'not_item_author': BoardFailure.notItemAuthor,
+        'media_missing': BoardFailure.uploadRefused,
       };
       expect(boardRpcErrorCodes, expected);
       expected.forEach((code, failure) {

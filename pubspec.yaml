@@ -53,6 +53,12 @@ dependencies:
   # Per-participant volume. Left open: livekit_client pins the version.
   flutter_webrtc: any
   permission_handler: ^13.1.1
+  image_picker: ^1.2.4
+  # To turn on the system photo picker.
+  image_picker_android: ^0.8.13+25
+  image_picker_platform_interface: ^2.11.2
+  # JPEG encoding.
+  image: ^4.13.1
 
 dev_dependencies:
   flutter_test:
@@ -65,7 +71,6 @@ dev_dependencies:
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
   flutter_launcher_icons: ^0.14.4
-  image: ^4.5.0
   fake_async: ^1.3.3
 
 # For information on the generic Dart part of this file, see the

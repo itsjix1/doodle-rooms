@@ -8,6 +8,10 @@
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<!-- Name shown under the home screen icon. Android: app_name in
 	     android/app/src/main/res/values/strings.xml. -->
+	<key>NSCameraUsageDescription</key>
+	<string>The camera is used only when you take a photo for a scrapbook.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>You choose which photos to add to a scrapbook.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Your microphone lets you talk with friends in private rooms. It stays off until you turn it on.</string>
 	<key>CFBundleDisplayName</key>
