@@ -13,6 +13,7 @@ import 'package:doodle_rooms/features/community/presentation/inbox_screen.dart';
 import 'package:doodle_rooms/features/community/presentation/post_screen.dart';
 import 'package:doodle_rooms/features/community/presentation/widgets/post_card.dart';
 import 'package:doodle_rooms/features/community/presentation/widgets/publish_work_button.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -60,6 +61,21 @@ void main() {
 
   Future<void> tapText(WidgetTester tester, String text) =>
       tap(tester, find.text(text));
+
+  final withdrawQuestion = find.text(
+    'السحب نهائي، ولن يستطيع أحد نشر هذه اللوحة مرة أخرى. هل تريد السحب؟',
+  );
+
+  Finder inDialog(Finder finder) =>
+      find.descendant(of: find.byType(AlertDialog), matching: finder);
+
+  /// Withdraws with the button, and says yes to the question.
+  Future<void> withdraw(WidgetTester tester) async {
+    await tapText(tester, 'اسحبها');
+    expect(withdrawQuestion, findsOneWidget);
+    await tap(tester, inDialog(find.text('اسحبها')));
+    expect(withdrawQuestion, findsNothing);
+  }
 
   Finder card(FakePost post) => find.byKey(ValueKey(post.id));
   Finder inCard(FakePost post, Finder finder) =>
@@ -384,8 +400,7 @@ void main() {
       await tapText(tester, 'منشورة في المجتمع');
       await tapText(tester, 'أظهر اسمي');
       expect(server.posts.single.named, {'user-1'});
-      // One tap, without another question.
-      await tapText(tester, 'اسحبها');
+      await withdraw(tester);
       expect(server.posts.single.status, PostStatus.withdrawn);
       expect(find.text('مسحوبة من المجتمع'), findsOneWidget);
       expect(find.text('انشر في المجتمع'), findsNothing);
@@ -568,14 +583,44 @@ void main() {
       expect(post.named, isEmpty);
     });
 
-    testWidgets('withdraws on one tap', (tester) async {
+    testWidgets('withdrawing asks first, and Cancel is the default', (
+      tester,
+    ) async {
+      final post = publishedByLaila();
+      await openHome(tester);
+      await tap(tester, find.byIcon(Icons.notifications_none_rounded));
+
+      await tapText(tester, 'اسحبها');
+      expect(withdrawQuestion, findsOneWidget);
+      await tap(tester, inDialog(find.text('إلغاء')));
+      expect(withdrawQuestion, findsNothing);
+      expect(post.status, PostStatus.published);
+
+      // Enter takes the default.
+      await tapText(tester, 'اسحبها');
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(withdrawQuestion, findsNothing);
+      expect(post.status, PostStatus.published);
+
+      // So does a tap outside.
+      await tapText(tester, 'اسحبها');
+      await tester.tapAt(const Offset(5, 5));
+      await tester.pumpAndSettle();
+      expect(withdrawQuestion, findsNothing);
+      expect(post.status, PostStatus.published);
+      expect(server.calls, isNot(contains('withdraw')));
+      expect(find.text('اسحبها'), findsOneWidget);
+    });
+
+    testWidgets('withdraws after the question', (tester) async {
       final post = publishedByLaila();
       final container = await openHome(tester);
       await goTo(tester, container, AppRoutes.community);
       expect(card(post), findsOneWidget);
       await goTo(tester, container, AppRoutes.home);
       await tap(tester, find.byIcon(Icons.notifications_none_rounded));
-      await tapText(tester, 'اسحبها');
+      await withdraw(tester);
       expect(post.status, PostStatus.withdrawn);
       expect(find.text('مسحوبة من المجتمع'), findsOneWidget);
       expect(find.text('أظهر اسمي'), findsNothing);
@@ -590,7 +635,7 @@ void main() {
       await openHome(tester);
       await tap(tester, find.byIcon(Icons.notifications_none_rounded));
       server.failures.add(const BoardFailureException(BoardFailure.network));
-      await tapText(tester, 'اسحبها');
+      await withdraw(tester);
       expect(
         find.descendant(
           of: find.byType(NoticeCard),
@@ -639,7 +684,7 @@ void main() {
     await tap(tester, inCard(hidden, find.byType(PostThumbnail)));
     // No reactions while nobody else can see it, but it can be withdrawn.
     expect(find.text('أحببتها'), findsNothing);
-    await tapText(tester, 'اسحبها');
+    await withdraw(tester);
     expect(hidden.status, PostStatus.withdrawn);
     expect(find.text('لم تعد هذه الرسمة في المجتمع'), findsOneWidget);
   });

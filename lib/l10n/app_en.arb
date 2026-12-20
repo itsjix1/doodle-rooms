@@ -1274,6 +1274,8 @@
   "@communityWithdraw": { "description": "Button: takes a post back for good." },
   "communityWithdrawNote": "Withdrawing takes it off the community for good.",
   "@communityWithdrawNote": { "description": "Next to the withdraw button." },
+  "communityWithdrawConfirm": "Withdrawing is permanent: nobody can publish this work again. Withdraw?",
+  "@communityWithdrawConfirm": { "description": "Dialog before withdrawing a post." },
   "communityWithdrawn": "Withdrawn. No one else can see it there now.",
   "@communityWithdrawn": { "description": "After withdrawing a post." },
   "communityGone": "This drawing is no longer in the community",

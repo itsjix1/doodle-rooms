@@ -3302,6 +3302,12 @@ abstract class AppLocalizations {
   /// **'Withdrawing takes it off the community for good.'**
   String get communityWithdrawNote;
 
+  /// Dialog before withdrawing a post.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdrawing is permanent: nobody can publish this work again. Withdraw?'**
+  String get communityWithdrawConfirm;
+
   /// After withdrawing a post.
   ///
   /// In en, this message translates to:

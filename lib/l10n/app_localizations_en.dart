@@ -1955,6 +1955,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Withdrawing takes it off the community for good.';
 
   @override
+  String get communityWithdrawConfirm =>
+      'Withdrawing is permanent: nobody can publish this work again. Withdraw?';
+
+  @override
   String get communityWithdrawn =>
       'Withdrawn. No one else can see it there now.';
 

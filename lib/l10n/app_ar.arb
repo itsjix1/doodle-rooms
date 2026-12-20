@@ -535,6 +535,7 @@
   "communityStatusWithdrawn": "مسحوبة من المجتمع",
   "communityWithdraw": "اسحبها",
   "communityWithdrawNote": "السحب نهائي: لا يمكن نشرها مجدداً.",
+  "communityWithdrawConfirm": "السحب نهائي، ولن يستطيع أحد نشر هذه اللوحة مرة أخرى. هل تريد السحب؟",
   "communityWithdrawn": "سُحبت من المجتمع ولم تعد ظاهرة فيه.",
   "communityGone": "لم تعد هذه الرسمة في المجتمع",
   "inboxPublished": "نُشرت لوحتكم في المجتمع",

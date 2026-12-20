@@ -5,12 +5,13 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../auth/application/auth_providers.dart';
 import '../../../boards/domain/board_failure.dart';
+import '../../../boards/presentation/widgets/confirm_dialog.dart';
 import '../../application/community_providers.dart';
 import '../../domain/post.dart';
 import '../community_messages.dart';
 
 /// What someone who has a part in a post can do with it: show their own name,
-/// or withdraw it for everyone. Both happen on one tap.
+/// or withdraw it for everyone. Withdrawing is permanent, so it asks first.
 class PostCreditControls extends ConsumerStatefulWidget {
   const PostCreditControls({
     super.key,
@@ -53,7 +54,16 @@ class _PostCreditControlsState extends ConsumerState<PostCreditControls> {
 
   Future<void> _withdraw() async {
     final messenger = ScaffoldMessenger.of(context);
-    final done = AppLocalizations.of(context).communityWithdrawn;
+    final l10n = AppLocalizations.of(context);
+    final done = l10n.communityWithdrawn;
+    final confirmed = await showConfirmDialog(
+      context,
+      message: l10n.communityWithdrawConfirm,
+      confirmLabel: l10n.communityWithdraw,
+      destructive: true,
+      cancelByDefault: true,
+    );
+    if (!confirmed || !mounted) return;
     if (!await _run((actions) => actions.withdraw(widget.postId))) return;
     showCommunityMessage(messenger, done);
     if (mounted) widget.onWithdrawn?.call();

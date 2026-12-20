@@ -1983,6 +1983,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get communityWithdrawNote => 'السحب نهائي: لا يمكن نشرها مجدداً.';
 
   @override
+  String get communityWithdrawConfirm =>
+      'السحب نهائي، ولن يستطيع أحد نشر هذه اللوحة مرة أخرى. هل تريد السحب؟';
+
+  @override
   String get communityWithdrawn => 'سُحبت من المجتمع ولم تعد ظاهرة فيه.';
 
   @override
