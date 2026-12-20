@@ -81,7 +81,10 @@ class PostCard extends StatelessWidget {
           if (showStatus)
             Padding(
               padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-              child: PostStatusPill(status: post.status),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: PostStatusPill(status: post.status),
+              ),
             ),
         ],
       ),
