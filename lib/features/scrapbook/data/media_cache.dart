@@ -7,7 +7,7 @@ import 'package:path_provider/path_provider.dart';
 /// because the app it was shared with may read it later.
 const String kSharedPictureName = 'doodle-rooms-scrapbook.png';
 
-/// Scrapbook images kept on the device, so each is downloaded once.
+/// Images kept on the device, so each is downloaded (or painted) once.
 ///
 /// Best effort: when the storage is full or unreadable, images are simply
 /// downloaded again. Never throws.
@@ -28,17 +28,20 @@ abstract interface class MediaCache {
 class FileMediaCache implements MediaCache {
   FileMediaCache({
     Future<Directory> Function()? directory,
+    this.folder = 'board_media',
     this.maxBytes = 150 * 1024 * 1024,
   }) : _directory = directory ?? getApplicationCacheDirectory;
 
   final Future<Directory> Function() _directory;
 
+  /// Name of the folder in the cache directory.
+  final String folder;
+
   /// Above this, the images used least recently go.
   final int maxBytes;
 
-  Future<Directory> _folder() async => Directory(
-    '${(await _directory()).path}${Platform.pathSeparator}board_media',
-  );
+  Future<Directory> _folder() async =>
+      Directory('${(await _directory()).path}${Platform.pathSeparator}$folder');
 
   static String _safe(String part) =>
       part.replaceAll(RegExp('[^A-Za-z0-9._-]'), '_');

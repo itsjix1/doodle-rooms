@@ -29,7 +29,18 @@ class AppLocalizationsAr extends AppLocalizations {
   String get notificationsLabel => 'الإشعارات';
 
   @override
-  String get notificationsUnreadLabel => 'الإشعارات، لديك إشعارات جديدة';
+  String notificationsUnreadLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'الإشعارات، $count إشعار جديد',
+      many: 'الإشعارات، $count إشعارًا جديدًا',
+      few: 'الإشعارات، $count إشعارات جديدة',
+      two: 'الإشعارات، إشعاران جديدان',
+      one: 'الإشعارات، إشعار جديد',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get createBoardTitle => 'إنشاء لوحة جديدة';
@@ -93,9 +104,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get profileScreenTitle => 'الملف الشخصي';
-
-  @override
-  String get comingSoon => 'هذه الميزة قيد التطوير.';
 
   @override
   String get backLabel => 'رجوع';
@@ -1772,4 +1780,282 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get boardErrorBadgeGiven => 'سبق أن منحت هذا الوسام لرسمة أخرى.';
+
+  @override
+  String get communityNewest => 'الأحدث';
+
+  @override
+  String get communityTop => 'الأكثر إعجاباً هذا الأسبوع';
+
+  @override
+  String get communityEmptyNewest => 'لا شيء هنا بعد';
+
+  @override
+  String get communityEmptyNewestMessage =>
+      'أكملوا لوحة أو جولة تحدٍّ ثم انشروها ليراها الجميع.';
+
+  @override
+  String get communityEmptyTop => 'لا مفضّلات هذا الأسبوع بعد';
+
+  @override
+  String get communityEmptyTopMessage => 'تفاعل مع رسمة أعجبتك لتظهر هنا.';
+
+  @override
+  String get communityError => 'تعذّر تحميل الرسومات';
+
+  @override
+  String get communityLoading => 'جارٍ تحميل الرسومات';
+
+  @override
+  String get communityMyPosts => 'منشوراتي';
+
+  @override
+  String get communityMyPostsEmpty => 'لا منشورات لك بعد';
+
+  @override
+  String get communityMyPostsEmptyMessage =>
+      'تظهر هنا اللوحات والرسومات التي شاركت فيها بعد نشرها.';
+
+  @override
+  String get communityKindBoard => 'لوحة مشتركة';
+
+  @override
+  String get communityKindTeam => 'رسمة فريق';
+
+  @override
+  String get communityKindVersus => 'رسمة مواجهة';
+
+  @override
+  String communityBy(String names) {
+    return 'رسم: $names';
+  }
+
+  @override
+  String get communityArtistSeparator => '، ';
+
+  @override
+  String communityOtherArtists(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count فنان آخر',
+      many: '$count فنانًا آخر',
+      few: '$count فنانين آخرين',
+      two: 'فنانان آخران',
+      one: 'فنان آخر',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String communityPostLabel(String kind, String artists) {
+    return '$kind. $artists';
+  }
+
+  @override
+  String get communityPostMenu => 'خيارات أخرى';
+
+  @override
+  String communityReactionsTotal(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count تفاعل',
+      many: '$count تفاعلًا',
+      few: '$count تفاعلات',
+      two: 'تفاعلان',
+      one: 'تفاعل واحد',
+      zero: 'لا تفاعلات بعد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get reactionLove => 'أحببتها';
+
+  @override
+  String get reactionCreative => 'مبدعة';
+
+  @override
+  String get reactionFunny => 'مضحكة';
+
+  @override
+  String get reactionCute => 'لطيفة';
+
+  @override
+  String get communityHide => 'أخفِها عني';
+
+  @override
+  String get communityHidden => 'أُخفيت، ولن تراها مجدداً.';
+
+  @override
+  String get communityReport => 'إبلاغ';
+
+  @override
+  String get communityReportTitle => 'ما المشكلة في هذا المنشور؟';
+
+  @override
+  String get communityReportNote =>
+      'لن يعرف أصحاب الرسمة من أبلغ عنها، ولن ترى هذا المنشور مجدداً.';
+
+  @override
+  String get reportInappropriate => 'محتوى غير لائق';
+
+  @override
+  String get reportHateful => 'كراهية أو تنمّر';
+
+  @override
+  String get reportPersonalInfo => 'يكشف معلومات شخصية';
+
+  @override
+  String get reportSpam => 'محتوى مزعج أو إعلاني';
+
+  @override
+  String get reportOther => 'سبب آخر';
+
+  @override
+  String get communityReportSend => 'أرسل البلاغ';
+
+  @override
+  String get communityReported => 'شكراً لك، سنراجعه.';
+
+  @override
+  String get communityRules => 'قواعد المجتمع';
+
+  @override
+  String get communityRulesFailed => 'تعذّر فتح المتصفح. تجد القواعد هنا:';
+
+  @override
+  String get communityPublish => 'انشر في المجتمع';
+
+  @override
+  String get communityPublishTitle => 'النشر في المجتمع';
+
+  @override
+  String get communityPublishWhat =>
+      'سيرى الجميع الرسمة، حتى من دون حساب. أما عنوان اللوحة ورمزها فلا يظهران.';
+
+  @override
+  String get communityPublishOthers =>
+      'سيصل إشعار إلى كل من شارك فيها، ويظهر كلٌّ منهم باسم «فنان آخر» إلا إذا اختار إظهار اسمه.';
+
+  @override
+  String get communityPublishWithdrawTeam =>
+      'يمكن لأيٍّ منكم سحبها في أي وقت، ولا يمكن نشرها مجدداً بعد ذلك.';
+
+  @override
+  String get communityPublishWithdrawOwn =>
+      'يمكنك سحبها في أي وقت، ولا يمكن نشرها مجدداً بعد ذلك.';
+
+  @override
+  String get communityShowMyName => 'أظهر اسمي';
+
+  @override
+  String communityShownAs(String name) {
+    return 'تظهر باسم «$name»';
+  }
+
+  @override
+  String get communityAnotherArtist => 'فنان آخر';
+
+  @override
+  String get communityPublishConfirm => 'انشر';
+
+  @override
+  String get communityStatusPublished => 'منشورة في المجتمع';
+
+  @override
+  String get communityStatusHidden => 'مخفية حتى تُراجَع';
+
+  @override
+  String get communityStatusRemoved => 'أزالها الإشراف';
+
+  @override
+  String get communityStatusWithdrawn => 'مسحوبة من المجتمع';
+
+  @override
+  String get communityWithdraw => 'اسحبها';
+
+  @override
+  String get communityWithdrawNote => 'السحب نهائي: لا يمكن نشرها مجدداً.';
+
+  @override
+  String get communityWithdrawn => 'سُحبت من المجتمع ولم تعد ظاهرة فيه.';
+
+  @override
+  String get communityGone => 'لم تعد هذه الرسمة في المجتمع';
+
+  @override
+  String get inboxPublished => 'نُشرت لوحتكم في المجتمع';
+
+  @override
+  String get inboxEmpty => 'لا إشعارات بعد';
+
+  @override
+  String get inboxEmptyMessage =>
+      'سنخبرك هنا عندما ينشر أحد لوحة شاركت في رسمها.';
+
+  @override
+  String get inboxError => 'تعذّر تحميل الإشعارات';
+
+  @override
+  String get inboxNew => 'جديد';
+
+  @override
+  String get communityErrorNotPublishable => 'لا يمكن نشر هذا العمل.';
+
+  @override
+  String get communityErrorNotFinished => 'يمكن نشرها بعد أن تكتمل.';
+
+  @override
+  String get communityErrorEmpty => 'لا يوجد عليها أي رسم.';
+
+  @override
+  String get communityErrorAlreadyPublished => 'إنها منشورة في المجتمع.';
+
+  @override
+  String get communityErrorWithdrawn => 'سُحبت من قبل، فلا يمكن نشرها مجدداً.';
+
+  @override
+  String communityErrorPublishLimit(int max, int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: '$hours ساعة',
+      many: '$hours ساعة',
+      few: '$hours ساعات',
+      two: 'ساعتين',
+      one: 'ساعة',
+    );
+    return 'يمكنك نشر $max أعمال في اليوم. حاول بعد $_temp0.';
+  }
+
+  @override
+  String get communityErrorBanned => 'أُوقف النشر والإبلاغ مؤقتاً في حسابك.';
+
+  @override
+  String get communityErrorNotFound => 'لم تعد هذه الرسمة في المجتمع.';
+
+  @override
+  String get communityErrorNotCredited => 'لم تشارك في هذه الرسمة.';
+
+  @override
+  String get communityErrorOwnPost => 'هذه رسمة شاركت فيها، ويمكنك سحبها.';
+
+  @override
+  String get communityErrorAlreadyReported => 'سبق أن أبلغت عن هذه الرسمة.';
+
+  @override
+  String communityErrorReportLimit(int max, int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: '$hours ساعة',
+      many: '$hours ساعة',
+      few: '$hours ساعات',
+      two: 'ساعتين',
+      one: 'ساعة',
+    );
+    return 'يمكنك إرسال $max بلاغاً في اليوم. حاول بعد $_temp0.';
+  }
 }

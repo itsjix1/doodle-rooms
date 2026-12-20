@@ -80,6 +80,40 @@ enum BoardFailure {
   /// The board played all of its rounds.
   roundLimit,
 
+  // Community:
+
+  /// This kind of work cannot be published, or it is someone else's.
+  notPublishable,
+
+  /// The board or the round is not finished yet.
+  workNotFinished,
+
+  /// There is nothing on the drawing.
+  emptyWork,
+  alreadyPublished,
+
+  /// It was withdrawn, and stays out of the community.
+  workWithdrawn,
+
+  /// As many posts as a day allows; see [BoardFailureException.retryAfter].
+  publishLimit,
+
+  /// A moderator blocked this user from publishing and reporting.
+  publishBanned,
+
+  /// The post was withdrawn, or is hidden.
+  postNotFound,
+
+  /// The user has no part in the post.
+  notCredited,
+
+  /// The user has a part in the post: they can withdraw it instead.
+  ownPost,
+  alreadyReported,
+
+  /// As many reports as a day allows; see [BoardFailureException.retryAfter].
+  reportLimit,
+
   network,
   unknown,
 }

@@ -13,6 +13,8 @@ import '../../boards/presentation/widgets/member_avatar.dart';
 import '../../canvas/domain/canvas_space.dart';
 import '../../canvas/domain/stroke.dart';
 import '../../canvas/rendering/stroke_geometry.dart';
+import '../../community/domain/post.dart' show WorkRef;
+import '../../community/presentation/widgets/publish_work_button.dart';
 import '../../scrapbook/application/scrapbook_providers.dart';
 import '../../scrapbook/rendering/scrapbook_export.dart';
 import '../application/challenge_session.dart';
@@ -86,6 +88,10 @@ class RoundDrawings extends StatelessWidget {
         strokes: art.strokesOf(null),
         title: l10n.challengeTeamDrawing,
         idea: idea,
+        children: [
+          const SizedBox(height: 8),
+          PublishWorkButton(work: WorkRef.round(session.boardId, round.id)),
+        ],
       );
     }
     return LayoutBuilder(
@@ -102,6 +108,7 @@ class RoundDrawings extends StatelessWidget {
                 width: width,
                 child: _VersusDrawing(
                   session: session,
+                  roundId: round.id,
                   drawing: drawing,
                   strokes: art.strokesOf(drawing.id),
                   idea: idea,
@@ -121,6 +128,7 @@ class RoundDrawings extends StatelessWidget {
 class _VersusDrawing extends StatelessWidget {
   const _VersusDrawing({
     required this.session,
+    required this.roundId,
     required this.drawing,
     required this.strokes,
     required this.idea,
@@ -128,6 +136,7 @@ class _VersusDrawing extends StatelessWidget {
   });
 
   final ChallengeSession session;
+  final String roundId;
   final ChallengeDrawing drawing;
   final List<Stroke> strokes;
   final String idea;
@@ -158,6 +167,17 @@ class _VersusDrawing extends StatelessWidget {
                 if (drawing.count(badge) case final count when count > 0)
                   BadgeChip(badge: badge, count: count),
             ],
+          ),
+        ],
+        // Everyone publishes their own drawing only.
+        if (mine) ...[
+          const SizedBox(height: 8),
+          PublishWorkButton(
+            work: WorkRef.round(
+              session.boardId,
+              roundId,
+              drawingId: drawing.id,
+            ),
           ),
         ],
         if (onGiveBadge != null) ...[

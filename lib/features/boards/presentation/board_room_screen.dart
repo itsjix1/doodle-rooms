@@ -11,6 +11,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/coach_marks.dart';
 import '../../../core/widgets/pill_label.dart';
 import '../../../core/widgets/placeholder_view.dart';
+import '../../../core/widgets/task_scaffold.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../canvas/application/board_canvas_session.dart';
@@ -24,6 +25,8 @@ import '../../challenge/domain/challenge.dart';
 import '../../challenge/presentation/challenge_room_view.dart';
 import '../../challenge/presentation/picking_view.dart';
 import '../../challenge/presentation/rounds_view.dart';
+import '../../community/domain/post.dart' show WorkRef;
+import '../../community/presentation/widgets/publish_work_button.dart';
 import '../../live/application/board_live_session.dart';
 import '../../live/application/live_providers.dart';
 import '../../live/presentation/live_widgets.dart';
@@ -1348,6 +1351,16 @@ class _RoomBody extends StatelessWidget {
               members: room.members,
             ),
           ),
+          if (room.board.type == BoardType.free && room.board.isFinished)
+            BottomActionBar(
+              child: SizedBox(
+                width: double.infinity,
+                child: PublishWorkButton(
+                  work: WorkRef.board(room.board.id),
+                  prominent: true,
+                ),
+              ),
+            ),
           if (!readOnly)
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),

@@ -43,7 +43,13 @@ Future<Uint8List> renderScrapbookPng({
       )
       // Its own layer, so the eraser clears ink and not the paper.
       ..saveLayer(CanvasSpace.bounds, ui.Paint());
+    final busy = Stopwatch()..start();
     for (final stroke in strokes) {
+      // Thousands of outlines take a while: let frames through in between.
+      if (busy.elapsedMilliseconds >= 8) {
+        await Future<void>.delayed(Duration.zero);
+        busy.reset();
+      }
       canvas.drawPath(
         strokePath(stroke),
         strokePaint(stroke.tool, stroke.color),

@@ -10,6 +10,7 @@ import '../../../core/widgets/floating_nav_bar.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../auth/presentation/auth_messages.dart';
+import '../../community/application/community_providers.dart';
 import '../../scrapbook/application/scrapbook_providers.dart';
 import 'widgets/delete_account_button.dart';
 import 'widgets/finished_boards_section.dart';
@@ -210,11 +211,13 @@ class _SignOutButtonState extends ConsumerState<SignOutButton> {
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final media = ref.read(mediaCacheProvider);
+    final thumbnails = ref.read(thumbnailCacheProvider);
     setState(() => _loading = true);
     try {
       await ref.read(authRepositoryProvider).signOut();
       // The next user of this device must not find these photos.
       await media.clear();
+      await thumbnails.clear();
     } catch (error) {
       messenger
         ..hideCurrentSnackBar()

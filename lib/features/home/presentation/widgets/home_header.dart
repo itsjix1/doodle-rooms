@@ -10,7 +10,7 @@ class HomeHeader extends StatelessWidget {
     required this.userName,
     this.isGuest = false,
     this.avatarColor = AppColors.lavender,
-    required this.hasUnreadNotifications,
+    this.unreadNotifications = 0,
     required this.onNotificationsPressed,
   });
 
@@ -20,7 +20,7 @@ class HomeHeader extends StatelessWidget {
   /// Shows the guest greeting and a generic avatar.
   final bool isGuest;
   final Color avatarColor;
-  final bool hasUnreadNotifications;
+  final int unreadNotifications;
   final VoidCallback onNotificationsPressed;
 
   @override
@@ -86,10 +86,10 @@ class HomeHeader extends StatelessWidget {
         const SizedBox(width: 12),
         CircleIconButton(
           icon: Icons.notifications_none_rounded,
-          semanticLabel: hasUnreadNotifications
-              ? l10n.notificationsUnreadLabel
+          semanticLabel: unreadNotifications > 0
+              ? l10n.notificationsUnreadLabel(unreadNotifications)
               : l10n.notificationsLabel,
-          showBadge: hasUnreadNotifications,
+          badgeCount: unreadNotifications,
           onPressed: onNotificationsPressed,
         ),
       ],

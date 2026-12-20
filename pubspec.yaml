@@ -61,6 +61,7 @@ dependencies:
   image_picker_platform_interface: ^2.11.2
   # JPEG encoding.
   image: ^4.13.1
+  url_launcher: ^6.3.3
 
 dev_dependencies:
   flutter_test:

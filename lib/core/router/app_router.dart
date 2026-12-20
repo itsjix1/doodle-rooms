@@ -16,6 +16,8 @@ import '../../features/boards/presentation/join_board_screen.dart';
 import '../../features/boards/presentation/quick_match_screen.dart';
 import '../../features/canvas/presentation/practice_canvas_screen.dart';
 import '../../features/community/presentation/community_screen.dart';
+import '../../features/community/presentation/inbox_screen.dart';
+import '../../features/community/presentation/my_posts_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
 import 'app_routes.dart';
@@ -173,6 +175,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.quickMatch,
         builder: (context, state) => const QuickMatchScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.inbox,
+        builder: (context, state) => const InboxScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.myPosts,
+        builder: (context, state) => const MyPostsScreen(),
       ),
       GoRoute(
         path: '${AppRoutes.board}/:id',

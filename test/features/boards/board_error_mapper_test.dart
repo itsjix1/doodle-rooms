@@ -71,6 +71,23 @@ void main() {
         'not_enough_members': BoardFailure.notEnoughMembers,
         'extension_not_available': BoardFailure.extensionNotAvailable,
         'badge_already_given': BoardFailure.badgeAlreadyGiven,
+        'scrapbook_not_publishable': BoardFailure.notPublishable,
+        'work_not_found': BoardFailure.notPublishable,
+        'not_your_drawing': BoardFailure.notPublishable,
+        'work_not_finished': BoardFailure.workNotFinished,
+        'empty_work': BoardFailure.emptyWork,
+        'already_published': BoardFailure.alreadyPublished,
+        'work_withdrawn': BoardFailure.workWithdrawn,
+        'publish_limit': BoardFailure.publishLimit,
+        'publish_banned': BoardFailure.publishBanned,
+        'post_not_found': BoardFailure.postNotFound,
+        'not_credited': BoardFailure.notCredited,
+        'invalid_reaction': BoardFailure.invalidSettings,
+        'invalid_report_reason': BoardFailure.invalidSettings,
+        'invalid_feed': BoardFailure.invalidSettings,
+        'own_post': BoardFailure.ownPost,
+        'already_reported': BoardFailure.alreadyReported,
+        'report_limit': BoardFailure.reportLimit,
       };
       expect(boardRpcErrorCodes, expected);
       expected.forEach((code, failure) {
@@ -125,11 +142,12 @@ void main() {
     });
   });
 
-  test('reads how long to wait from too_many_attempts only', () {
+  test('reads how long to wait from the errors about limits only', () {
     Duration? waitOf(String message, Object? details) => boardRetryAfter(
       PostgrestException(message: message, code: 'P0001', details: details),
     );
     expect(waitOf('too_many_attempts', '431'), const Duration(seconds: 431));
+    expect(waitOf('report_limit', '60'), const Duration(minutes: 1));
     expect(waitOf('too_many_attempts', null), isNull);
     expect(waitOf('too_many_attempts', 'soon'), isNull);
     expect(waitOf('board_full', '431'), isNull);

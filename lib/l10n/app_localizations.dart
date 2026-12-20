@@ -131,8 +131,8 @@ abstract class AppLocalizations {
   /// Semantic label for the notifications button when unread items exist.
   ///
   /// In en, this message translates to:
-  /// **'Notifications, you have new notifications'**
-  String get notificationsUnreadLabel;
+  /// **'{count, plural, =1{Notifications, 1 new} other{Notifications, {count} new}}'**
+  String notificationsUnreadLabel(int count);
 
   /// Title of the main create card.
   ///
@@ -235,12 +235,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Profile'**
   String get profileScreenTitle;
-
-  /// Body text for placeholder screens.
-  ///
-  /// In en, this message translates to:
-  /// **'This feature is under development.'**
-  String get comingSoon;
 
   /// Semantic label for the back button.
   ///
@@ -1520,7 +1514,7 @@ abstract class AppLocalizations {
   /// **'Eraser'**
   String get toolEraser;
 
-  /// Drawing toolbar: undo the last unsaved stroke.
+  /// Takes back what was just done.
   ///
   /// In en, this message translates to:
   /// **'Undo'**
@@ -2977,6 +2971,444 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You already gave this badge to another drawing.'**
   String get boardErrorBadgeGiven;
+
+  /// Tab of the community: newest posts.
+  ///
+  /// In en, this message translates to:
+  /// **'Newest'**
+  String get communityNewest;
+
+  /// Tab of the community: most reactions in 7 days.
+  ///
+  /// In en, this message translates to:
+  /// **'Top this week'**
+  String get communityTop;
+
+  /// Title: no posts at all.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing here yet'**
+  String get communityEmptyNewest;
+
+  /// Message: no posts at all.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish a board or a challenge round, then publish it for everyone to see.'**
+  String get communityEmptyNewestMessage;
+
+  /// Title: no post got a reaction this week.
+  ///
+  /// In en, this message translates to:
+  /// **'No favourites this week yet'**
+  String get communityEmptyTop;
+
+  /// Message: no post got a reaction this week.
+  ///
+  /// In en, this message translates to:
+  /// **'React to a drawing you like and it will show up here.'**
+  String get communityEmptyTopMessage;
+
+  /// Title: a list of posts did not load.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load the drawings'**
+  String get communityError;
+
+  /// Read by screen readers while posts load.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading the drawings'**
+  String get communityLoading;
+
+  /// Button and title: posts the user has a part in.
+  ///
+  /// In en, this message translates to:
+  /// **'My posts'**
+  String get communityMyPosts;
+
+  /// Title: the user has no part in any post.
+  ///
+  /// In en, this message translates to:
+  /// **'No posts of yours yet'**
+  String get communityMyPostsEmpty;
+
+  /// Message: the user has no part in any post.
+  ///
+  /// In en, this message translates to:
+  /// **'Boards and drawings you had a part in show up here once they are published.'**
+  String get communityMyPostsEmptyMessage;
+
+  /// Kind of a post: a finished free board.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared board'**
+  String get communityKindBoard;
+
+  /// Kind of a post: the drawing of a team round.
+  ///
+  /// In en, this message translates to:
+  /// **'Team drawing'**
+  String get communityKindTeam;
+
+  /// Kind of a post: one drawing of a versus round.
+  ///
+  /// In en, this message translates to:
+  /// **'Versus drawing'**
+  String get communityKindVersus;
+
+  /// Who drew a post.
+  ///
+  /// In en, this message translates to:
+  /// **'By {names}'**
+  String communityBy(String names);
+
+  /// Between the names of the artists.
+  ///
+  /// In en, this message translates to:
+  /// **', '**
+  String get communityArtistSeparator;
+
+  /// Artists of a post who do not show their name.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Another artist} other{{count} other artists}}'**
+  String communityOtherArtists(int count);
+
+  /// Semantic label of a post in a list.
+  ///
+  /// In en, this message translates to:
+  /// **'{kind}. {artists}'**
+  String communityPostLabel(String kind, String artists);
+
+  /// Tooltip of the menu of a post.
+  ///
+  /// In en, this message translates to:
+  /// **'More options'**
+  String get communityPostMenu;
+
+  /// Semantic label: all reactions of a post.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No reactions yet} =1{1 reaction} other{{count} reactions}}'**
+  String communityReactionsTotal(int count);
+
+  /// Reaction.
+  ///
+  /// In en, this message translates to:
+  /// **'Love it'**
+  String get reactionLove;
+
+  /// Reaction.
+  ///
+  /// In en, this message translates to:
+  /// **'Creative'**
+  String get reactionCreative;
+
+  /// Reaction.
+  ///
+  /// In en, this message translates to:
+  /// **'Funny'**
+  String get reactionFunny;
+
+  /// Reaction.
+  ///
+  /// In en, this message translates to:
+  /// **'Cute'**
+  String get reactionCute;
+
+  /// Menu entry: hides a post for this user only.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide for me'**
+  String get communityHide;
+
+  /// After hiding a post.
+  ///
+  /// In en, this message translates to:
+  /// **'Hidden. You won\'t see it again.'**
+  String get communityHidden;
+
+  /// Menu entry and button: reports a post.
+  ///
+  /// In en, this message translates to:
+  /// **'Report'**
+  String get communityReport;
+
+  /// Title of the report sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'What\'s wrong with it?'**
+  String get communityReportTitle;
+
+  /// Under the title of the report sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'The artists won\'t know who reported it. You won\'t see this post again.'**
+  String get communityReportNote;
+
+  /// Reason of a report.
+  ///
+  /// In en, this message translates to:
+  /// **'Inappropriate content'**
+  String get reportInappropriate;
+
+  /// Reason of a report.
+  ///
+  /// In en, this message translates to:
+  /// **'Hateful or bullying'**
+  String get reportHateful;
+
+  /// Reason of a report.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows personal information'**
+  String get reportPersonalInfo;
+
+  /// Reason of a report.
+  ///
+  /// In en, this message translates to:
+  /// **'Spam'**
+  String get reportSpam;
+
+  /// Reason of a report.
+  ///
+  /// In en, this message translates to:
+  /// **'Something else'**
+  String get reportOther;
+
+  /// Button of the report sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Send report'**
+  String get communityReportSend;
+
+  /// After reporting a post.
+  ///
+  /// In en, this message translates to:
+  /// **'Thanks, we\'ll look into it.'**
+  String get communityReported;
+
+  /// Link to the rules on the website.
+  ///
+  /// In en, this message translates to:
+  /// **'Community rules'**
+  String get communityRules;
+
+  /// The link to the rules did not open; the address follows.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open the browser. The rules are here:'**
+  String get communityRulesFailed;
+
+  /// Button: opens the publish sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Publish to the community'**
+  String get communityPublish;
+
+  /// Title of the publish sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Publish to the community?'**
+  String get communityPublishTitle;
+
+  /// Publish sheet: what becomes public.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone can see the drawing, even without an account. The board\'s title and code stay private.'**
+  String get communityPublishWhat;
+
+  /// Publish sheet: about the other members.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone who took part is told, and appears as “Another artist” unless they choose to show their own name.'**
+  String get communityPublishOthers;
+
+  /// Publish sheet: withdrawing a shared work.
+  ///
+  /// In en, this message translates to:
+  /// **'Any of you can withdraw it at any time. After that it can\'t be published again.'**
+  String get communityPublishWithdrawTeam;
+
+  /// Publish sheet: withdrawing one's own drawing.
+  ///
+  /// In en, this message translates to:
+  /// **'You can withdraw it at any time. After that it can\'t be published again.'**
+  String get communityPublishWithdrawOwn;
+
+  /// Switch: shows the user's display name on a post.
+  ///
+  /// In en, this message translates to:
+  /// **'Show my name'**
+  String get communityShowMyName;
+
+  /// Under the switch: how the user appears.
+  ///
+  /// In en, this message translates to:
+  /// **'You appear as “{name}”'**
+  String communityShownAs(String name);
+
+  /// Name of an artist who does not show theirs.
+  ///
+  /// In en, this message translates to:
+  /// **'Another artist'**
+  String get communityAnotherArtist;
+
+  /// Button of the publish sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Publish'**
+  String get communityPublishConfirm;
+
+  /// State of a work.
+  ///
+  /// In en, this message translates to:
+  /// **'In the community'**
+  String get communityStatusPublished;
+
+  /// State of a work: it was reported.
+  ///
+  /// In en, this message translates to:
+  /// **'Hidden until it\'s reviewed'**
+  String get communityStatusHidden;
+
+  /// State of a work: a moderator took it down.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed by moderation'**
+  String get communityStatusRemoved;
+
+  /// State of a work: one of its artists withdrew it.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdrawn'**
+  String get communityStatusWithdrawn;
+
+  /// Button: takes a post back for good.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw'**
+  String get communityWithdraw;
+
+  /// Next to the withdraw button.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdrawing takes it off the community for good.'**
+  String get communityWithdrawNote;
+
+  /// After withdrawing a post.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdrawn. No one else can see it there now.'**
+  String get communityWithdrawn;
+
+  /// A post that was withdrawn or hidden in the meantime.
+  ///
+  /// In en, this message translates to:
+  /// **'This drawing is no longer in the community'**
+  String get communityGone;
+
+  /// Notice: another member published a shared work.
+  ///
+  /// In en, this message translates to:
+  /// **'Your board was published to the community'**
+  String get inboxPublished;
+
+  /// Title: the inbox is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'No notifications yet'**
+  String get inboxEmpty;
+
+  /// Message: the inbox is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'We\'ll tell you here when someone publishes a board you drew on.'**
+  String get inboxEmptyMessage;
+
+  /// Title: the inbox did not load.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load the notifications'**
+  String get inboxError;
+
+  /// Marks a notice the user has not seen yet.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get inboxNew;
+
+  /// Community error.
+  ///
+  /// In en, this message translates to:
+  /// **'This can\'t be published.'**
+  String get communityErrorNotPublishable;
+
+  /// Community error.
+  ///
+  /// In en, this message translates to:
+  /// **'It can be published once it\'s finished.'**
+  String get communityErrorNotFinished;
+
+  /// Community error.
+  ///
+  /// In en, this message translates to:
+  /// **'There\'s nothing drawn on it yet.'**
+  String get communityErrorEmpty;
+
+  /// Community error.
+  ///
+  /// In en, this message translates to:
+  /// **'It\'s already in the community.'**
+  String get communityErrorAlreadyPublished;
+
+  /// Community error.
+  ///
+  /// In en, this message translates to:
+  /// **'It was withdrawn, so it can\'t be published again.'**
+  String get communityErrorWithdrawn;
+
+  /// Community error: too many posts in 24 hours.
+  ///
+  /// In en, this message translates to:
+  /// **'You can publish {max} a day. Try again in {hours, plural, =1{1 hour} other{{hours} hours}}.'**
+  String communityErrorPublishLimit(int max, int hours);
+
+  /// Community error: blocked by a moderator.
+  ///
+  /// In en, this message translates to:
+  /// **'Publishing and reporting are paused for your account.'**
+  String get communityErrorBanned;
+
+  /// Community error.
+  ///
+  /// In en, this message translates to:
+  /// **'This drawing is no longer in the community.'**
+  String get communityErrorNotFound;
+
+  /// Community error.
+  ///
+  /// In en, this message translates to:
+  /// **'You have no part in this drawing.'**
+  String get communityErrorNotCredited;
+
+  /// Community error: reporting one's own post.
+  ///
+  /// In en, this message translates to:
+  /// **'You have a part in it: you can withdraw it instead.'**
+  String get communityErrorOwnPost;
+
+  /// Community error.
+  ///
+  /// In en, this message translates to:
+  /// **'You already reported this drawing.'**
+  String get communityErrorAlreadyReported;
+
+  /// Community error: too many reports in 24 hours.
+  ///
+  /// In en, this message translates to:
+  /// **'You can report {max} a day. Try again in {hours, plural, =1{1 hour} other{{hours} hours}}.'**
+  String communityErrorReportLimit(int max, int hours);
 }
 
 class _AppLocalizationsDelegate

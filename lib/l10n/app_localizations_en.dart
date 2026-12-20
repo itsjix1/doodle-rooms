@@ -29,8 +29,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notificationsLabel => 'Notifications';
 
   @override
-  String get notificationsUnreadLabel =>
-      'Notifications, you have new notifications';
+  String notificationsUnreadLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Notifications, $count new',
+      one: 'Notifications, 1 new',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get createBoardTitle => 'Create a new board';
@@ -90,9 +97,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get profileScreenTitle => 'Profile';
-
-  @override
-  String get comingSoon => 'This feature is under development.';
 
   @override
   String get backLabel => 'Back';
@@ -1750,4 +1754,281 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get boardErrorBadgeGiven =>
       'You already gave this badge to another drawing.';
+
+  @override
+  String get communityNewest => 'Newest';
+
+  @override
+  String get communityTop => 'Top this week';
+
+  @override
+  String get communityEmptyNewest => 'Nothing here yet';
+
+  @override
+  String get communityEmptyNewestMessage =>
+      'Finish a board or a challenge round, then publish it for everyone to see.';
+
+  @override
+  String get communityEmptyTop => 'No favourites this week yet';
+
+  @override
+  String get communityEmptyTopMessage =>
+      'React to a drawing you like and it will show up here.';
+
+  @override
+  String get communityError => 'Couldn\'t load the drawings';
+
+  @override
+  String get communityLoading => 'Loading the drawings';
+
+  @override
+  String get communityMyPosts => 'My posts';
+
+  @override
+  String get communityMyPostsEmpty => 'No posts of yours yet';
+
+  @override
+  String get communityMyPostsEmptyMessage =>
+      'Boards and drawings you had a part in show up here once they are published.';
+
+  @override
+  String get communityKindBoard => 'Shared board';
+
+  @override
+  String get communityKindTeam => 'Team drawing';
+
+  @override
+  String get communityKindVersus => 'Versus drawing';
+
+  @override
+  String communityBy(String names) {
+    return 'By $names';
+  }
+
+  @override
+  String get communityArtistSeparator => ', ';
+
+  @override
+  String communityOtherArtists(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count other artists',
+      one: 'Another artist',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String communityPostLabel(String kind, String artists) {
+    return '$kind. $artists';
+  }
+
+  @override
+  String get communityPostMenu => 'More options';
+
+  @override
+  String communityReactionsTotal(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count reactions',
+      one: '1 reaction',
+      zero: 'No reactions yet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get reactionLove => 'Love it';
+
+  @override
+  String get reactionCreative => 'Creative';
+
+  @override
+  String get reactionFunny => 'Funny';
+
+  @override
+  String get reactionCute => 'Cute';
+
+  @override
+  String get communityHide => 'Hide for me';
+
+  @override
+  String get communityHidden => 'Hidden. You won\'t see it again.';
+
+  @override
+  String get communityReport => 'Report';
+
+  @override
+  String get communityReportTitle => 'What\'s wrong with it?';
+
+  @override
+  String get communityReportNote =>
+      'The artists won\'t know who reported it. You won\'t see this post again.';
+
+  @override
+  String get reportInappropriate => 'Inappropriate content';
+
+  @override
+  String get reportHateful => 'Hateful or bullying';
+
+  @override
+  String get reportPersonalInfo => 'Shows personal information';
+
+  @override
+  String get reportSpam => 'Spam';
+
+  @override
+  String get reportOther => 'Something else';
+
+  @override
+  String get communityReportSend => 'Send report';
+
+  @override
+  String get communityReported => 'Thanks, we\'ll look into it.';
+
+  @override
+  String get communityRules => 'Community rules';
+
+  @override
+  String get communityRulesFailed =>
+      'Couldn\'t open the browser. The rules are here:';
+
+  @override
+  String get communityPublish => 'Publish to the community';
+
+  @override
+  String get communityPublishTitle => 'Publish to the community?';
+
+  @override
+  String get communityPublishWhat =>
+      'Everyone can see the drawing, even without an account. The board\'s title and code stay private.';
+
+  @override
+  String get communityPublishOthers =>
+      'Everyone who took part is told, and appears as “Another artist” unless they choose to show their own name.';
+
+  @override
+  String get communityPublishWithdrawTeam =>
+      'Any of you can withdraw it at any time. After that it can\'t be published again.';
+
+  @override
+  String get communityPublishWithdrawOwn =>
+      'You can withdraw it at any time. After that it can\'t be published again.';
+
+  @override
+  String get communityShowMyName => 'Show my name';
+
+  @override
+  String communityShownAs(String name) {
+    return 'You appear as “$name”';
+  }
+
+  @override
+  String get communityAnotherArtist => 'Another artist';
+
+  @override
+  String get communityPublishConfirm => 'Publish';
+
+  @override
+  String get communityStatusPublished => 'In the community';
+
+  @override
+  String get communityStatusHidden => 'Hidden until it\'s reviewed';
+
+  @override
+  String get communityStatusRemoved => 'Removed by moderation';
+
+  @override
+  String get communityStatusWithdrawn => 'Withdrawn';
+
+  @override
+  String get communityWithdraw => 'Withdraw';
+
+  @override
+  String get communityWithdrawNote =>
+      'Withdrawing takes it off the community for good.';
+
+  @override
+  String get communityWithdrawn =>
+      'Withdrawn. No one else can see it there now.';
+
+  @override
+  String get communityGone => 'This drawing is no longer in the community';
+
+  @override
+  String get inboxPublished => 'Your board was published to the community';
+
+  @override
+  String get inboxEmpty => 'No notifications yet';
+
+  @override
+  String get inboxEmptyMessage =>
+      'We\'ll tell you here when someone publishes a board you drew on.';
+
+  @override
+  String get inboxError => 'Couldn\'t load the notifications';
+
+  @override
+  String get inboxNew => 'New';
+
+  @override
+  String get communityErrorNotPublishable => 'This can\'t be published.';
+
+  @override
+  String get communityErrorNotFinished =>
+      'It can be published once it\'s finished.';
+
+  @override
+  String get communityErrorEmpty => 'There\'s nothing drawn on it yet.';
+
+  @override
+  String get communityErrorAlreadyPublished =>
+      'It\'s already in the community.';
+
+  @override
+  String get communityErrorWithdrawn =>
+      'It was withdrawn, so it can\'t be published again.';
+
+  @override
+  String communityErrorPublishLimit(int max, int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: '$hours hours',
+      one: '1 hour',
+    );
+    return 'You can publish $max a day. Try again in $_temp0.';
+  }
+
+  @override
+  String get communityErrorBanned =>
+      'Publishing and reporting are paused for your account.';
+
+  @override
+  String get communityErrorNotFound =>
+      'This drawing is no longer in the community.';
+
+  @override
+  String get communityErrorNotCredited => 'You have no part in this drawing.';
+
+  @override
+  String get communityErrorOwnPost =>
+      'You have a part in it: you can withdraw it instead.';
+
+  @override
+  String get communityErrorAlreadyReported =>
+      'You already reported this drawing.';
+
+  @override
+  String communityErrorReportLimit(int max, int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: '$hours hours',
+      one: '1 hour',
+    );
+    return 'You can report $max a day. Try again in $_temp0.';
+  }
 }

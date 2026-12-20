@@ -4,6 +4,8 @@ import '../../../core/theme/app_colors.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../challenge/domain/challenge.dart'
     show kIdeaMaxLength, kMaxChallengeCandidates, kMaxChallengeRounds;
+import '../../community/domain/post.dart'
+    show kPublishLimitPerDay, kReportLimitPerDay;
 import '../../scrapbook/domain/board_item.dart'
     show kMaxBoardImages, kMaxBoardItems;
 import '../domain/board.dart';
@@ -18,7 +20,7 @@ const Duration kJoinAttemptWindow = Duration(minutes: 10);
 
 /// Localized text for boards.
 extension BoardMessages on AppLocalizations {
-  /// [retryAfter] is how long to wait, for [BoardFailure.tooManyAttempts].
+  /// [retryAfter] is how long to wait, for the failures about a limit.
   String boardFailureMessage(BoardFailure failure, {Duration? retryAfter}) =>
       switch (failure) {
         BoardFailure.notSignedIn => authErrorNotSignedIn,
@@ -58,9 +60,34 @@ extension BoardMessages on AppLocalizations {
         BoardFailure.extensionNotAvailable => boardErrorExtension,
         BoardFailure.badgeAlreadyGiven => boardErrorBadgeGiven,
         BoardFailure.roundLimit => challengeLastRound(kMaxChallengeRounds),
+        BoardFailure.notPublishable => communityErrorNotPublishable,
+        BoardFailure.workNotFinished => communityErrorNotFinished,
+        BoardFailure.emptyWork => communityErrorEmpty,
+        BoardFailure.alreadyPublished => communityErrorAlreadyPublished,
+        BoardFailure.workWithdrawn => communityErrorWithdrawn,
+        BoardFailure.publishLimit => communityErrorPublishLimit(
+          kPublishLimitPerDay,
+          _hours(retryAfter),
+        ),
+        BoardFailure.publishBanned => communityErrorBanned,
+        BoardFailure.postNotFound => communityErrorNotFound,
+        BoardFailure.notCredited => communityErrorNotCredited,
+        BoardFailure.ownPost => communityErrorOwnPost,
+        BoardFailure.alreadyReported => communityErrorAlreadyReported,
+        BoardFailure.reportLimit => communityErrorReportLimit(
+          kReportLimitPerDay,
+          _hours(retryAfter),
+        ),
         BoardFailure.network => authErrorNetwork,
         BoardFailure.unknown => authErrorUnknown,
       };
+
+  /// Rounded up, at least one. The limits of the community are per day.
+  static int _hours(Duration? retryAfter) =>
+      ((retryAfter ?? const Duration(days: 1)).inMinutes / 60).ceil().clamp(
+        1,
+        24,
+      );
 
   String boardTypeName(BoardType type) => switch (type) {
     BoardType.free => boardTypeFree,

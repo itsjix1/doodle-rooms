@@ -4,6 +4,7 @@ import 'package:doodle_rooms/core/router/app_router.dart';
 import 'package:doodle_rooms/core/router/app_routes.dart';
 import 'package:doodle_rooms/features/auth/application/auth_providers.dart';
 import 'package:doodle_rooms/features/boards/application/boards_providers.dart';
+import 'package:doodle_rooms/features/community/application/community_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,6 +12,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'helpers/fake_auth_repository.dart';
 import 'helpers/fake_boards_repository.dart';
+import 'helpers/fake_community.dart';
 
 void main() {
   Future<ProviderContainer> pumpApp(
@@ -27,6 +29,9 @@ void main() {
           repository ?? FakeAuthRepository.signedIn(),
         ),
         boardsRepositoryProvider.overrideWithValue(FakeBoardsRepository()),
+        communityRepositoryProvider.overrideWithValue(
+          FakeCommunityServer().as('user-1'),
+        ),
       ],
     );
     addTearDown(container.dispose);

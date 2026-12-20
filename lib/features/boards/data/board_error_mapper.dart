@@ -8,7 +8,7 @@ import '../domain/board_failure.dart';
 /// Error codes raised by the board and stroke RPCs as the exception
 /// message. See `supabase/migrations/*_create_boards.sql` and
 /// `*_create_board_strokes.sql`, `*_join_attempt_limit.sql`,
-/// `*_board_items.sql` and `*_challenge_*.sql`.
+/// `*_board_items.sql`, `*_challenge_*.sql` and `*_community_*.sql`.
 const Map<String, BoardFailure> boardRpcErrorCodes = {
   'not_authenticated': BoardFailure.notSignedIn,
   'profile_required': BoardFailure.profileRequired,
@@ -64,6 +64,23 @@ const Map<String, BoardFailure> boardRpcErrorCodes = {
   'not_enough_members': BoardFailure.notEnoughMembers,
   'extension_not_available': BoardFailure.extensionNotAvailable,
   'badge_already_given': BoardFailure.badgeAlreadyGiven,
+  'scrapbook_not_publishable': BoardFailure.notPublishable,
+  'work_not_found': BoardFailure.notPublishable,
+  'not_your_drawing': BoardFailure.notPublishable,
+  'work_not_finished': BoardFailure.workNotFinished,
+  'empty_work': BoardFailure.emptyWork,
+  'already_published': BoardFailure.alreadyPublished,
+  'work_withdrawn': BoardFailure.workWithdrawn,
+  'publish_limit': BoardFailure.publishLimit,
+  'publish_banned': BoardFailure.publishBanned,
+  'post_not_found': BoardFailure.postNotFound,
+  'not_credited': BoardFailure.notCredited,
+  'invalid_reaction': BoardFailure.invalidSettings,
+  'invalid_report_reason': BoardFailure.invalidSettings,
+  'invalid_feed': BoardFailure.invalidSettings,
+  'own_post': BoardFailure.ownPost,
+  'already_reported': BoardFailure.alreadyReported,
+  'report_limit': BoardFailure.reportLimit,
 };
 
 /// Maps any error thrown while talking to the board RPCs to a
@@ -89,11 +106,16 @@ BoardFailure mapBoardError(Object error) {
   return BoardFailure.unknown;
 }
 
-/// How long the server asks to wait: `too_many_attempts` carries the
-/// seconds as its detail. Null for any other error.
+/// How long the server asks to wait: the errors about limits carry the
+/// seconds as their detail. Null for any other error.
 Duration? boardRetryAfter(Object error) {
   if (error is! PostgrestException) return null;
-  if (boardRpcErrorCodes[error.message] != BoardFailure.tooManyAttempts) {
+  if (!const {
+    BoardFailure.tooManyAttempts,
+    BoardFailure.publishLimit,
+    BoardFailure.publishBanned,
+    BoardFailure.reportLimit,
+  }.contains(boardRpcErrorCodes[error.message])) {
     return null;
   }
   final seconds = int.tryParse('${error.details}');

@@ -9,6 +9,12 @@ abstract final class AppRoutes {
   static const String join = '/join';
   static const String quickMatch = '/quick-match';
 
+  /// Notices about the user's works in the community.
+  static const String inbox = '/inbox';
+
+  /// The posts the user has a part in.
+  static const String myPosts = '/my-posts';
+
   /// Local canvas for trying the tools; open to guests.
   static const String practice = '/practice';
 
@@ -46,7 +52,14 @@ abstract final class AppRoutes {
   /// Routes that need an account. Guests who open one are sent to
   /// [welcome] with a return path. Sub-routes are gated too, so future room
   /// routes nested under these are covered; add new top-level ones here.
-  static const Set<String> accountRoutes = {create, join, quickMatch, board};
+  static const Set<String> accountRoutes = {
+    create,
+    join,
+    quickMatch,
+    board,
+    inbox,
+    myPosts,
+  };
 
   /// Query parameter carrying an email address between auth screens.
   static const String emailParam = 'email';

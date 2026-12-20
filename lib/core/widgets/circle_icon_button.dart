@@ -1,12 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_colors.dart';
+import '../theme/app_radius.dart';
 import '../theme/app_theme.dart';
 
 /// Round icon-only button with a required semantic label.
 ///
-/// Never smaller than [kMinTouchTarget]. Set [showBadge] to draw a small
-/// dot in the top corner (for example, unread notifications).
+/// Never smaller than [kMinTouchTarget]. Set [badgeCount] to show a
+/// number in the top corner (for example, unread notifications).
 class CircleIconButton extends StatelessWidget {
   const CircleIconButton({
     super.key,
@@ -17,7 +18,7 @@ class CircleIconButton extends StatelessWidget {
     this.iconSize = 24,
     this.backgroundColor = AppColors.surface,
     this.foregroundColor = AppColors.ink,
-    this.showBadge = false,
+    this.badgeCount = 0,
     this.badgeColor = AppColors.pink,
   }) : assert(size >= kMinTouchTarget);
 
@@ -28,7 +29,9 @@ class CircleIconButton extends StatelessWidget {
   final double iconSize;
   final Color backgroundColor;
   final Color foregroundColor;
-  final bool showBadge;
+
+  /// Nothing is shown for 0. The [semanticLabel] has to say it too.
+  final int badgeCount;
   final Color badgeColor;
 
   @override
@@ -51,19 +54,30 @@ class CircleIconButton extends StatelessWidget {
                 alignment: Alignment.center,
                 children: [
                   Icon(icon, size: iconSize, color: foregroundColor),
-                  if (showBadge)
+                  if (badgeCount > 0)
                     PositionedDirectional(
-                      top: size * 0.24,
-                      end: size * 0.26,
+                      top: size * 0.1,
+                      end: size * 0.1,
                       child: Container(
-                        width: 9,
-                        height: 9,
+                        constraints: const BoxConstraints(
+                          minWidth: 18,
+                          minHeight: 18,
+                        ),
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        alignment: Alignment.center,
                         decoration: BoxDecoration(
                           color: badgeColor,
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: backgroundColor,
-                            width: 1.5,
+                          borderRadius: AppRadius.pillAll,
+                        ),
+                        child: Text(
+                          badgeCount > 9 ? '9+' : '$badgeCount',
+                          textDirection: TextDirection.ltr,
+                          textScaler: TextScaler.noScaling,
+                          style: const TextStyle(
+                            color: AppColors.ink,
+                            fontSize: 11,
+                            height: 1.1,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                       ),

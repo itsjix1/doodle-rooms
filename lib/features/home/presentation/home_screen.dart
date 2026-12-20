@@ -9,6 +9,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../auth/presentation/account_gate.dart';
 import '../../boards/application/boards_providers.dart';
+import '../../community/application/community_providers.dart';
 import 'widgets/create_board_card.dart';
 import 'widgets/guest_boards_prompt.dart';
 import 'widgets/home_header.dart';
@@ -18,15 +19,6 @@ import 'widgets/practice_canvas_card.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
-
-  void _showComingSoon(BuildContext context) {
-    final messenger = ScaffoldMessenger.of(context);
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(content: Text(AppLocalizations.of(context).comingSoon)),
-      );
-  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -48,7 +40,9 @@ class HomeScreen extends ConsumerWidget {
         onRefresh: () async {
           if (isGuest) return;
           try {
-            ref.invalidate(myBoardsProvider);
+            ref
+              ..invalidate(noticesProvider)
+              ..invalidate(myBoardsProvider);
             await ref.read(myBoardsProvider.future);
           } catch (_) {
             // The boards section shows the error with a retry button.
@@ -68,9 +62,9 @@ class HomeScreen extends ConsumerWidget {
               userName: profile?.displayName,
               isGuest: isGuest,
               avatarColor: profile?.avatarColor ?? AppColors.lavender,
-              // No notifications yet.
-              hasUnreadNotifications: false,
-              onNotificationsPressed: () => _showComingSoon(context),
+              unreadNotifications: ref.watch(unseenNoticesProvider),
+              onNotificationsPressed: () =>
+                  openGated(AppRoutes.inbox, push: true),
             ),
             const SizedBox(height: 24),
             CreateBoardCard(
