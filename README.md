@@ -14,6 +14,47 @@
   <a href="https://itsjix1.github.io/doodle-rooms/en/privacy.html">Privacy policy</a>
 </p>
 
+## Screenshots
+
+The app in Arabic, its default language. It is also available in English.
+
+<table>
+  <tr>
+    <td align="center" valign="top" width="260">
+      <img src="screenshots/free-room.png" width="240" alt="Free room screen"><br>
+      <b>Free room</b><br>
+      <sub>Draw live on one shared board</sub>
+    </td>
+    <td align="center" valign="top" width="260">
+      <img src="screenshots/challenge-ideas.png" width="240" alt="Challenge screen"><br>
+      <b>Challenge</b><br>
+      <sub>Vote for the idea to draw</sub>
+    </td>
+    <td align="center" valign="top" width="260">
+      <img src="screenshots/versus-drawing.png" width="240" alt="Versus round screen"><br>
+      <b>Versus round</b><br>
+      <sub>Draw alone against the clock</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" valign="top" width="260">
+      <img src="screenshots/versus-reveal.png" width="240" alt="The reveal screen"><br>
+      <b>The reveal</b><br>
+      <sub>Side by side, with badges</sub>
+    </td>
+    <td align="center" valign="top" width="260">
+      <img src="screenshots/community-feed.png" width="240" alt="Community screen"><br>
+      <b>Community</b><br>
+      <sub>Drawings people published</sub>
+    </td>
+    <td align="center" valign="top" width="260">
+      <img src="screenshots/community-post.png" width="240" alt="A post screen"><br>
+      <b>A post</b><br>
+      <sub>Who drew it, and reactions</sub>
+    </td>
+  </tr>
+</table>
+
 ## Features
 
 - **Live drawing** for two to four people on one board: strokes appear while they are being drawn, with everyone's pen position and presence.
@@ -40,17 +81,6 @@ Android 7.0 or newer. These links always give the newest release:
 | [`doodle-rooms-universal.apk`](https://github.com/itsjix1/doodle-rooms/releases/latest/download/doodle-rooms-universal.apk) | Any device, but a much larger download |
 
 All of them are signed with the same key and can replace each other without losing anything.
-
-## Screenshots
-
-<!--
-  Add the images to docs/screenshots/ and replace each placeholder cell with:
-  <img src="docs/screenshots/home.png" width="220" alt="Home screen">
--->
-
-| Home | Drawing together | Voice chat | Finished board |
-| :---: | :---: | :---: | :---: |
-| _Placeholder: home.png_ | _Placeholder: room.png_ | _Placeholder: voice.png_ | _Placeholder: finished.png_ |
 
 ## Tech stack
 
