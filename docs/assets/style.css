@@ -281,6 +281,11 @@ ul.features {
   color: #ffffff;
 }
 
+.features .community {
+  grid-column: 1 / -1;
+  background: var(--lavender);
+}
+
 .section-title {
   margin: 0 0 1.5rem;
   font-size: 1.8rem;

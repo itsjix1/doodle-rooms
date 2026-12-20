@@ -21,6 +21,7 @@
 - **Private rooms** joined with an 8-character code (older 6-character codes still work), and **voice chat** inside them.
 - **Scrapbook boards**: photos from the gallery or camera and text notes above the drawing. Everyone can move, scale and rotate them live, and a finished scrapbook can be shared as an image. Always private.
 - **Challenge boards**: one drawing idea against the clock, in rounds of 5, 10 or 15 minutes. As a team on one canvas, or versus: everyone draws alone, then the drawings are revealed side by side and members give each other badges. No ranking.
+- **Community gallery**: publish finished drawings for everyone to see and react to. Names are hidden unless each artist shows their own, and any of them can withdraw the drawing at any time. No comments.
 - **Public boards** found through quick match.
 - **Finish by vote**: a board is finished when more than half of its members agree, and stays in their profiles.
 - **Drafts**: unsaved strokes survive closing the app or losing the connection.
@@ -78,7 +79,8 @@ lib/
     scrapbook/     Photos and notes: editing, upload, cache, live sync, export
     challenge/     Rounds: ideas and votes, the shared clock, reveal, badges
     voice/         LiveKit room, microphone permission, voice controls
-    home/ profile/ community/
+    community/     Gallery: feeds, publishing, reactions, reports, the inbox
+    home/ profile/
   l10n/            ARB files and generated localizations
 ```
 
@@ -169,6 +171,45 @@ Deleted item, board or account ──▶ hourly job ──▶ media-cleanup ─�
 - **The bucket** is private and accepts only JPEG and WebP files up to 2 MB. Policies on `storage.objects` let the members of a board read its files, and upload only into the folder of a live scrapbook board that has room for more photos. Nobody can replace a file.
 - **Cleanup:** Supabase Storage files [cannot be deleted with SQL](https://supabase.com/docs/guides/storage/management/delete-objects). `pg_cron` and `pg_net` call the `media-cleanup` Edge Function every hour. It asks the database which files no item uses and deletes them through the Storage API. The shared secret is kept in Supabase Vault and in the function's secrets.
 
+### Community
+
+Members can publish a finished free board, the drawing of a team round, or their own drawing of a versus round to a gallery that everyone can browse, also without an account. Scrapbooks can never be published, and the database enforces it.
+
+```
+publish_work(board, round, drawing) ──▶ posts: which work, who published it, status
+                                        post_credits: who took part, name shown or not
+                                        post_notices: tells the other members
+Viewer: get_community_feed() ──▶ 10 posts a page ──▶ get_post_strokes(post)
+                                                      │ strokes of that work only
+                                                      ▼
+                                   painted on the phone, thumbnail kept in its cache
+```
+
+**A post is a reference, not an upload.** It names a board, a round and a drawing, and the strokes stay where they are:
+
+- There is no image to store, resize or delete, and nothing to upload. A client can only point at strokes that were drawn in the app, so nobody can publish a photo or any other file.
+- A withdrawn post is gone at once. There is no public file URL that outlives it.
+- The drawing stays sharp at any zoom, because the viewer's phone paints it with the same renderer as the canvas. Thumbnails are painted two at a time and cached on the device.
+- `get_post_strokes()` is the only way for outsiders to read strokes. It returns the strokes of one published work and nothing else about the board: no title, code, members, stroke authors or ideas that members wrote.
+
+**Consent** is per person:
+
+- Any member can publish shared work without waiting for the others. A versus drawing can be published only by its author.
+- Everyone who took part is credited as "Another artist" until they choose to show their own display name. Functions take the user from the JWT, so nobody can choose for someone else, and the answers never say who an anonymous artist is.
+- The other members get a notice in the app, with both choices right there: show my name, or withdraw.
+- Any credited member can withdraw a work in one tap, at any time. The row stays with the status `withdrawn`, and a unique index on the work makes sure that nobody can publish it again.
+
+**Reactions** are four fixed ones. There is no free text anywhere in the community, so there are no comments, captions or report messages to moderate.
+
+**Moderation:**
+
+- A user can report a post once, for one of five reasons, and at most 20 posts a day. Reporting also hides the post for that user.
+- Three different reporters hide a post automatically (`hidden`) until a moderator decides. Its artists still see it and its state.
+- A moderator works in the SQL editor with the `moderation_queue` view, `moderate_post()` and `set_publish_ban()`. No client role can use them. [docs/MODERATION.md](docs/MODERATION.md) has the queries to copy, and the tests run every one of them.
+- Publishing is limited to 6 works a day per user, withdrawn ones included.
+
+Feeds are paged by key instead of by offset (`created_at, id`, and the number of reactions first for the top of the week), so new posts do not shift the pages. The [community rules](https://itsjix1.github.io/doodle-rooms/en/community-rules.html) are linked where people publish and report.
+
 ### Voice
 
 ```
@@ -190,10 +231,11 @@ When an admin removes a member, the admin's app calls the same function with `ac
 - **IDs made on the client.** Retrying a save after a lost response cannot duplicate strokes, and duplicates from any realtime path are ignored by ID.
 - **Two-layer rendering.** Finished strokes are cached as an image and only the active ones are painted each frame. When zoomed in, the visible part is rendered again at full resolution.
 - **The database is the authority.** Seat limits, votes, roles and rate limits are enforced in Postgres, so a modified client cannot get around them.
+- **Published works are references to strokes.** The gallery needs no image storage, and withdrawing a drawing really removes it.
 - **Photos are uploaded before they are announced.** Nobody sees an item whose file is missing, and an upload that never becomes an item is cleaned up.
 - **Board codes are treated like passwords.** They have 8 characters (more than 850 billion combinations) and come from a cryptographic random source with rejection sampling, without characters that look alike.
 - **Broadcast for live, Postgres for truth.** Live messages may be lost. Committed strokes are always recovered from the database.
-- **Shared boards outlive accounts.** Deleting an account hands its shared boards to another member and keeps the strokes and notes without an author. Photos are deleted.
+- **Shared boards outlive accounts.** Deleting an account hands its shared boards to another member and keeps the strokes and notes without an author. Photos are deleted, and works this user published are withdrawn.
 
 ## Security
 
@@ -225,8 +267,8 @@ Please report security problems to [jixcontact1@gmail.com](mailto:jixcontact1@gm
 
 | Suite | Tests | Covers |
 | --- | ---: | --- |
-| Flutter | 573 | Domain rules, repositories, photo processing, live, scrapbook, challenge and voice sessions (with randomized games of several members on bad connections), and whole-app widget flows with fake backends |
-| Migrations ([PGlite](https://pglite.dev)) | 159 | Applies the real migrations to an in-process Postgres with stubbed `auth` and `storage` schemas, and tests board codes, scrapbook items and limits, every phase of a challenge round, the privacy of versus drawings, badges, the storage policies, media cleanup, account deletion, the join limit and the voice kick checks |
+| Flutter | 617 | Domain rules, repositories, photo processing, live, scrapbook, challenge and voice sessions, publishing, reactions and reports (with randomized games of several members on bad connections), and whole-app widget flows with fake backends |
+| Migrations ([PGlite](https://pglite.dev)) | 211 | Applies the real migrations to an in-process Postgres with stubbed `auth` and `storage` schemas, and tests board codes, scrapbook items and limits, every phase of a challenge round, the privacy of versus drawings, badges, what can be published and by whom, anonymity, withdrawals, feeds, reports and moderation, the storage policies, media cleanup, account deletion, the join limit and the voice kick checks |
 | Edge Functions (Deno) | 30 | `voice-token`: request checks, error mapping, the permissions inside the token, and removing people from voice. `media-cleanup`: the secret, batches and failures |
 
 ```bash
@@ -277,6 +319,10 @@ Run the files in `supabase/migrations` in file name order, in the SQL editor or 
 18. `challenge_rounds`
 19. `challenge_strokes`
 20. `challenge_badges`
+21. `community_posts`
+22. `community_reactions_reports`
+23. `community_moderation`
+24. `delete_account_posts`
 
 ### 3. Authentication
 
@@ -335,10 +381,6 @@ The first command makes one small APK per processor type, the second one univers
 | `app-release.apk` | `doodle-rooms-universal.apk` |
 
 Without `android/key.properties`, release builds are signed with the debug key and the build prints a warning.
-
-## Roadmap
-
-- **Community:** share finished boards.
 
 ## License
 
