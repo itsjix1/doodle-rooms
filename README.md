@@ -26,17 +26,22 @@ The app in Arabic, its default language. It is also available in English.
       <sub>Draw live on one shared board</sub>
     </td>
     <td align="center" valign="top" width="260">
+      <img src="screenshots/scrapbook.png" width="240" alt="Scrapbook screen"><br>
+      <b>Scrapbook</b><br>
+      <sub>Photos and notes above the drawing</sub>
+    </td>
+    <td align="center" valign="top" width="260">
       <img src="screenshots/challenge-ideas.png" width="240" alt="Challenge screen"><br>
       <b>Challenge</b><br>
       <sub>Vote for the idea to draw</sub>
     </td>
+  </tr>
+  <tr>
     <td align="center" valign="top" width="260">
       <img src="screenshots/versus-drawing.png" width="240" alt="Versus round screen"><br>
       <b>Versus round</b><br>
       <sub>Draw alone against the clock</sub>
     </td>
-  </tr>
-  <tr>
     <td align="center" valign="top" width="260">
       <img src="screenshots/versus-reveal.png" width="240" alt="The reveal screen"><br>
       <b>The reveal</b><br>
@@ -47,6 +52,8 @@ The app in Arabic, its default language. It is also available in English.
       <b>Community</b><br>
       <sub>Drawings people published</sub>
     </td>
+  </tr>
+  <tr>
     <td align="center" valign="top" width="260">
       <img src="screenshots/community-post.png" width="240" alt="A post screen"><br>
       <b>A post</b><br>
