@@ -347,6 +347,7 @@
   "voiceUnmuteMember": "إلغاء كتم {name}",
   "memberSpeakingLabel": "{name}، يتحدث",
   "visibilityScrapbookNote": "لوحات الذكريات خاصة دائمًا: لا ينضم إليها إلا من لديه الكود.",
+  "deleteAccountGonePosts": "الرسومات التي نشرتها: تُسحب من المجتمع",
   "deleteAccountGonePhotos": "الصور التي أضفتها إلى لوحات الذكريات",
   "scrapbookModeDraw": "الرسم",
   "scrapbookModeArrange": "صور ونصوص",

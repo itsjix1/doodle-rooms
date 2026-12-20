@@ -1279,6 +1279,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Scrapbooks are always private: only people with the code can join.';
 
   @override
+  String get deleteAccountGonePosts =>
+      'Drawings you published: they are withdrawn from the community';
+
+  @override
   String get deleteAccountGonePhotos => 'Photos you added to scrapbooks';
 
   @override

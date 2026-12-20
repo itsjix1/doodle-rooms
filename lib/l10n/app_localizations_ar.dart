@@ -1304,6 +1304,9 @@ class AppLocalizationsAr extends AppLocalizations {
       'لوحات الذكريات خاصة دائمًا: لا ينضم إليها إلا من لديه الكود.';
 
   @override
+  String get deleteAccountGonePosts => 'الرسومات التي نشرتها: تُسحب من المجتمع';
+
+  @override
   String get deleteAccountGonePhotos => 'الصور التي أضفتها إلى لوحات الذكريات';
 
   @override

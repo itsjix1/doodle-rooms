@@ -820,6 +820,8 @@
   },
   "visibilityScrapbookNote": "Scrapbooks are always private: only people with the code can join.",
   "@visibilityScrapbookNote": { "description": "Create board: replaces the privacy choice for scrapbooks." },
+  "deleteAccountGonePosts": "Drawings you published: they are withdrawn from the community",
+  "@deleteAccountGonePosts": { "description": "Account deletion: what happens to published drawings." },
   "deleteAccountGonePhotos": "Photos you added to scrapbooks",
   "@deleteAccountGonePhotos": { "description": "Account deletion: what gets deleted." },
   "scrapbookModeDraw": "Draw",

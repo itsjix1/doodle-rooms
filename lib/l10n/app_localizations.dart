@@ -2180,6 +2180,12 @@ abstract class AppLocalizations {
   /// **'Scrapbooks are always private: only people with the code can join.'**
   String get visibilityScrapbookNote;
 
+  /// Account deletion: what happens to published drawings.
+  ///
+  /// In en, this message translates to:
+  /// **'Drawings you published: they are withdrawn from the community'**
+  String get deleteAccountGonePosts;
+
   /// Account deletion: what gets deleted.
   ///
   /// In en, this message translates to:
