@@ -212,3 +212,89 @@ test('both owners of each other\'s boards can delete one after the other', async
   assert.equal(await boardRow(boardA), undefined);
   assert.equal(await boardRow(boardB), undefined);
 });
+
+// --- Community -------------------------------------------------------------
+
+const postStatus = async (id) =>
+  (await db.sql('select status from public.posts where id = $1', [id]))[0]?.status;
+const inFeed = async (id) => (await db.feed(null)).find((p) => p.id === id);
+
+test('posts they published are withdrawn and stay out', async () => {
+  const [user, friend] = [await newUser(), await newUser()];
+  const board = await db.finishedBoard(user, friend);
+  const post = await db.publish(user, board, { showName: true });
+
+  await deleteAccount(user);
+
+  assert.equal(await postStatus(post), 'withdrawn');
+  assert.equal(await inFeed(post), undefined);
+  await assert.rejects(db.publish(friend, board), { message: 'work_withdrawn' });
+});
+
+test('on posts of others their credit goes and their strokes stay', async () => {
+  const [user, friend] = [await newUser(), await newUser()];
+  const board = await db.finishedBoard(user, friend);
+  const post = await db.publish(friend, board);
+  await db.as(user, 'select public.set_post_name_shown($1, true)', [post]);
+
+  await deleteAccount(user);
+
+  assert.deepEqual((await inFeed(post)).credits, [{ name: null, me: false }]);
+  const strokes = await db.asGuest('select * from public.get_post_strokes($1)', [post]);
+  assert.equal(strokes.length, 2);
+  assert.equal(await count('public.post_credits where user_id', user), 0);
+  assert.equal(await count('public.post_notices where user_id', user), 0);
+});
+
+test('a board without members stays while a post of someone else shows it', async () => {
+  const [user, friend] = [await newUser(), await newUser()];
+  const board = await db.finishedBoard(user, friend);
+  const post = await db.publish(friend, board);
+  await db.as(friend, 'select public.leave_board($1)', [board.id]);
+
+  await deleteAccount(user);
+
+  assert.equal((await boardRow(board)).owner_id, friend);
+  assert.ok(await inFeed(post));
+
+  // It goes with the one who published it.
+  await deleteAccount(friend);
+  assert.equal(await boardRow(board), undefined);
+  assert.equal(await postStatus(post), undefined);
+});
+
+test('a withdrawn post does not keep a board without members', async () => {
+  const [user, friend] = [await newUser(), await newUser()];
+  const board = await db.finishedBoard(user, friend);
+  const post = await db.publish(friend, board);
+  await db.as(user, 'select public.withdraw_post($1)', [post]);
+  await db.as(friend, 'select public.leave_board($1)', [board.id]);
+
+  await deleteAccount(user);
+
+  assert.equal(await boardRow(board), undefined);
+});
+
+test('reactions go, reports stay without a reporter', async () => {
+  const [author, user, other] = [await newUser(), await newUser(), await newUser()];
+  const post = await db.publish(author, await db.finishedBoard(author));
+  for (const reaction of ['love', 'cute']) {
+    await db.as(user, 'select public.set_post_reaction($1, $2, true)', [post, reaction]);
+  }
+  await db.as(other, `select public.set_post_reaction($1, 'love', true)`, [post]);
+  await db.report(user, post, 'spam');
+
+  await deleteAccount(user);
+
+  const shown = await inFeed(post);
+  assert.equal(shown.reaction_count, 1);
+  assert.deepEqual(shown.reactions, { love: 1, creative: 0, funny: 0, cute: 0 });
+  assert.deepEqual(
+    await db.sql(
+      'select reporter_id, reason from public.post_reports where post_id = $1',
+      [post],
+    ),
+    [{ reporter_id: null, reason: 'spam' }],
+  );
+  assert.equal(await count('public.post_hidden_by_user where user_id', user), 0);
+});

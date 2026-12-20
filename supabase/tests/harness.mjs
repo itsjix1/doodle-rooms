@@ -275,6 +275,57 @@ export class TestDatabase {
     ]);
   }
 
+  // --- Community -----------------------------------------------------------
+
+  /** A free board with a stroke of every member, finished. */
+  async finishedBoard(...users) {
+    const board = await this.createBoard(users[0]);
+    for (const [i, user] of users.slice(1).entries()) {
+      await this.join(user, board, { order: i + 1 });
+    }
+    for (const user of users) await this.saveStrokes(user, board, 1);
+    await this.finish(board);
+    return board;
+  }
+
+  async finish(board) {
+    await this.sql(
+      `update public.boards set status = 'finished', finished_at = now()
+       where id = $1`,
+      [board.id],
+    );
+  }
+
+  /** Publishes a work and returns the id of the post. */
+  async publish(userId, board, { round, drawing, showName = false } = {}) {
+    const [row] = await this.as(
+      userId,
+      'select public.publish_work($1, $2, $3, $4) as id',
+      [board.id, round?.id ?? null, drawing?.id ?? null, showName],
+    );
+    return row.id;
+  }
+
+  /** A page of a feed; [userId] null for a guest. */
+  async feed(userId, feed = 'newest', { limit = 10, before } = {}) {
+    const text = 'select public.get_community_feed($1, $2, $3, $4, $5) as posts';
+    const params = [
+      feed,
+      limit,
+      before?.created_at ?? null,
+      before?.id ?? null,
+      before?.reaction_count ?? null,
+    ];
+    const [row] = userId
+      ? await this.as(userId, text, params)
+      : await this.asGuest(text, params);
+    return row.posts;
+  }
+
+  report(userId, postId, reason = 'spam') {
+    return this.as(userId, 'select public.report_post($1, $2)', [postId, reason]);
+  }
+
   // --- What the Storage API does for a signed-in user ----------------------
 
   /** Uploads a file without upsert; throws when a policy refuses it. */
