@@ -1,7 +1,7 @@
 -- Community gallery: moderation.
 --
 -- For the Supabase SQL editor, or a server with the secret key. Nothing here
--- can be called or read by the app's users. docs/MODERATION.md has the SQL for
+-- can be called or read by the app's users. MODERATION.md has the SQL for
 -- each task.
 --
 -- Errors (SQLSTATE P0001, code as the message): post_not_found,

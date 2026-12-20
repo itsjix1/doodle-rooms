@@ -197,7 +197,7 @@ Viewer: get_community_feed() ──▶ 10 posts a page ──▶ get_post_stroke
 - Any member can publish shared work without waiting for the others. A versus drawing can be published only by its author.
 - Everyone who took part is credited as "Another artist" until they choose to show their own display name. Functions take the user from the JWT, so nobody can choose for someone else, and the answers never say who an anonymous artist is.
 - The other members get a notice in the app, with both choices right there: show my name, or withdraw.
-- Any credited member can withdraw a work in one tap, at any time. The row stays with the status `withdrawn`, and a unique index on the work makes sure that nobody can publish it again.
+- Any credited member can withdraw a work at any time. It is permanent, so the app asks once before it. The row stays with the status `withdrawn`, and a unique index on the work makes sure that nobody can publish it again.
 
 **Reactions** are four fixed ones. There is no free text anywhere in the community, so there are no comments, captions or report messages to moderate.
 
@@ -205,7 +205,7 @@ Viewer: get_community_feed() ──▶ 10 posts a page ──▶ get_post_stroke
 
 - A user can report a post once, for one of five reasons, and at most 20 posts a day. Reporting also hides the post for that user.
 - Three different reporters hide a post automatically (`hidden`) until a moderator decides. Its artists still see it and its state.
-- A moderator works in the SQL editor with the `moderation_queue` view, `moderate_post()` and `set_publish_ban()`. No client role can use them. [docs/MODERATION.md](docs/MODERATION.md) has the queries to copy, and the tests run every one of them.
+- A moderator works in the SQL editor with the `moderation_queue` view, `moderate_post()` and `set_publish_ban()`. No client role can use them. [MODERATION.md](MODERATION.md) has the queries to copy, and the tests run every one of them.
 - Publishing is limited to 6 works a day per user, withdrawn ones included.
 
 Feeds are paged by key instead of by offset (`created_at, id`, and the number of reactions first for the top of the week), so new posts do not shift the pages. The [community rules](https://itsjix1.github.io/doodle-rooms/en/community-rules.html) are linked where people publish and report.
@@ -267,7 +267,7 @@ Please report security problems to [jixcontact1@gmail.com](mailto:jixcontact1@gm
 
 | Suite | Tests | Covers |
 | --- | ---: | --- |
-| Flutter | 617 | Domain rules, repositories, photo processing, live, scrapbook, challenge and voice sessions, publishing, reactions and reports (with randomized games of several members on bad connections), and whole-app widget flows with fake backends |
+| Flutter | 618 | Domain rules, repositories, photo processing, live, scrapbook, challenge and voice sessions, publishing, reactions and reports (with randomized games of several members on bad connections), and whole-app widget flows with fake backends |
 | Migrations ([PGlite](https://pglite.dev)) | 211 | Applies the real migrations to an in-process Postgres with stubbed `auth` and `storage` schemas, and tests board codes, scrapbook items and limits, every phase of a challenge round, the privacy of versus drawings, badges, what can be published and by whom, anonymity, withdrawals, feeds, reports and moderation, the storage policies, media cleanup, account deletion, the join limit and the voice kick checks |
 | Edge Functions (Deno) | 30 | `voice-token`: request checks, error mapping, the permissions inside the token, and removing people from voice. `media-cleanup`: the secret, batches and failures |
 

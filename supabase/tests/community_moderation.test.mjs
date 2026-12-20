@@ -311,11 +311,11 @@ test('a ban stops publishing and reporting until it ends', async () => {
   await fails(ban(crypto.randomUUID(), 'infinity'), 'user_not_found');
 });
 
-// --- docs/MODERATION.md ----------------------------------------------------
+// --- MODERATION.md ---------------------------------------------------------
 
 test('every query of the moderation guide works', async () => {
   const guide = readFileSync(
-    new URL('../../docs/MODERATION.md', import.meta.url),
+    new URL('../../MODERATION.md', import.meta.url),
     'utf8',
   );
   const queries = [...guide.matchAll(/```sql\r?\n([\s\S]*?)```/g)].map((m) => m[1]);
