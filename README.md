@@ -74,7 +74,8 @@ The app in Arabic, its default language. It is also available in English.
 - **Finish by vote**: a board is finished when more than half of its members agree, and stays in their profiles.
 - **Drafts**: unsaved strokes survive closing the app or losing the connection.
 - **Guest mode** with a practice canvas, no account needed.
-- **Accounts** with email and a 6-digit code, or native Google sign-in. Accounts can be deleted in the app.
+- **Accounts** with email and a 6-digit code, or native Google sign-in. Names, email and password can be changed, and accounts deleted, in the app.
+- **Avatars**: one of 24 pictures, or one drawn in the app. No photo uploads.
 - **Arabic and English**, with full right-to-left layout.
 
 ## Download
@@ -110,6 +111,8 @@ lib/
   core/            Config, router, theme, localization, shared widgets
   features/
     auth/          Sign-up, email codes, Google sign-in, account completion
+    account/       Editing the names, email, password and language
+    avatar/        Preset pictures drawn in code, and the avatar canvas
     boards/        Create, join, quick match, members, finish votes
     canvas/        Drawing engine: model, gestures, rendering, saving, drafts
     live/          Realtime protocol, presence, remote strokes and pens
@@ -159,6 +162,15 @@ Photos and notes are rows in `board_items`, not strokes, because they change aft
 - **Conflicts:** the last write wins by `version`. Every device applies the same rule, so all of them end with the same board.
 - **Dragging** sends at most 15 `item_upsert` messages a second and saves once, at the end. `item_lock` stops others from grabbing the same item, and expires by itself if its owner disappears.
 - **Gaps** are repaired like strokes: after every join, the app loads the items again with `get_board_items` and merges them with its own unsaved changes.
+
+### Avatars
+
+A user has a picture (`avatar_kind`: `none`, `preset` or `drawn`) on top of the colour of their profile. There are no photo uploads.
+
+- **Presets** are 24 designs painted in code. The database only stores the id, and accepts the ids of `avatar_preset_ids()`.
+- **Drawn avatars** are strokes on a 1080 x 1080 canvas, made with the drawing engine of the boards. They are simplified before saving, and `set_avatar` checks their shape and limits: 200 strokes, 2000 points and 24 KiB.
+- **Fallback:** without an avatar, or with one that the app does not know, the coloured circle with the initial is shown.
+- **Community:** the avatar of an artist is sent and shown only together with their name.
 
 ### Challenge rounds
 
@@ -306,8 +318,8 @@ Please report security problems to [jixcontact1@gmail.com](mailto:jixcontact1@gm
 
 | Suite | Tests | Covers |
 | --- | ---: | --- |
-| Flutter | 668 | Domain rules, repositories, photo processing, live, scrapbook, challenge and voice sessions, publishing, reactions and reports (with randomized games of several members on bad connections), and whole-app widget flows with fake backends |
-| Migrations ([PGlite](https://pglite.dev)) | 220 | Applies the real migrations to an in-process Postgres with stubbed `auth` and `storage` schemas, and tests board codes, scrapbook items and limits, every phase of a challenge round, the privacy of versus drawings, badges, what can be published and by whom, anonymity, withdrawals, feeds, reports and moderation, the storage policies, media cleanup, account deletion, the join limit, who gets voice, and the voice kick checks |
+| Flutter | 741 | Domain rules, repositories, avatars, account editing, photo processing, live, scrapbook, challenge and voice sessions, publishing, reactions and reports (with randomized games of several members on bad connections), and whole-app widget flows with fake backends |
+| Migrations ([PGlite](https://pglite.dev)) | 243 | Applies the real migrations to an in-process Postgres with stubbed `auth` and `storage` schemas, and tests board codes, scrapbook items and limits, every phase of a challenge round, the privacy of versus drawings, badges, what can be published and by whom, anonymity, withdrawals, feeds, reports and moderation, avatars, username changes, the storage policies, media cleanup, account deletion, the join limit, who gets voice, and the voice kick checks |
 | Edge Functions (Deno) | 30 | `voice-token`: request checks, error mapping, the permissions inside the token, and removing people from voice. `media-cleanup`: the secret, batches and failures |
 
 ```bash
@@ -363,10 +375,13 @@ Run the files in `supabase/migrations` in file name order, in the SQL editor or 
 23. `community_moderation`
 24. `delete_account_posts`
 25. `voice_after_finish`
+26. `avatars` (needs step 25)
+27. `account_editing`
 
 ### 3. Authentication
 
-- **Email:** turn on email confirmation and use the templates in `supabase/email_templates`. They send the 6-digit code.
+- **Email:** turn on email confirmation and use the templates in `supabase/email_templates`. They send the 6-digit code; `change_email.html` is the "Change email address" template.
+- **Changing email and password:** keep "Secure email change" on, so that both addresses have to confirm, and turn on "Require current password when updating", so that the server checks it too.
 - **Google:** enable the provider with the web client ID and keep "Skip nonce checks" off. In Google Cloud, add an Android OAuth client for `com.jix.doodle_rooms` with the SHA-1 of each signing key you use (debug and release).
 
 ### 4. Voice
