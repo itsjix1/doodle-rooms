@@ -21,6 +21,15 @@ abstract final class AppRoutes {
   /// A board's room is `/board/<id>`; see [boardPath].
   static const String board = '/board';
 
+  /// Editing the account, and one screen for each thing to change.
+  static const String account = '/account';
+  static const String avatar = '$account/picture';
+  static const String avatarDrawing = '$avatar/draw';
+  static const String accountName = '$account/name';
+  static const String accountUsername = '$account/username';
+  static const String accountEmail = '$account/email';
+  static const String accountPassword = '$account/password';
+
   /// Query parameter of [create] preselecting the visibility (`public`).
   static const String visibilityParam = 'visibility';
 
@@ -59,6 +68,7 @@ abstract final class AppRoutes {
     board,
     inbox,
     myPosts,
+    account,
   };
 
   /// Query parameter carrying an email address between auth screens.

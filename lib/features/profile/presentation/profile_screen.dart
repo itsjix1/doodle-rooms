@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/localization/locale_provider.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_colors.dart';
@@ -14,9 +13,12 @@ import '../../community/application/community_providers.dart';
 import '../../scrapbook/application/scrapbook_providers.dart';
 import 'widgets/delete_account_button.dart';
 import 'widgets/finished_boards_section.dart';
+import 'widgets/language_switch.dart';
+import 'widgets/profile_header.dart';
 
-/// Profile: the user's finished boards, the language switch, sign-out and
-/// account deletion; for guests, a card inviting them to create an account or sign in.
+/// Profile: who the user is, their finished boards, sign-out and account
+/// deletion; for guests, a card inviting them to create an account or sign in,
+/// and the language switch (users have it on the account screen).
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
 
@@ -66,11 +68,11 @@ class ProfileScreen extends ConsumerWidget {
                 style: Theme.of(context).textTheme.headlineSmall,
               ),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 16),
+            const ProfileHeader(),
+            const SizedBox(height: 28),
             const FinishedBoardsSection(),
             const SizedBox(height: 36),
-            const LanguageSwitch(),
-            const SizedBox(height: 32),
             const Center(child: SignOutButton()),
             const SizedBox(height: 16),
             const Center(child: DeleteAccountButton()),
@@ -154,44 +156,6 @@ class GuestProfileCard extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-/// Lets the user pick Arabic or English.
-class LanguageSwitch extends ConsumerWidget {
-  const LanguageSwitch({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final locale = ref.watch(localeProvider);
-
-    return Column(
-      children: [
-        Text(
-          l10n.languageTitle,
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
-        const SizedBox(height: 12),
-        SegmentedButton<String>(
-          showSelectedIcon: false,
-          segments: [
-            ButtonSegment(
-              value: AppLocales.arabic.languageCode,
-              label: Text(l10n.languageArabic),
-            ),
-            ButtonSegment(
-              value: AppLocales.english.languageCode,
-              label: Text(l10n.languageEnglish),
-            ),
-          ],
-          selected: {locale.languageCode},
-          onSelectionChanged: (selection) => ref
-              .read(localeProvider.notifier)
-              .setLocale(Locale(selection.first)),
-        ),
-      ],
     );
   }
 }

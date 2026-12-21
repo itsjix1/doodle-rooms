@@ -2,6 +2,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../features/account/presentation/account_screen.dart';
+import '../../features/account/presentation/change_email_screen.dart';
+import '../../features/account/presentation/change_name_screens.dart';
+import '../../features/account/presentation/change_password_screen.dart';
 import '../../features/auth/application/auth_providers.dart';
 import '../../features/auth/presentation/forgot_password_screen.dart';
 import '../../features/auth/presentation/onboarding_screen.dart';
@@ -9,6 +13,8 @@ import '../../features/auth/presentation/sign_in_screen.dart';
 import '../../features/auth/presentation/sign_up_screen.dart';
 import '../../features/auth/presentation/verify_email_screen.dart';
 import '../../features/auth/presentation/welcome_screen.dart';
+import '../../features/avatar/presentation/avatar_editor_screen.dart';
+import '../../features/avatar/presentation/avatar_picker_screen.dart';
 import '../../features/boards/domain/board.dart';
 import '../../features/boards/presentation/board_room_screen.dart';
 import '../../features/boards/presentation/create_board_screen.dart';
@@ -183,6 +189,38 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.myPosts,
         builder: (context, state) => const MyPostsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.account,
+        builder: (context, state) => const AccountScreen(),
+        routes: [
+          GoRoute(
+            path: 'picture',
+            builder: (context, state) => const AvatarPickerScreen(),
+            routes: [
+              GoRoute(
+                path: 'draw',
+                builder: (context, state) => const AvatarEditorScreen(),
+              ),
+            ],
+          ),
+          GoRoute(
+            path: 'name',
+            builder: (context, state) => const ChangeDisplayNameScreen(),
+          ),
+          GoRoute(
+            path: 'username',
+            builder: (context, state) => const ChangeUsernameScreen(),
+          ),
+          GoRoute(
+            path: 'email',
+            builder: (context, state) => const ChangeEmailScreen(),
+          ),
+          GoRoute(
+            path: 'password',
+            builder: (context, state) => const ChangePasswordScreen(),
+          ),
+        ],
       ),
       GoRoute(
         path: '${AppRoutes.board}/:id',
