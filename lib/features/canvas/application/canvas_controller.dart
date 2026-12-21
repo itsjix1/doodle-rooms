@@ -69,9 +69,12 @@ class _PaintSignal extends ChangeNotifier {
 /// Notifies its listeners when the document or the tool settings change
 /// (not on every finger movement; that goes to [paintSignal]).
 class CanvasController extends ChangeNotifier implements CanvasGestureTarget {
-  CanvasController({DrawingDocument? document, String Function()? newId})
-    : document = document ?? DrawingDocument(),
-      _newId = newId ?? _uuid.v4;
+  CanvasController({
+    DrawingDocument? document,
+    String Function()? newId,
+    this.canvasSize = CanvasSpace.size,
+  }) : document = document ?? DrawingDocument(),
+       _newId = newId ?? _uuid.v4;
 
   static const _uuid = Uuid();
 
@@ -85,6 +88,9 @@ class CanvasController extends ChangeNotifier implements CanvasGestureTarget {
   static const double minPointDistance = 0.4;
 
   final DrawingDocument document;
+
+  /// The canvas in logical units; that of a board by default.
+  final Size canvasSize;
   final String Function() _newId;
 
   /// Streams the local stroke to the other members (the live session).
@@ -130,7 +136,10 @@ class CanvasController extends ChangeNotifier implements CanvasGestureTarget {
   /// zoom but draw nothing.
   bool drawingEnabled = true;
 
-  CanvasViewport _viewport = CanvasViewport(size: Size.zero);
+  late CanvasViewport _viewport = CanvasViewport(
+    size: Size.zero,
+    canvasSize: canvasSize,
+  );
   CanvasViewport get viewport => _viewport;
 
   bool _transforming = false;
@@ -216,7 +225,7 @@ class CanvasController extends ChangeNotifier implements CanvasGestureTarget {
   void setViewportSize(Size size, {double inset = 0}) {
     if (size == _viewport.size && inset == _viewport.inset) return;
     _viewport = _viewport.size.isEmpty || inset != _viewport.inset
-        ? CanvasViewport(size: size, inset: inset)
+        ? CanvasViewport(size: size, inset: inset, canvasSize: canvasSize)
         : _viewport.resized(size);
     _paintSignal.ping();
   }
@@ -283,6 +292,7 @@ class CanvasController extends ChangeNotifier implements CanvasGestureTarget {
       width: width,
       points: points,
       newId: _newId,
+      canvas: canvasSize,
     );
     pieces.forEach(document.add);
     strokeListener?.localStrokeEnded(ended, pieces);

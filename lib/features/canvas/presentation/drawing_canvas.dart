@@ -16,6 +16,7 @@ class DrawingCanvas extends StatefulWidget {
     required this.controller,
     required this.semanticLabel,
     this.inset = 12,
+    this.paperColor = AppColors.white,
   });
 
   final CanvasController controller;
@@ -23,6 +24,8 @@ class DrawingCanvas extends StatefulWidget {
 
   /// Space around the paper at zoom 1.
   final double inset;
+
+  final Color paperColor;
 
   @override
   State<DrawingCanvas> createState() => _DrawingCanvasState();
@@ -88,6 +91,7 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
                   controller: controller,
                   cache: _cache,
                   devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
+                  paperColor: widget.paperColor,
                   shadowColor: AppColors.ink.withValues(alpha: 0.10),
                 ),
               ),

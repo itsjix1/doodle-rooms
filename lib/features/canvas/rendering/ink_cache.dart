@@ -80,7 +80,7 @@ class InkCache {
 
     final baseScale = viewport.fitScale * devicePixelRatio;
     _base.sync(
-      region: CanvasSpace.bounds,
+      region: ui.Offset.zero & viewport.canvasSize,
       pixelScale: baseScale,
       picture: _committedPicture,
       pictureVersion: _pictureVersion,

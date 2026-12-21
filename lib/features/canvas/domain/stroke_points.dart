@@ -97,7 +97,7 @@ double normalizeStrokeWidth(double width) => roundToTenth(
 
 /// Turns the raw points of a finished stroke into what is saved:
 ///
-/// 1. every point is clamped to the canvas plus [CanvasSpace.margin];
+/// 1. every point is clamped to the [canvas] plus [CanvasSpace.margin];
 /// 2. the line is simplified with [simplifyPoints];
 /// 3. coordinates are rounded to one decimal and repeated points dropped;
 /// 4. a line longer than [CanvasSpace.maxPointValues] values is split into
@@ -109,14 +109,15 @@ List<List<double>> prepareStrokePoints(
   List<double> raw, {
   double tolerance = kSimplifyTolerance,
   int maxValues = CanvasSpace.maxPointValues,
+  Size canvas = CanvasSpace.size,
 }) {
   assert(raw.length >= 2 && raw.length.isEven);
   assert(maxValues >= 4 && maxValues.isEven);
   const m = CanvasSpace.margin;
   final clamped = [
     for (var i = 0; i < raw.length; i += 2) ...[
-      raw[i].clamp(-m, CanvasSpace.width + m),
-      raw[i + 1].clamp(-m, CanvasSpace.height + m),
+      raw[i].clamp(-m, canvas.width + m),
+      raw[i + 1].clamp(-m, canvas.height + m),
     ],
   ];
 
@@ -157,9 +158,10 @@ List<Stroke> strokesFromPoints({
   required double width,
   required List<double> points,
   required String Function() newId,
+  Size canvas = CanvasSpace.size,
 }) {
   final normalized = normalizeStrokeWidth(width);
-  final pieces = prepareStrokePoints(points);
+  final pieces = prepareStrokePoints(points, canvas: canvas);
   return [
     for (var i = 0; i < pieces.length; i++)
       Stroke(

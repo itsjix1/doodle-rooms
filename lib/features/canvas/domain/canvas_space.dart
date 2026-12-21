@@ -34,11 +34,23 @@ abstract final class CanvasSpace {
 /// and is centered. [origin] is the screen position of the logical point
 /// (0, 0).
 class CanvasViewport {
-  CanvasViewport({required Size size, double inset = 0})
-    : this._(size, inset, CanvasSpace.minZoom, Offset.zero);
+  CanvasViewport({
+    required Size size,
+    double inset = 0,
+    Size canvasSize = CanvasSpace.size,
+  }) : this._(canvasSize, size, inset, CanvasSpace.minZoom, Offset.zero);
 
-  CanvasViewport._(this.size, this.inset, this.zoom, Offset wanted)
-    : origin = _clampOrigin(size, inset, zoom, wanted);
+  CanvasViewport._(
+    this.canvasSize,
+    this.size,
+    this.inset,
+    this.zoom,
+    Offset wanted,
+  ) : origin = _clampOrigin(canvasSize, size, inset, zoom, wanted);
+
+  /// Size of the canvas in logical units: that of a board, or another one
+  /// for drawings that are not on a board.
+  final Size canvasSize;
 
   /// Size of the view on screen, in logical pixels.
   final Size size;
@@ -54,7 +66,7 @@ class CanvasViewport {
   final Offset origin;
 
   /// Scale from logical canvas units to screen pixels at zoom 1.
-  double get fitScale => _fitScale(size, inset);
+  double get fitScale => _fitScale(canvasSize, size, inset);
 
   /// Scale from logical canvas units to screen pixels.
   double get scale => fitScale * zoom;
@@ -63,8 +75,8 @@ class CanvasViewport {
   Rect get canvasRect => Rect.fromLTWH(
     origin.dx,
     origin.dy,
-    CanvasSpace.width * scale,
-    CanvasSpace.height * scale,
+    canvasSize.width * scale,
+    canvasSize.height * scale,
   );
 
   Offset toLogical(Offset screen) =>
@@ -79,15 +91,16 @@ class CanvasViewport {
   Rect get visibleLogicalRect => Rect.fromPoints(
     toLogical(Offset.zero),
     toLogical(size.bottomRight(Offset.zero)),
-  ).intersect(CanvasSpace.bounds);
+  ).intersect(Offset.zero & canvasSize);
 
   /// The same zoom for a new view size; the logical point at the center of
   /// the view stays at the center.
   CanvasViewport resized(Size newSize) {
     if (newSize == size) return this;
     final center = toLogical(size.center(Offset.zero));
-    final newScale = _fitScale(newSize, inset) * zoom;
+    final newScale = _fitScale(canvasSize, newSize, inset) * zoom;
     return CanvasViewport._(
+      canvasSize,
       newSize,
       inset,
       zoom,
@@ -97,14 +110,20 @@ class CanvasViewport {
 
   /// Moved by [delta] screen pixels.
   CanvasViewport panned(Offset delta) =>
-      CanvasViewport._(size, inset, zoom, origin + delta);
+      CanvasViewport._(canvasSize, size, inset, zoom, origin + delta);
 
   /// Zoomed to [newZoom] (clamped) around [focal], a screen point that keeps
   /// the same logical point under it.
   CanvasViewport zoomedAt(double newZoom, Offset focal) {
     final logical = toLogical(focal);
     final z = newZoom.clamp(CanvasSpace.minZoom, CanvasSpace.maxZoom);
-    return CanvasViewport._(size, inset, z, focal - logical * (fitScale * z));
+    return CanvasViewport._(
+      canvasSize,
+      size,
+      inset,
+      z,
+      focal - logical * (fitScale * z),
+    );
   }
 
   /// A two-finger gesture that started on [start] with its fingers
@@ -126,6 +145,7 @@ class CanvasViewport {
     );
     final logical = start.toLogical(startFocal);
     return CanvasViewport._(
+      start.canvasSize,
       start.size,
       start.inset,
       z,
@@ -133,42 +153,44 @@ class CanvasViewport {
     );
   }
 
-  static double _fitScale(Size size, double inset) {
+  static double _fitScale(Size canvas, Size size, double inset) {
     final w = math.max(0.0, size.width - 2 * inset);
     final h = math.max(0.0, size.height - 2 * inset);
-    return math.min(w / CanvasSpace.width, h / CanvasSpace.height);
+    return math.min(w / canvas.width, h / canvas.height);
   }
 
   /// Per axis: centered while the canvas fits in the view (minus the
   /// insets), otherwise kept so it covers the view up to [inset].
   static Offset _clampOrigin(
+    Size canvas,
     Size size,
     double inset,
     double zoom,
     Offset wanted,
   ) {
-    final s = _fitScale(size, inset) * zoom;
+    final s = _fitScale(canvas, size, inset) * zoom;
     double axis(double value, double view, double extent) {
       if (extent <= view - 2 * inset + 0.001) return (view - extent) / 2;
       return value.clamp(view - inset - extent, inset);
     }
 
     return Offset(
-      axis(wanted.dx, size.width, CanvasSpace.width * s),
-      axis(wanted.dy, size.height, CanvasSpace.height * s),
+      axis(wanted.dx, size.width, canvas.width * s),
+      axis(wanted.dy, size.height, canvas.height * s),
     );
   }
 
   @override
   bool operator ==(Object other) =>
       other is CanvasViewport &&
+      other.canvasSize == canvasSize &&
       other.size == size &&
       other.inset == inset &&
       other.zoom == zoom &&
       other.origin == origin;
 
   @override
-  int get hashCode => Object.hash(size, inset, zoom, origin);
+  int get hashCode => Object.hash(canvasSize, size, inset, zoom, origin);
 
   @override
   String toString() =>
