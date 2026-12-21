@@ -322,6 +322,13 @@ test('every query of the moderation guide works', async () => {
   assert.ok(queries.length >= 8, `${queries.length} queries`);
   const { id, author } = await newPost();
   for (const user of await newUsers(3)) await db.report(user, id);
+  // For the pictures of avatars.
+  await db.as(author, `select public.set_avatar('drawn', null, $1)`, [
+    JSON.stringify([
+      { tool: 'pen', color: '#1E1E24', width: 20, points: [100, 100, 900, 900] },
+      { tool: 'eraser', width: 30, points: [500, 500] },
+    ]),
+  ]);
   const [{ username }] = await db.sql(
     'select username from public.profiles where id = $1',
     [author],

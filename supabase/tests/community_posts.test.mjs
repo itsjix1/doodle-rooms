@@ -311,7 +311,14 @@ test('the publisher decides about their own name only', async () => {
   await db.publish(owner, board, { showName: true });
   const [shown] = await db.feed(member);
   assert.deepEqual(shown.credits, [
-    { name: `artist_${userCount - 1}`, me: false },
+    {
+      name: `artist_${userCount - 1}`,
+      me: false,
+      avatar_color: '#B9AEF5',
+      avatar_kind: 'none',
+      avatar_preset: null,
+      avatar_strokes: null,
+    },
     { name: null, me: true },
   ]);
   assert.equal(shown.name_shown, false);

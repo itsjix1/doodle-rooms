@@ -185,3 +185,47 @@ from public.posts
 where publisher_id = 'USER_ID'
 order by created_at desc;
 ```
+
+## 5. Reset an avatar
+
+Avatars are one of the app's own pictures or a small drawing, never a photo. A
+drawing can still break the rules. Find the user as in section 4, then look at
+the drawing (`post.svg` as in section 2; no rows when the avatar is not drawn):
+
+```sql
+select
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1080" '
+  || 'fill="none" stroke-linecap="round" stroke-linejoin="round">'
+  || format('<rect width="1080" height="1080" fill="%s"/>', p.avatar_color)
+  || string_agg(
+    format(
+      '<polyline points="%s" stroke="%s" stroke-width="%s" stroke-opacity="%s"/>',
+      -- A dot is a line from a point to itself.
+      case when jsonb_array_length(s.value -> 'points') = 2
+        then (s.value -> 'points' ->> 0) || ',' || (s.value -> 'points' ->> 1) || ' '
+        else ''
+      end
+      || (select string_agg(v.value, ',' order by v.n)
+          from jsonb_array_elements_text(s.value -> 'points')
+            with ordinality as v (value, n)),
+      coalesce(s.value ->> 'color', p.avatar_color),
+      s.value ->> 'width',
+      case s.value ->> 'tool' when 'marker' then '0.45' else '1' end
+    ),
+    '' order by s.n
+  )
+  || '</svg>' as svg
+from public.profiles p
+cross join jsonb_array_elements(p.avatar_strokes) with ordinality as s (value, n)
+where p.id = 'USER_ID' and p.avatar_kind = 'drawn'
+group by p.id;
+```
+
+Take it away. They are shown as a coloured circle with their initial again:
+
+```sql
+select public.reset_avatar('USER_ID');
+```
+
+This does not stop them from choosing or drawing a new one. The app shows the
+change the next time it loads the profile.
