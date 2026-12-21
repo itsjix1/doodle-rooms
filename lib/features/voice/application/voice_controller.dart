@@ -80,6 +80,18 @@ class VoiceController extends ChangeNotifier {
 
   VoiceFailure? _failure;
 
+  int _reconnects = 0;
+
+  /// Times the connection dropped and the voice service tried to get it
+  /// back (for diagnostics).
+  int get reconnects => _reconnects;
+
+  String? _lastDisconnect;
+
+  /// Why the voice service last dropped this device, in its words (for
+  /// diagnostics); null when it never did.
+  String? get lastDisconnect => _lastDisconnect;
+
   /// Why the last join failed or the connection was lost; null otherwise.
   VoiceFailure? get failure => _failure;
 
@@ -213,13 +225,19 @@ class VoiceController extends ChangeNotifier {
         _refreshParticipants();
         _notify();
       case VoiceRoomReconnecting():
+        _reconnects++;
         if (_status == VoiceStatus.connected) _set(VoiceStatus.reconnecting);
       case VoiceRoomReconnected():
         if (_status == VoiceStatus.reconnecting) {
           _refreshParticipants();
           _set(VoiceStatus.connected);
         }
-      case VoiceRoomDisconnected(:final canRetry, :final removed):
+      case VoiceRoomDisconnected(
+        :final canRetry,
+        :final removed,
+        :final reason,
+      ):
+        _lastDisconnect = reason ?? 'unknown';
         _onLost(canRetry: canRetry, removed: removed);
     }
   }

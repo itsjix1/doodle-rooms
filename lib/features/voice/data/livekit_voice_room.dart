@@ -46,6 +46,7 @@ class LiveKitVoiceRoom implements VoiceRoom {
           VoiceRoomDisconnected(
             canRetry: _canRetry(event.reason),
             removed: event.reason == lk.DisconnectReason.participantRemoved,
+            reason: event.reason?.name ?? 'unknown',
           ),
         );
       });
