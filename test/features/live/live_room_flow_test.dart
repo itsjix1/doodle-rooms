@@ -242,7 +242,8 @@ void main() {
       expect(find.byType(CanvasTools), findsNothing);
       expect(find.byType(SaveDrawingButton), findsNothing);
       expect(find.byTooltip('خيارات اللوحة'), findsNothing);
-      expect(hub.channelOf('user-1').closed, isTrue);
+      // The members are still in the room together.
+      expect(hub.channelOf('user-1').closed, isFalse);
     });
 
     testWidgets('a board finished by the others turns read-only here', (

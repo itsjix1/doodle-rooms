@@ -36,10 +36,28 @@ class ChallengeRoomView extends StatelessWidget {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: session,
     builder: (context, _) {
+      final notices = Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (session.status == LiveStatus.reconnecting)
+            const Padding(
+              padding: EdgeInsets.only(bottom: 6),
+              child: LiveReconnectingPill(),
+            ),
+          if (voice case final voice?) VoiceStatusNotice(voice: voice),
+        ],
+      );
       if (session.readOnly) {
-        return RoundsView(
-          session: session,
-          header: const BoardFinishedBanner(),
+        return Column(
+          children: [
+            notices,
+            Expanded(
+              child: RoundsView(
+                session: session,
+                header: const BoardFinishedBanner(),
+              ),
+            ),
+          ],
         );
       }
       return Stack(
@@ -50,17 +68,7 @@ class ChallengeRoomView extends StatelessWidget {
             top: session.canvas == null ? 8 : 64,
             start: 0,
             end: 0,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (session.status == LiveStatus.reconnecting)
-                  const Padding(
-                    padding: EdgeInsets.only(bottom: 6),
-                    child: LiveReconnectingPill(),
-                  ),
-                if (voice case final voice?) VoiceStatusNotice(voice: voice),
-              ],
-            ),
+            child: notices,
           ),
         ],
       );

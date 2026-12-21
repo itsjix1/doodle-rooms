@@ -233,8 +233,13 @@ class FakeBoardsRepository implements BoardsRepository {
     return mine;
   }
 
-  /// Marks [boardId] finished, as the last vote would.
-  void finishBoard(String boardId, {DateTime? at}) {
+  /// Marks [boardId] finished, as the last vote would, or closed with
+  /// another [status].
+  void finishBoard(
+    String boardId, {
+    DateTime? at,
+    BoardStatus status = BoardStatus.finished,
+  }) {
     final b = boards[boardId]!;
     boards[boardId] = Board(
       id: b.id,
@@ -243,7 +248,7 @@ class FakeBoardsRepository implements BoardsRepository {
       title: b.title,
       maxPlayers: b.maxPlayers,
       visibility: b.visibility,
-      status: BoardStatus.finished,
+      status: status,
       ownerId: b.ownerId,
       lastActivityAt: b.lastActivityAt,
       createdAt: b.createdAt,

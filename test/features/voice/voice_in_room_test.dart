@@ -22,8 +22,9 @@ import '../../helpers/fake_voice.dart';
 import '../../helpers/pump_app.dart';
 
 /// Voice belongs to the room: it stays connected through every phase of a
-/// challenge and between rounds, and only ends when the member leaves the
-/// room, the board closes, or they are removed.
+/// challenge, between rounds and after the members finish the board, and only
+/// ends when the member leaves the room, the board expires, or they are
+/// removed.
 void main() {
   late FakeBoardsRepository boards;
   late FakeChallengeServer server;
@@ -161,10 +162,19 @@ void main() {
   group('voice ends with the room', () {
     setUp(() => setUpBoard(const ChallengeOptions(minutes: 5)));
 
-    testWidgets('when the board finishes', (tester) async {
+    testWidgets('not when the members finish the board', (tester) async {
       await openRoom(tester);
       await joinVoice(tester);
       boards.finishBoard(boardId);
+      hub.receiveMessage(boardId, 'u2', const VoteChangedMessage());
+      await tester.pumpAndSettle();
+      expectVoiceKept();
+    });
+
+    testWidgets('when the board expires', (tester) async {
+      await openRoom(tester);
+      await joinVoice(tester);
+      boards.finishBoard(boardId, status: BoardStatus.expired);
       hub.receiveMessage(boardId, 'u2', const VoteChangedMessage());
       await tester.pumpAndSettle();
       expect(voice.rooms.last.connected, isFalse);

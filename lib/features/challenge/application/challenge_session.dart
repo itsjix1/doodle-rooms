@@ -157,7 +157,8 @@ class ChallengeSession extends ChangeNotifier
   /// The current round.
   ChallengeRound? get round => _round;
 
-  /// True for a finished board: only [history] can be looked at.
+  /// True for a finished board: only [history] can be looked at. The live
+  /// channel may still be joined (see [finish]).
   bool get readOnly => _readOnly;
 
   final ServerClock _serverClock = ServerClock();
@@ -766,7 +767,7 @@ class ChallengeSession extends ChangeNotifier
   }
 
   void _onStatus(bool joined) {
-    if (_disposed || _readOnly) return;
+    if (_disposed || _channel == null) return;
     if (!joined || _joinedBefore) onMembershipDoubt?.call();
     _status = joined ? LiveStatus.connected : LiveStatus.reconnecting;
     if (!joined) {
@@ -781,7 +782,7 @@ class ChallengeSession extends ChangeNotifier
       _presenceLost?.cancel();
       _presenceLost = null;
       _joinedBefore = true;
-      if (_unannounced) _announce(RoundChange.round);
+      if (_unannounced && !_readOnly) _announce(RoundChange.round);
       unawaited(refresh());
     }
     notifyListeners();
@@ -816,12 +817,12 @@ class ChallengeSession extends ChangeNotifier
 
   @override
   void setAway(bool away) {
-    if (_disposed || _readOnly) return;
+    if (_disposed) return;
     unawaited(_channel?.setTracked(!away));
   }
 
   void _onBroadcast(String event, Map<String, dynamic> payload) {
-    if (_disposed || _readOnly) return;
+    if (_disposed || _channel == null) return;
     final envelope = LiveEnvelope.decode(event, payload);
     if (envelope == null) return;
     final LiveEnvelope(:sender, :message) = envelope;
@@ -839,6 +840,7 @@ class ChallengeSession extends ChangeNotifier
       case DrawingPresenceMessage(:final number):
         final round = _round;
         if (sender != userId &&
+            !_readOnly &&
             round != null &&
             round.number == number &&
             round.isVersus &&
@@ -860,7 +862,7 @@ class ChallengeSession extends ChangeNotifier
   }
 
   void _onPresence(List<Map<String, dynamic>> presences) {
-    if (_disposed || _readOnly) return;
+    if (_disposed || _channel == null) return;
     final present = <String>{
       for (final p in presences)
         if (p['user_id'] case final String id
@@ -935,23 +937,29 @@ class ChallengeSession extends ChangeNotifier
     unawaited(saveNow());
   }
 
-  /// The board finished or expired while the room was open.
-  void finish() {
+  /// The board finished or expired while the room was open. With
+  /// [stayLive], the members are still in the room together: the live
+  /// channel stays joined and presence goes on.
+  void finish({bool stayLive = false}) {
     if (_readOnly || _disposed) return;
     _readOnly = true;
     _closeCanvas();
-    _stop();
+    _stopRounds();
+    if (!stayLive) _leaveChannel();
     unawaited(loadHistory());
     notifyListeners();
   }
 
-  void _stop() {
-    _presenceLost?.cancel();
+  void _stopRounds() {
     _refreshTimer?.cancel();
     _tickTimer?.cancel();
     _revealTimer?.cancel();
     _setDrawing(const {});
     _secondsLeft.value = null;
+  }
+
+  void _leaveChannel() {
+    _presenceLost?.cancel();
     final channel = _channel;
     _channel = null;
     _status = LiveStatus.closed;
@@ -967,7 +975,8 @@ class ChallengeSession extends ChangeNotifier
     final canvas = _canvas;
     _detachCanvas();
     canvas?.dispose();
-    _stop();
+    _stopRounds();
+    _leaveChannel();
     _secondsLeft.dispose();
     _drawingIds.dispose();
     super.dispose();

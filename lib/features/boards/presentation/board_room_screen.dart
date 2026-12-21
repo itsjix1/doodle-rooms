@@ -83,6 +83,12 @@ enum _RoomAction { share, rounds, members, voteFinish, cancelVote, tips, leave }
 /// Members of a private live room can talk in voice ([VoiceController]);
 /// leaving the room leaves voice too.
 ///
+/// The live channel, presence and voice belong to the room, not to what it
+/// shows: they stay through every phase of a challenge, and also when the
+/// members finish the board, for those who are in the room then. They end
+/// when the member leaves the room or is removed, or when the board expires.
+/// A finished board that is opened later has none of them.
+///
 /// Someone who is no longer a member goes back home at once. Membership is
 /// checked on the server when a [MemberRemovedMessage] names this user, when
 /// the live channel reconnects or is refused, when voice drops them, and when
@@ -104,7 +110,8 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
   /// Null only for a guest, whom the router never lets in.
   BoardCanvasSession? _session;
 
-  /// While the board is live and the user is one of its members.
+  /// While the board is live and the user is one of its members, and after
+  /// it finished for as long as the room stays open.
   BoardLiveSession? _live;
 
   /// The photos and notes; null when the board is not a scrapbook.
@@ -124,6 +131,13 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
   /// Who is here and the votes, whatever the type of the board.
   RoomLive? get _roomLive => _challenge ?? _live;
 
+  /// Members in the room now; null when that is not known (a finished board
+  /// that was opened later).
+  Set<String>? get _online => switch (_roomLive) {
+    final live? when live.status != LiveStatus.closed => live.onlineUserIds,
+    _ => null,
+  };
+
   /// A picked photo is being made ready for its upload.
   bool _preparingPhoto = false;
 
@@ -142,7 +156,8 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
   /// The room is closing: sessions still notify as they close.
   bool _disposing = false;
 
-  /// While the board is private and live and the user is a member.
+  /// While the board is private and live and the user is a member, and
+  /// after it finished for as long as the room stays open.
   VoiceController? _voice;
   VoiceStatus? _voiceStatus;
   late final AppLifecycleListener _lifecycle;
@@ -319,7 +334,10 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
     if (session == null || userId == null) return;
     final live = room.board.isLive();
     _wasLive ??= live;
-    _noticeMembersLeft(room, userId, live: live);
+    // Finished by its members while they are in the room: they are still
+    // together, so only the drawing ends.
+    final stayLive = _wasLive! && room.board.isFinished;
+    _noticeMembersLeft(room, userId, live: live || stayLive);
     if (room.board.type == BoardType.scrapbook) {
       _openScrapbook(userId, readOnly: !live);
       _scrapbook!.updateMembers(room.members);
@@ -332,10 +350,18 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
     if (!live) {
       session.finish();
       _scrapbook?.finish();
-      _challenge?.finish();
-      _closeLive();
-      _closeVoice();
-      if (_wasLive! && room.board.isFinished && !_celebrated) {
+      _challenge?.finish(stayLive: stayLive);
+      if (stayLive) {
+        // Nobody holds an item any more.
+        _scrapbook?.attachLive(null);
+        _live
+          ?..finish()
+          ..updateMembers(room.members);
+      } else {
+        _closeLive();
+        _closeVoice();
+      }
+      if (stayLive && !_celebrated) {
         _celebrated = true;
         ref
           ..invalidate(myBoardsProvider)
@@ -418,10 +444,9 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
   void _syncPeople() {
     if (!mounted || _disposing) return;
     final room = ref.read(boardRoomProvider(widget.boardId)).value;
-    final readOnly = !(room?.board.isLive() ?? false);
     final people = RoomPeople(
       members: room?.members ?? const [],
-      online: readOnly ? null : _roomLive?.onlineUserIds,
+      online: _online,
     );
     if (people == _people.value) return;
     // Not while widgets build: the voice panel rebuilds from it.
@@ -729,6 +754,14 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
         _checkMembership();
       case VoiceFailure.boardClosed || VoiceFailure.voiceNotAvailable:
         ref.invalidate(boardRoomProvider(widget.boardId));
+        final board = ref.read(boardRoomProvider(widget.boardId)).value?.board;
+        if (board?.isFinished ?? false) {
+          // The server gives no more voice for this finished board. Not
+          // while the controller is still telling its listeners.
+          scheduleMicrotask(() {
+            if (mounted && identical(voice, _voice)) _closeVoice();
+          });
+        }
       case _:
         break;
     }
@@ -1158,11 +1191,11 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
                       _RoomBody(
                         room: room,
                         session: session,
-                        live: readOnly ? null : live,
-                        online: readOnly ? null : _roomLive?.onlineUserIds,
+                        live: live,
+                        online: _online,
                         challenge: challenge,
                         challengeTips: _challengeTips,
-                        voice: readOnly ? null : _voice,
+                        voice: _voice,
                         onOpenVoicePanel: _openVoicePanel,
                         votes: votes,
                         readOnly: readOnly,
@@ -1397,7 +1430,7 @@ class _RoomBody extends StatelessWidget {
   final BoardCanvasSession session;
   final BoardLiveSession? live;
 
-  /// Members in the room now; null for a finished board.
+  /// Members in the room now; null for a finished board opened later.
   final Set<String>? online;
   final ChallengeSession? challenge;
   final ChallengeTipTargets challengeTips;
@@ -1501,7 +1534,7 @@ class _MembersStrip extends StatelessWidget {
   final BoardRoom room;
 
   /// Members in the room now; null when presence is not known (a finished
-  /// board).
+  /// board opened later).
   final Set<String>? online;
   final VoiceController? voice;
   final bool voiceNote;
@@ -1640,17 +1673,18 @@ class _CanvasArea extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (readOnly)
-                  const BoardFinishedBanner()
-                else ...[
-                  if (live?.status == LiveStatus.reconnecting)
-                    const Padding(
-                      padding: EdgeInsets.only(bottom: 6),
-                      child: LiveReconnectingPill(),
-                    ),
-                  if (voice case final voice?) VoiceStatusNotice(voice: voice),
-                  if (session.showDraftBanner)
-                    DraftBanner(onDismiss: session.dismissDraftBanner),
-                ],
+                  const Padding(
+                    padding: EdgeInsets.only(bottom: 6),
+                    child: BoardFinishedBanner(),
+                  ),
+                if (live?.status == LiveStatus.reconnecting)
+                  const Padding(
+                    padding: EdgeInsets.only(bottom: 6),
+                    child: LiveReconnectingPill(),
+                  ),
+                if (voice case final voice?) VoiceStatusNotice(voice: voice),
+                if (!readOnly && session.showDraftBanner)
+                  DraftBanner(onDismiss: session.dismissDraftBanner),
                 if (scrapbook != null &&
                     scrapbook.loadState == ItemsLoadState.failed)
                   ItemsLoadFailedBanner(onRetry: scrapbook.load),

@@ -10,6 +10,7 @@ import 'package:doodle_rooms/features/canvas/application/canvas_providers.dart';
 import 'package:doodle_rooms/features/challenge/application/challenge_providers.dart';
 import 'package:doodle_rooms/features/community/application/community_providers.dart';
 import 'package:doodle_rooms/features/live/application/live_providers.dart';
+import 'package:doodle_rooms/features/live/data/board_channel.dart';
 import 'package:doodle_rooms/features/scrapbook/application/scrapbook_providers.dart';
 import 'package:doodle_rooms/features/voice/application/voice_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -23,6 +24,7 @@ import 'fake_community.dart';
 import 'fake_realtime.dart';
 import 'fake_scrapbook.dart';
 import 'fake_strokes_repository.dart';
+import 'fake_supabase_realtime.dart';
 import 'fake_voice.dart';
 import 'memory_room_tips_store.dart';
 
@@ -37,6 +39,10 @@ typedef SharedTexts = List<String>;
 /// [tips]; by default every user has already seen them. Voice uses the
 /// fakes of [voice], scrapbooks those of [scrapbook], and the rounds of
 /// challenges are played on [challenge]. Posts are those of [community].
+///
+/// With [transport], rooms use the app's real live channel
+/// ([SupabaseBoardChannel]) and its diagnostics over that Realtime server
+/// instead of [realtime].
 Future<ProviderContainer> pumpApp(
   WidgetTester tester, {
   required FakeAuthRepository repository,
@@ -44,6 +50,7 @@ Future<ProviderContainer> pumpApp(
   StrokesRepository? strokes,
   DraftStore? drafts,
   FakeRealtimeHub? realtime,
+  FakeRealtimeServer? transport,
   SharedTexts? shared,
   MemoryRoomTipsStore? tips,
   FakeVoice? voice,
@@ -69,9 +76,16 @@ Future<ProviderContainer> pumpApp(
         strokes ?? FakeStrokesRepository(),
       ),
       draftStoreProvider.overrideWithValue(drafts ?? MemoryDraftStore()),
-      boardChannelFactoryProvider.overrideWithValue(
-        (realtime ?? FakeRealtimeHub()).open,
-      ),
+      boardChannelFactoryProvider.overrideWith((ref) {
+        if (transport == null) return (realtime ?? FakeRealtimeHub()).open;
+        final diagnostics = ref.watch(liveDiagnosticsProvider);
+        return ({required boardId, required userId}) => SupabaseBoardChannel(
+          transport.client(userId),
+          boardId: boardId,
+          userId: userId,
+          diagnostics: diagnostics.of(boardId),
+        );
+      }),
       shareTextProvider.overrideWithValue((text) async => shared?.add(text)),
       roomTipsStoreProvider.overrideWithValue(
         tips ?? MemoryRoomTipsStore(seenByEveryone: true),

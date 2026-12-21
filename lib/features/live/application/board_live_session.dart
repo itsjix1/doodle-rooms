@@ -242,6 +242,9 @@ class BoardLiveSession extends ChangeNotifier
 
   BoardChannel? _channel;
   bool _closed = false;
+
+  /// The board finished: see [finish].
+  bool _finished = false;
   bool _joinedBefore = false;
   Timer? _presenceLost;
 
@@ -276,7 +279,7 @@ class BoardLiveSession extends ChangeNotifier
   void _onCanvasSessionChanged() {
     if (_closed || _channel != null) return;
     if (canvasSession.loadState != CanvasLoadState.ready) return;
-    if (canvasSession.readOnly) return;
+    if (canvasSession.readOnly && !_finished) return;
     _syncedSeq = document.lastSeq;
     final channel = _channels(boardId: boardId, userId: userId);
     _channel = channel;
@@ -294,19 +297,56 @@ class BoardLiveSession extends ChangeNotifier
     );
   }
 
+  /// The board finished while the room is open. The members are still in
+  /// the room together, so the channel stays joined and presence goes on;
+  /// only the drawing is over. What the others had not saved is dropped, as
+  /// nobody can save it any more.
+  void finish() {
+    if (_closed || _finished) return;
+    _finished = true;
+    _stopDrawing();
+    // Saved by the others at the last moment.
+    if (isConnected) unawaited(_repair());
+    // The canvas may still have been loading.
+    _onCanvasSessionChanged();
+    notifyListeners();
+  }
+
   /// Leaves the channel and drops everything remote. Also done by
   /// [dispose].
   Future<void> close() async {
     if (_closed) return;
     _closed = true;
     _status = LiveStatus.closed;
-    _cancelTimers();
+    _presenceLost?.cancel();
+    _repairRetry?.cancel();
+    canvasSession.removeListener(_onCanvasSessionChanged);
+    _stopDrawing();
+    final channel = _channel;
+    _channel = null;
+    notifyListeners();
+    await channel?.close();
+  }
+
+  /// Nothing drawn here is sent any more, and nothing the others are
+  /// drawing is shown.
+  void _stopDrawing() {
+    _pointsTimer?.cancel();
+    _pointsTimer = null;
+    _cursorTimer?.cancel();
+    _cursorTimer = null;
+    _active = null;
+    _activeSent = null;
+    for (final timer in _syncTimers) {
+      timer.cancel();
+    }
+    _syncTimers.clear();
+    _waitingRequests.clear();
     for (final cursor in _cursors.values) {
       cursor._fade?.cancel();
       cursor._drop?.cancel();
     }
     _cursors.clear();
-    canvasSession.removeListener(_onCanvasSessionChanged);
     canvas.removeListener(_onCanvasChanged);
     if (identical(canvas.strokeListener, this)) canvas.strokeListener = null;
     _book.clear();
@@ -315,21 +355,6 @@ class BoardLiveSession extends ChangeNotifier
       document.clearRemote();
       canvas.documentChanged();
     }
-    final channel = _channel;
-    _channel = null;
-    notifyListeners();
-    await channel?.close();
-  }
-
-  void _cancelTimers() {
-    _presenceLost?.cancel();
-    _pointsTimer?.cancel();
-    _cursorTimer?.cancel();
-    _repairRetry?.cancel();
-    for (final timer in _syncTimers) {
-      timer.cancel();
-    }
-    _syncTimers.clear();
   }
 
   @override
@@ -422,6 +447,10 @@ class BoardLiveSession extends ChangeNotifier
   }
 
   void _onJoined() {
+    if (_finished) {
+      unawaited(_repair());
+      return;
+    }
     _send(SyncRequestMessage(_newRequestId()));
     _syncOwnStrokes(resendAll: true);
     final active = _active;
@@ -686,7 +715,7 @@ class BoardLiveSession extends ChangeNotifier
       // Maybe someone who just joined: read the members again. Only a
       // sync request is worth keeping until then.
       if (envelope.message case SyncRequestMessage(:final requestId)) {
-        if (_waitingRequests.length < 20) {
+        if (!_finished && _waitingRequests.length < 20) {
           _waitingRequests.add((sender, requestId));
         }
       }
@@ -699,6 +728,12 @@ class BoardLiveSession extends ChangeNotifier
   /// Applies a decoded message from [sender], a current member.
   @visibleForTesting
   void handleMessage(String sender, LiveMessage message) {
+    if (_finished &&
+        message is! VoteChangedMessage &&
+        message is! MemberRemovedMessage) {
+      // Drawing that was still on its way: nobody can save it any more.
+      return;
+    }
     switch (message) {
       case StrokeBeginMessage():
         if (document.contains(message.id)) return;
