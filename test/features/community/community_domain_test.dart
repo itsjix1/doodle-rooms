@@ -8,6 +8,10 @@ import 'package:doodle_rooms/features/canvas/domain/stroke.dart';
 import 'package:doodle_rooms/features/challenge/domain/challenge.dart';
 import 'package:doodle_rooms/features/community/data/community_repository.dart';
 import 'package:doodle_rooms/features/community/data/post_thumbnails.dart';
+import 'package:doodle_rooms/core/theme/app_colors.dart';
+import 'package:doodle_rooms/features/auth/domain/profile.dart';
+import 'package:doodle_rooms/features/avatar/domain/avatar.dart';
+import 'package:doodle_rooms/features/avatar/domain/avatar_preset.dart';
 import 'package:doodle_rooms/features/community/domain/post.dart';
 import 'package:doodle_rooms/features/community/presentation/community_messages.dart';
 import 'package:doodle_rooms/l10n/app_localizations_ar.dart';
@@ -234,10 +238,21 @@ void main() {
       final hidden = post.withMyName(null);
       expect(hidden.nameShown, isFalse);
       expect(hidden.credits.map((c) => c.name), [null, null]);
-      expect(hidden.withMyName('Ana').credits.map((c) => c.name), [
-        'Ana',
-        null,
-      ]);
+      final shown = hidden.withMyName(
+        const Profile(
+          id: 'me',
+          username: 'ana',
+          displayName: 'Ana',
+          avatarColor: AppColors.pink,
+          avatar: Avatar.preset(AvatarPreset.cat),
+        ),
+      );
+      expect(shown.credits.map((c) => c.name), ['Ana', null]);
+      // The avatar comes and goes with the name.
+      expect(shown.credits.first.avatar.preset, AvatarPreset.cat);
+      expect(shown.credits.first.avatarColor, AppColors.pink);
+      expect(shown.credits.last.avatar, Avatar.none);
+      expect(shown.withMyName(null).credits.first.avatar, Avatar.none);
     });
 
     test('names the artists in both languages', () {

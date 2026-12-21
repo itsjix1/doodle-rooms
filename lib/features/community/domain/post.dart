@@ -1,5 +1,10 @@
+import 'dart:ui' show Color;
+
 import 'package:flutter/foundation.dart';
 
+import '../../../core/theme/app_colors.dart';
+import '../../auth/domain/profile.dart' show Profile, parseHexColor;
+import '../../avatar/domain/avatar.dart';
 import '../../challenge/domain/challenge.dart' show PromptMood;
 
 /// Limits shared with the database (see the community migrations).
@@ -85,16 +90,33 @@ class WorkRef {
 /// one is.
 @immutable
 class PostCredit {
-  const PostCredit({this.name, this.isMe = false});
+  const PostCredit({
+    this.name,
+    this.isMe = false,
+    this.avatar = Avatar.none,
+    this.avatarColor = AppColors.lavender,
+  });
 
-  factory PostCredit.fromJson(Map<String, dynamic> json) => PostCredit(
-    name: json['name'] as String?,
-    isMe: json['me'] as bool? ?? false,
-  );
+  /// Without a name there is no avatar either: it could tell who it is.
+  factory PostCredit.fromJson(Map<String, dynamic> json) {
+    final name = json['name'] as String?;
+    final isMe = json['me'] as bool? ?? false;
+    if (name == null) return PostCredit(isMe: isMe);
+    return PostCredit(
+      name: name,
+      isMe: isMe,
+      avatar: Avatar.fromJson(json),
+      avatarColor: parseHexColor(json['avatar_color'] as String?),
+    );
+  }
 
   /// Null for "another artist".
   final String? name;
   final bool isMe;
+
+  /// Only shown together with the [name].
+  final Avatar avatar;
+  final Color avatarColor;
 }
 
 /// The idea that was drawn, when it is one of the app's.
@@ -221,12 +243,23 @@ class Post {
     );
   }
 
-  /// With this user's own name shown as [name], or not at all.
-  Post withMyName(String? name) => copyWith(
-    nameShown: name != null,
+  /// With this user's own name and avatar shown as in [me], or neither when
+  /// it is null.
+  Post withMyName(Profile? me) => copyWith(
+    nameShown: me != null,
     credits: [
       for (final credit in credits)
-        credit.isMe ? PostCredit(name: name, isMe: true) : credit,
+        if (!credit.isMe)
+          credit
+        else if (me == null)
+          const PostCredit(isMe: true)
+        else
+          PostCredit(
+            name: me.displayName,
+            isMe: true,
+            avatar: me.avatar,
+            avatarColor: me.avatarColor,
+          ),
     ],
   );
 }

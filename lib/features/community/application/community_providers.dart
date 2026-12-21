@@ -308,7 +308,7 @@ class CommunityActions {
         ? await _ref.read(currentProfileProvider.future)
         : null;
     await _repository.setNameShown(postId, shown: shown);
-    _book.change(postId, (p) => p.withMyName(profile?.displayName));
+    _book.change(postId, (p) => p.withMyName(profile));
     _ref.invalidate(boardPostsProvider);
   }, postId: postId);
 

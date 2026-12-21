@@ -3,12 +3,15 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/circle_icon_button.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../avatar/domain/avatar.dart';
+import '../../../avatar/presentation/avatar_view.dart';
 
 class HomeHeader extends StatelessWidget {
   const HomeHeader({
     super.key,
     required this.userName,
     this.isGuest = false,
+    this.avatar = Avatar.none,
     this.avatarColor = AppColors.lavender,
     this.unreadNotifications = 0,
     required this.onNotificationsPressed,
@@ -19,6 +22,7 @@ class HomeHeader extends StatelessWidget {
 
   /// Shows the guest greeting and a generic avatar.
   final bool isGuest;
+  final Avatar avatar;
   final Color avatarColor;
   final int unreadNotifications;
   final VoidCallback onNotificationsPressed;
@@ -49,17 +53,11 @@ class HomeHeader extends StatelessWidget {
           image: true,
           label: avatarLabel,
           excludeSemantics: true,
-          child: Container(
-            width: 52,
-            height: 52,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: avatarColor,
-              shape: BoxShape.circle,
-            ),
-            child: hasName
-                ? Text(name.characters.first, style: textTheme.titleLarge)
-                : const Icon(Icons.person_rounded, color: AppColors.ink),
+          child: AvatarView(
+            avatar: avatar,
+            color: avatarColor,
+            name: name,
+            size: 52,
           ),
         ),
         const SizedBox(width: 12),

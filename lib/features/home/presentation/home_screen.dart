@@ -8,6 +8,7 @@ import '../../../core/widgets/floating_nav_bar.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../auth/presentation/account_gate.dart';
+import '../../avatar/domain/avatar.dart';
 import '../../boards/application/boards_providers.dart';
 import '../../community/application/community_providers.dart';
 import 'widgets/create_board_card.dart';
@@ -61,6 +62,7 @@ class HomeScreen extends ConsumerWidget {
             HomeHeader(
               userName: profile?.displayName,
               isGuest: isGuest,
+              avatar: profile?.avatar ?? Avatar.none,
               avatarColor: profile?.avatarColor ?? AppColors.lavender,
               unreadNotifications: ref.watch(unseenNoticesProvider),
               onNotificationsPressed: () =>

@@ -2,11 +2,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../avatar/presentation/avatar_view.dart';
 import '../../../voice/presentation/speaking_ring.dart';
 import '../../domain/board.dart';
 
-/// Round avatar with the member's initial and colour, and a small badge
-/// for admins. With [online] set, a green ring shows a member who is in
+/// The member's round picture (or their initial and colour), and a small
+/// badge for admins. With [online] set, a green ring shows a member who is in
 /// the room now and an absent one is dimmed. With [speaking] set, a
 /// ring shows the member talking in voice.
 class MemberAvatar extends StatelessWidget {
@@ -33,7 +34,6 @@ class MemberAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final textTheme = Theme.of(context).textTheme;
     final name = member.displayName.trim();
     final badgeSize = size * 0.42;
     final base = member.isAdmin ? l10n.memberAdminLabel(name) : name;
@@ -55,40 +55,27 @@ class MemberAvatar extends StatelessWidget {
         child: SpeakingRing(
           speaking: speaking,
           size: size,
-          child: _avatar(textTheme, name, badgeSize),
+          child: _avatar(name, badgeSize),
         ),
       ),
     );
   }
 
-  Widget _avatar(TextTheme textTheme, String name, double badgeSize) {
+  Widget _avatar(String name, double badgeSize) {
     return SizedBox.square(
       dimension: size,
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-          Container(
-            width: size,
-            height: size,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: member.avatarColor,
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: online == true ? onlineColor : AppColors.surface,
-                width: online == true ? 2.5 : 2,
-              ),
+          AvatarView(
+            avatar: member.avatar,
+            color: member.avatarColor,
+            name: name,
+            size: size,
+            border: Border.all(
+              color: online == true ? onlineColor : AppColors.surface,
+              width: online == true ? 2.5 : 2,
             ),
-            child: name.isEmpty
-                ? const Icon(Icons.person_rounded, color: AppColors.ink)
-                : Text(
-                    name.characters.first,
-                    style:
-                        (size >= 48
-                                ? textTheme.titleLarge
-                                : textTheme.titleMedium)
-                            ?.copyWith(color: AppColors.ink),
-                  ),
           ),
           if (member.isAdmin)
             // Top corner: Arabic initials sit low and would be covered.

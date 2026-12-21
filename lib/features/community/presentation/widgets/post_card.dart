@@ -10,6 +10,7 @@ import '../../application/community_providers.dart';
 import '../../domain/post.dart';
 import '../community_messages.dart';
 import '../post_screen.dart';
+import 'credit_avatars.dart';
 import 'post_menu.dart';
 
 /// A post in a list: its picture, who drew it and its reactions. Tapping it
@@ -60,11 +61,18 @@ class PostCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        artists,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: textTheme.titleSmall,
+                      Row(
+                        children: [
+                          CreditAvatars(post: post, size: 20),
+                          Expanded(
+                            child: Text(
+                              artists,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: textTheme.titleSmall,
+                            ),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 2),
                       ReactionSummary(post: post),

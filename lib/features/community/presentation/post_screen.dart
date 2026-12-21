@@ -14,6 +14,7 @@ import '../application/community_providers.dart';
 import '../domain/post.dart';
 import 'community_messages.dart';
 import 'widgets/post_card.dart';
+import 'widgets/credit_avatars.dart';
 import 'widgets/post_credit_controls.dart';
 import 'widgets/post_menu.dart';
 import 'widgets/reaction_bar.dart';
@@ -181,10 +182,18 @@ class _Details extends StatelessWidget {
           ],
           const SizedBox(height: 8),
         ],
-        Text(
-          l10n.communityBy(l10n.artistsOf(post)),
-          textAlign: TextAlign.center,
-          style: textTheme.titleSmall,
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            CreditAvatars(post: post, size: 28),
+            Flexible(
+              child: Text(
+                l10n.communityBy(l10n.artistsOf(post)),
+                textAlign: TextAlign.center,
+                style: textTheme.titleSmall,
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: 2),
         Text(

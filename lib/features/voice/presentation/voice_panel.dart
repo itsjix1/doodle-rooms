@@ -5,6 +5,8 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../auth/domain/profile.dart' show parseHexColor;
+import '../../avatar/domain/avatar.dart';
+import '../../avatar/presentation/avatar_view.dart';
 import '../../boards/domain/board.dart';
 import '../../boards/domain/room_people.dart';
 import '../application/voice_controller.dart';
@@ -281,7 +283,14 @@ class _PersonTile extends StatelessWidget {
                   child: SpeakingRing(
                     speaking: person.isSpeaking,
                     size: avatarSize,
-                    child: _Avatar(name: name, color: color),
+                    child: AvatarView(
+                      // People who left the board have the colour only.
+                      avatar: member?.avatar ?? Avatar.none,
+                      color: color,
+                      name: name,
+                      size: avatarSize,
+                      border: Border.all(color: AppColors.surface, width: 2),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -377,34 +386,6 @@ class _PersonTile extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-class _Avatar extends StatelessWidget {
-  const _Avatar({required this.name, required this.color});
-
-  final String name;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: _PersonTile.avatarSize,
-      height: _PersonTile.avatarSize,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: color,
-        shape: BoxShape.circle,
-        border: Border.all(color: AppColors.surface, width: 2),
-      ),
-      child: name.isEmpty
-          ? const Icon(Icons.person_rounded, color: AppColors.ink)
-          : Text(
-              name.characters.first,
-              style: Theme.of(context).textTheme.titleMedium
-                  ?.copyWith(color: AppColors.ink),
-            ),
     );
   }
 }
