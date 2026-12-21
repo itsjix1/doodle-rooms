@@ -2121,4 +2121,223 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get diagnosticsCopied => 'نُسخ التشخيص';
+
+  @override
+  String get accountEdit => 'تعديل الحساب';
+
+  @override
+  String get accountTitle => 'حسابك';
+
+  @override
+  String get accountChangePicture => 'تغيير الصورة';
+
+  @override
+  String get accountLoadFailed => 'تعذّر تحميل بيانات حسابك.';
+
+  @override
+  String get accountManagedByGoogle =>
+      'بريدك الإلكتروني وكلمة مرورك تديرهما Google.';
+
+  @override
+  String get accountBirthDateNote => 'لا يمكن تغييره، ولا يظهر للآخرين أبداً.';
+
+  @override
+  String accountEmailPending(String email) {
+    return 'بانتظار التأكيد: $email';
+  }
+
+  @override
+  String get accountSave => 'حفظ';
+
+  @override
+  String get accountSaved => 'تم الحفظ.';
+
+  @override
+  String get displayNameTitle => 'الاسم الظاهر';
+
+  @override
+  String get displayNameMessage => 'يمكنك تغييره متى شئت.';
+
+  @override
+  String get usernameTitle => 'اسم المستخدم';
+
+  @override
+  String get usernameMessage =>
+      'يمكنك تغييره مرة كل 30 يوماً. سيصبح اسمك القديم متاحاً لغيرك.';
+
+  @override
+  String usernameNextChange(String date) {
+    return 'يمكنك تغييره مجدداً في $date.';
+  }
+
+  @override
+  String get errorUsernameCooldown =>
+      'يمكنك تغيير اسم المستخدم مرة كل 30 يوماً.';
+
+  @override
+  String get changeEmailTitle => 'تغيير البريد الإلكتروني';
+
+  @override
+  String get changeEmailMessage =>
+      'سنرسل رمزاً إلى بريدك الحالي ورمزاً آخر إلى الجديد. يتغير بريدك بعد إدخال الرمزين.';
+
+  @override
+  String get changeEmailCurrent => 'البريد الحالي';
+
+  @override
+  String get changeEmailNew => 'البريد الجديد';
+
+  @override
+  String get changeEmailSend => 'إرسال الرمزين';
+
+  @override
+  String get changeEmailPending => 'البريد الجديد، لم يؤكَّد بعد:';
+
+  @override
+  String get changeEmailCodesMessage =>
+      'أدخل الرمز من كل رسالة من الرسالتين بأي ترتيب. إن سبق أن أكدت أحدهما فأدخل الآخر.';
+
+  @override
+  String changeEmailCodeFor(String email) {
+    return 'الرمز المرسل إلى $email';
+  }
+
+  @override
+  String get changeEmailConfirmed => 'تم التأكيد';
+
+  @override
+  String get changeEmailOther => 'أدخل الآن الرمز من الرسالة الأخرى.';
+
+  @override
+  String get changeEmailDone => 'تم تغيير بريدك الإلكتروني.';
+
+  @override
+  String get changeEmailUseOther => 'استخدام بريد جديد آخر';
+
+  @override
+  String get errorEmailSame => 'هذا هو بريدك الحالي.';
+
+  @override
+  String get errorEmailInUse => 'هذا البريد مستخدم من قبل.';
+
+  @override
+  String get changePasswordTitle => 'تغيير كلمة المرور';
+
+  @override
+  String get changePasswordMessage => 'سيُسجَّل خروجك من أجهزتك الأخرى.';
+
+  @override
+  String get currentPasswordLabel => 'كلمة المرور الحالية';
+
+  @override
+  String get errorCurrentPassword => 'كلمة المرور الحالية غير صحيحة.';
+
+  @override
+  String get avatarTitle => 'صورتك';
+
+  @override
+  String get avatarDraw => 'ارسم صورتك';
+
+  @override
+  String get avatarRedraw => 'عدّل رسمتك';
+
+  @override
+  String get avatarNone => 'حرفي الأول فقط';
+
+  @override
+  String get avatarPickOne => 'أو اختر واحدة';
+
+  @override
+  String get avatarEditorTitle => 'ارسم صورتك';
+
+  @override
+  String get avatarEditorHint => 'يرى الآخرون ما بداخل الدائرة.';
+
+  @override
+  String get avatarCanvasLabel => 'لوحة رسم صورتك';
+
+  @override
+  String get avatarTooDetailed =>
+      'التفاصيل كثيرة على صورة صغيرة. تراجع عن بعض الخطوط لحفظها.';
+
+  @override
+  String get avatarLeaveTitle => 'الخروج دون حفظ؟';
+
+  @override
+  String get avatarLeaveMessage => 'ستفقد تعديلاتك على الرسمة.';
+
+  @override
+  String get avatarClearMessage => 'سيُمسح كل ما في الدائرة.';
+
+  @override
+  String get avatarPresetFaceSmile => 'وجه مبتسم';
+
+  @override
+  String get avatarPresetFaceWink => 'وجه يغمز';
+
+  @override
+  String get avatarPresetFaceLaugh => 'وجه ضاحك';
+
+  @override
+  String get avatarPresetFaceCool => 'وجه بنظارة شمسية';
+
+  @override
+  String get avatarPresetFaceSleepy => 'وجه نعسان';
+
+  @override
+  String get avatarPresetFaceSurprised => 'وجه متفاجئ';
+
+  @override
+  String get avatarPresetFaceShy => 'وجه خجول';
+
+  @override
+  String get avatarPresetFaceTongue => 'وجه يخرج لسانه';
+
+  @override
+  String get avatarPresetCat => 'قطة';
+
+  @override
+  String get avatarPresetBear => 'دب';
+
+  @override
+  String get avatarPresetBunny => 'أرنب';
+
+  @override
+  String get avatarPresetFox => 'ثعلب';
+
+  @override
+  String get avatarPresetPanda => 'باندا';
+
+  @override
+  String get avatarPresetFrog => 'ضفدع';
+
+  @override
+  String get avatarPresetChick => 'كتكوت';
+
+  @override
+  String get avatarPresetPenguin => 'بطريق';
+
+  @override
+  String get avatarPresetOwl => 'بومة';
+
+  @override
+  String get avatarPresetFish => 'سمكة';
+
+  @override
+  String get avatarPresetStar => 'نجمة';
+
+  @override
+  String get avatarPresetHeart => 'قلب';
+
+  @override
+  String get avatarPresetFlower => 'زهرة';
+
+  @override
+  String get avatarPresetSun => 'شمس';
+
+  @override
+  String get avatarPresetMoon => 'قمر';
+
+  @override
+  String get avatarPresetCloud => 'سحابة';
 }

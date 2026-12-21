@@ -14,6 +14,9 @@ const int kDisplayNameMaxLength = 30;
 const int kPasswordMinLength = 8;
 const int kOtpLength = 6;
 
+/// How long a username stays before it can be changed again.
+const Duration kUsernameCooldown = Duration(days: 30);
+
 final RegExp _usernamePattern = RegExp(r'^[a-z0-9_]+$');
 final RegExp _emailPattern = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$');
 final RegExp _otpPattern = RegExp('^[0-9]{$kOtpLength}\$');

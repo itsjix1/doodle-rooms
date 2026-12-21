@@ -3523,6 +3523,420 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Diagnostics copied'**
   String get diagnosticsCopied;
+
+  /// Profile: button that opens the account screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit account'**
+  String get accountEdit;
+
+  /// Account screen: title.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account'**
+  String get accountTitle;
+
+  /// Account screen: button under the user's picture.
+  ///
+  /// In en, this message translates to:
+  /// **'Change picture'**
+  String get accountChangePicture;
+
+  /// Account screen: the private details could not be loaded; a retry button follows.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load your account details.'**
+  String get accountLoadFailed;
+
+  /// Account screens: shown instead of the email and password for accounts that only sign in with Google.
+  ///
+  /// In en, this message translates to:
+  /// **'Your email and password are managed by Google.'**
+  String get accountManagedByGoogle;
+
+  /// Account screen: note under the date of birth.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t be changed. Never shown to others.'**
+  String get accountBirthDateNote;
+
+  /// Account screen: the new email that is not confirmed yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for confirmation: {email}'**
+  String accountEmailPending(String email);
+
+  /// Account screens: button that saves the change.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get accountSave;
+
+  /// Account screens: short message after saving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved.'**
+  String get accountSaved;
+
+  /// Screen for changing the display name: title.
+  ///
+  /// In en, this message translates to:
+  /// **'Display name'**
+  String get displayNameTitle;
+
+  /// Screen for changing the display name: subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You can change it whenever you like.'**
+  String get displayNameMessage;
+
+  /// Screen for changing the username: title.
+  ///
+  /// In en, this message translates to:
+  /// **'Username'**
+  String get usernameTitle;
+
+  /// Screen for changing the username: subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You can change it once every 30 days. Your old username becomes available to others.'**
+  String get usernameMessage;
+
+  /// Shown while the username cannot be changed yet.
+  ///
+  /// In en, this message translates to:
+  /// **'You can change it again on {date}.'**
+  String usernameNextChange(String date);
+
+  /// Error: the username was changed less than 30 days ago.
+  ///
+  /// In en, this message translates to:
+  /// **'You can change your username once every 30 days.'**
+  String get errorUsernameCooldown;
+
+  /// Screen for changing the email: title.
+  ///
+  /// In en, this message translates to:
+  /// **'Change email'**
+  String get changeEmailTitle;
+
+  /// Screen for changing the email: subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'We\'ll send a code to your current email and another to the new one. Your email changes once you enter both.'**
+  String get changeEmailMessage;
+
+  /// Label of the current email.
+  ///
+  /// In en, this message translates to:
+  /// **'Current email'**
+  String get changeEmailCurrent;
+
+  /// Label of the new email.
+  ///
+  /// In en, this message translates to:
+  /// **'New email'**
+  String get changeEmailNew;
+
+  /// Button that sends the two codes.
+  ///
+  /// In en, this message translates to:
+  /// **'Send codes'**
+  String get changeEmailSend;
+
+  /// Above the new email while it waits for confirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'New email, not confirmed yet:'**
+  String get changeEmailPending;
+
+  /// Explains the two code fields.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the code from each of the two emails, in any order. If you already confirmed one, enter the other.'**
+  String get changeEmailCodesMessage;
+
+  /// Above a code field.
+  ///
+  /// In en, this message translates to:
+  /// **'Code sent to {email}'**
+  String changeEmailCodeFor(String email);
+
+  /// In place of a code field whose code was accepted.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmed'**
+  String get changeEmailConfirmed;
+
+  /// Short message after the first of the two codes was accepted.
+  ///
+  /// In en, this message translates to:
+  /// **'Now enter the code from the other email.'**
+  String get changeEmailOther;
+
+  /// Short message after the email was changed.
+  ///
+  /// In en, this message translates to:
+  /// **'Your email has been changed.'**
+  String get changeEmailDone;
+
+  /// Button that goes back to entering a new email.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a different new email'**
+  String get changeEmailUseOther;
+
+  /// Validation: the new email equals the current one.
+  ///
+  /// In en, this message translates to:
+  /// **'This is already your email.'**
+  String get errorEmailSame;
+
+  /// Error: another account has the new email.
+  ///
+  /// In en, this message translates to:
+  /// **'This email is already in use.'**
+  String get errorEmailInUse;
+
+  /// Screen for changing the password: title.
+  ///
+  /// In en, this message translates to:
+  /// **'Change password'**
+  String get changePasswordTitle;
+
+  /// Screen for changing the password: subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your other devices will be signed out.'**
+  String get changePasswordMessage;
+
+  /// Label of the current password.
+  ///
+  /// In en, this message translates to:
+  /// **'Current password'**
+  String get currentPasswordLabel;
+
+  /// Error: wrong current password.
+  ///
+  /// In en, this message translates to:
+  /// **'Your current password is incorrect.'**
+  String get errorCurrentPassword;
+
+  /// Screen for picking an avatar: title.
+  ///
+  /// In en, this message translates to:
+  /// **'Your picture'**
+  String get avatarTitle;
+
+  /// Button that opens the avatar canvas.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw your own'**
+  String get avatarDraw;
+
+  /// Button that opens the avatar canvas with the current drawing.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit your drawing'**
+  String get avatarRedraw;
+
+  /// Avatar choice: no picture, only the coloured circle with the initial.
+  ///
+  /// In en, this message translates to:
+  /// **'Just my initial'**
+  String get avatarNone;
+
+  /// Heading over the ready-made pictures.
+  ///
+  /// In en, this message translates to:
+  /// **'Or pick one'**
+  String get avatarPickOne;
+
+  /// Avatar canvas: title.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw your picture'**
+  String get avatarEditorTitle;
+
+  /// Avatar canvas: note over the canvas.
+  ///
+  /// In en, this message translates to:
+  /// **'Others see what\'s inside the circle.'**
+  String get avatarEditorHint;
+
+  /// Avatar canvas: label for screen readers.
+  ///
+  /// In en, this message translates to:
+  /// **'Canvas for your picture'**
+  String get avatarCanvasLabel;
+
+  /// Avatar canvas: the drawing is over the limit.
+  ///
+  /// In en, this message translates to:
+  /// **'There\'s too much detail for a small picture. Undo a few strokes to save it.'**
+  String get avatarTooDetailed;
+
+  /// Avatar canvas: question when leaving with changes.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave without saving?'**
+  String get avatarLeaveTitle;
+
+  /// Avatar canvas: text of that question.
+  ///
+  /// In en, this message translates to:
+  /// **'Your changes to the drawing will be lost.'**
+  String get avatarLeaveMessage;
+
+  /// Avatar canvas: question before clearing it.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything in the circle will be erased.'**
+  String get avatarClearMessage;
+
+  /// Name of a ready-made avatar, for screen readers.
+  ///
+  /// In en, this message translates to:
+  /// **'Smiling face'**
+  String get avatarPresetFaceSmile;
+
+  /// Name of a ready-made avatar, for screen readers.
+  ///
+  /// In en, this message translates to:
+  /// **'Winking face'**
+  String get avatarPresetFaceWink;
+
+  /// Name of a ready-made avatar, for screen readers.
+  ///
+  /// In en, this message translates to:
+  /// **'Laughing face'**
+  String get avatarPresetFaceLaugh;
+
+  /// Name of a ready-made avatar, for screen readers.
+  ///
+  /// In en, this message translates to:
+  /// **'Face with sunglasses'**
+  String get avatarPresetFaceCool;
+
+  /// Name of a ready-made avatar, for screen readers.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleepy face'**
+  String get avatarPresetFaceSleepy;
+
+  /// Name of a ready-made avatar, for screen readers.
+  ///
+  /// In en, this message translates to:
+  /// **'Surprised face'**
+  String get avatarPresetFaceSurprised;
+
+  /// Name of a ready-made avatar, for screen readers.
+  ///
+  /// In en, this message translates to:
+  /// **'Shy face'**
+  String get avatarPresetFaceShy;
+
+  /// Name of a ready-made avatar, for screen readers.
+  ///
+  /// In en, this message translates to:
+  /// **'Face with its tongue out'**
+  String get avatarPresetFaceTongue;
+
+  /// Name of a ready-made avatar, for screen readers.
+  ///
+  /// In en, this message translates to:
+  /// **'Cat'**
+  String get avatarPresetCat;
+
+  /// Name of a ready-made avatar, for screen readers.
+  ///
+  /// In en, this message translates to:
+  /// **'Bear'**
+  String get avatarPresetBear;
+
+  /// Name of a ready-made avatar, for screen readers.
+  ///
+  /// In en, this message translates to:
+  /// **'Bunny'**
+  String get avatarPresetBunny;
+
+  /// Name of a ready-made avatar, for screen readers.
+  ///
+  /// In en, this message translates to:
+  /// **'Fox'**
+  String get avatarPresetFox;
+
+  /// Name of a ready-made avatar, for screen readers.
+  ///
+  /// In en, this message translates to:
+  /// **'Panda'**
+  String get avatarPresetPanda;
+
+  /// Name of a ready-made avatar, for screen readers.
+  ///
+  /// In en, this message translates to:
+  /// **'Frog'**
+  String get avatarPresetFrog;
+
+  /// Name of a ready-made avatar, for screen readers.
+  ///
+  /// In en, this message translates to:
+  /// **'Chick'**
+  String get avatarPresetChick;
+
+  /// Name of a ready-made avatar, for screen readers.
+  ///
+  /// In en, this message translates to:
+  /// **'Penguin'**
+  String get avatarPresetPenguin;
+
+  /// Name of a ready-made avatar, for screen readers.
+  ///
+  /// In en, this message translates to:
+  /// **'Owl'**
+  String get avatarPresetOwl;
+
+  /// Name of a ready-made avatar, for screen readers.
+  ///
+  /// In en, this message translates to:
+  /// **'Fish'**
+  String get avatarPresetFish;
+
+  /// Name of a ready-made avatar, for screen readers.
+  ///
+  /// In en, this message translates to:
+  /// **'Star'**
+  String get avatarPresetStar;
+
+  /// Name of a ready-made avatar, for screen readers.
+  ///
+  /// In en, this message translates to:
+  /// **'Heart'**
+  String get avatarPresetHeart;
+
+  /// Name of a ready-made avatar, for screen readers.
+  ///
+  /// In en, this message translates to:
+  /// **'Flower'**
+  String get avatarPresetFlower;
+
+  /// Name of a ready-made avatar, for screen readers.
+  ///
+  /// In en, this message translates to:
+  /// **'Sun'**
+  String get avatarPresetSun;
+
+  /// Name of a ready-made avatar, for screen readers.
+  ///
+  /// In en, this message translates to:
+  /// **'Moon'**
+  String get avatarPresetMoon;
+
+  /// Name of a ready-made avatar, for screen readers.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloud'**
+  String get avatarPresetCloud;
 }
 
 class _AppLocalizationsDelegate

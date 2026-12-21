@@ -25,6 +25,16 @@ enum AuthFailure {
   tooYoung,
   profileAlreadyExists,
 
+  // Account editing.
+  /// The username was changed less than `kUsernameCooldown` ago.
+  usernameCooldown,
+
+  /// The current password, asked for before changing it, is wrong.
+  wrongCurrentPassword,
+
+  /// The drawing is over the limits of an avatar.
+  avatarTooLarge,
+
   /// No signed-in user, or the account no longer exists.
   notSignedIn,
 

@@ -6,6 +6,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'app.dart';
 import 'core/config/config_error_app.dart';
 import 'core/config/env.dart';
+import 'core/localization/locale_provider.dart';
+import 'core/localization/locale_store.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -33,5 +35,15 @@ Future<void> main() async {
     return;
   }
 
-  runApp(const ProviderScope(child: DoodleRoomsApp()));
+  // Before the first frame, so that the app does not switch in front of the
+  // user.
+  final language = await const SharedPrefsLocaleStore().read();
+  runApp(
+    ProviderScope(
+      overrides: [
+        savedLocaleProvider.overrideWithValue(AppLocales.of(language)),
+      ],
+      child: const DoodleRoomsApp(),
+    ),
+  );
 }

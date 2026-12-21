@@ -26,6 +26,7 @@ import 'fake_scrapbook.dart';
 import 'fake_strokes_repository.dart';
 import 'fake_supabase_realtime.dart';
 import 'fake_voice.dart';
+import 'memory_locale_store.dart';
 import 'memory_room_tips_store.dart';
 
 /// Texts sent to the share sheet by [pumpApp]'s fake.
@@ -39,6 +40,7 @@ typedef SharedTexts = List<String>;
 /// [tips]; by default every user has already seen them. Voice uses the
 /// fakes of [voice], scrapbooks those of [scrapbook], and the rounds of
 /// challenges are played on [challenge]. Posts are those of [community].
+/// The language is kept in [localeStore].
 ///
 /// With [transport], rooms use the app's real live channel
 /// ([SupabaseBoardChannel]) and its diagnostics over that Realtime server
@@ -58,6 +60,7 @@ Future<ProviderContainer> pumpApp(
   FakeChallengeServer? challenge,
   FakeCommunity? community,
   Locale? locale,
+  MemoryLocaleStore? localeStore,
 }) async {
   tester.view.physicalSize = const Size(1080, 2400);
   tester.view.devicePixelRatio = 3;
@@ -69,6 +72,7 @@ Future<ProviderContainer> pumpApp(
   final container = ProviderContainer(
     overrides: [
       authRepositoryProvider.overrideWithValue(repository),
+      localeStoreProvider.overrideWithValue(localeStore ?? MemoryLocaleStore()),
       boardsRepositoryProvider.overrideWithValue(
         boards ?? FakeBoardsRepository(),
       ),

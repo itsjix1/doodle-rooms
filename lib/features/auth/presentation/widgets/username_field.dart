@@ -22,6 +22,7 @@ class UsernameField extends ConsumerStatefulWidget {
     super.key,
     required this.controller,
     this.enabled = true,
+    this.current,
   });
 
   /// Wait after the last keystroke before checking a username.
@@ -29,6 +30,10 @@ class UsernameField extends ConsumerStatefulWidget {
 
   final TextEditingController controller;
   final bool enabled;
+
+  /// The username the user has already, which is not checked: the server
+  /// would call it taken.
+  final String? current;
 
   @override
   ConsumerState<UsernameField> createState() => UsernameFieldState();
@@ -69,7 +74,7 @@ class UsernameFieldState extends ConsumerState<UsernameField> {
     final checkId = ++_checkId;
     final username = normalizeUsername(value);
 
-    if (validateUsername(username) != null) {
+    if (validateUsername(username) != null || username == widget.current) {
       setState(() => _status = _UsernameStatus.idle);
       return;
     }

@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/config/env.dart';
 import '../data/auth_repository.dart';
 import '../data/google_auth_client.dart';
+import '../domain/account.dart';
 import '../domain/profile.dart';
 import '../domain/profile_status.dart';
 
@@ -55,6 +56,13 @@ final currentProfileProvider = FutureProvider<Profile?>((ref) {
   final userId = ref.watch(authUserIdProvider);
   if (userId == null) return null;
   return ref.watch(authRepositoryProvider).fetchProfile(userId);
+});
+
+/// What the account screens show besides the profile. Read again each time
+/// they are opened; null when signed out.
+final accountProvider = FutureProvider.autoDispose<Account?>((ref) {
+  if (ref.watch(authUserIdProvider) == null) return null;
+  return ref.watch(authRepositoryProvider).fetchAccount();
 });
 
 /// [ProfileStatus] of the current user. Guests never trigger a fetch.

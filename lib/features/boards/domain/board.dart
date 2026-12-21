@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../auth/domain/profile.dart' show parseHexColor;
+import '../../avatar/domain/avatar.dart';
 
 /// Kind of board.
 enum BoardType {
@@ -137,6 +138,7 @@ class BoardMember {
     required this.username,
     required this.displayName,
     required this.avatarColor,
+    this.avatar = Avatar.none,
   });
 
   factory BoardMember.fromJson(Map<String, dynamic> json) => BoardMember(
@@ -146,6 +148,7 @@ class BoardMember {
     username: json['username'] as String,
     displayName: json['display_name'] as String,
     avatarColor: parseHexColor(json['avatar_color'] as String?),
+    avatar: Avatar.fromJson(json),
   );
 
   final String userId;
@@ -154,6 +157,7 @@ class BoardMember {
   final String username;
   final String displayName;
   final Color avatarColor;
+  final Avatar avatar;
 
   bool get isAdmin => role == BoardRole.admin;
 }

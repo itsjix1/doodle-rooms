@@ -1,5 +1,8 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../avatar/domain/avatar.dart';
+import '../../avatar/domain/avatar_drawing.dart';
+import '../domain/account.dart';
 import '../domain/auth_failure.dart';
 import '../domain/auth_validators.dart';
 import '../domain/profile.dart';
@@ -66,6 +69,43 @@ abstract interface class AuthRepository {
     required String username,
     required String displayName,
     required DateTime birthDate,
+  });
+
+  /// How the signed-in user signs in, and the private part of their profile.
+  Future<Account> fetchAccount();
+
+  Future<void> updateDisplayName(String displayName);
+
+  /// Fails with [AuthFailure.usernameCooldown] when the last change was less
+  /// than [kUsernameCooldown] ago.
+  Future<void> changeUsername(String username);
+
+  Future<void> setAvatar(Avatar avatar);
+
+  /// Remembers the language on the profile, for the user's other devices.
+  Future<void> setLanguage(String languageCode);
+
+  /// Asks to change the email to [newEmail]. The old address stays until the
+  /// codes sent to both addresses are confirmed with [confirmEmailChange].
+  Future<void> requestEmailChange(String newEmail);
+
+  /// Sends new codes for the change that is waiting. The earlier ones, and a
+  /// confirmation already given with one of them, do not count any more.
+  Future<void> resendEmailChangeCodes(String currentEmail);
+
+  /// Confirms the code that was sent to [address], the old or the new one.
+  /// Returns true when the email is changed, false when the code of the other
+  /// address is still needed.
+  Future<bool> confirmEmailChange({
+    required String address,
+    required String code,
+  });
+
+  /// Fails with [AuthFailure.wrongCurrentPassword] when [currentPassword] is
+  /// not the password of the account.
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
   });
 
   /// Deletes the signed-in account if it has no profile yet, so nothing is
@@ -278,6 +318,145 @@ class SupabaseAuthRepository implements AuthRepository {
       },
     ),
   );
+
+  @override
+  Future<Account> fetchAccount() => _guard(() async {
+    // From the server: the session on this device may not know yet that an
+    // email change was asked for, or confirmed, somewhere else.
+    final user = await _fetchUser();
+    final row = await _client
+        .from('profiles')
+        .select('birth_date, username_changed_at')
+        .eq('id', user.id)
+        .single();
+    final pending = user.newEmail;
+    return Account(
+      email: user.email ?? '',
+      pendingEmail: pending == null || pending.isEmpty ? null : pending,
+      hasPassword: _signsInWithEmail(user),
+      birthDate: DateTime.parse(row['birth_date'] as String),
+      usernameChangedAt: switch (row['username_changed_at']) {
+        final String at => DateTime.parse(at),
+        _ => null,
+      },
+    );
+  });
+
+  Future<User> _fetchUser() async {
+    final user = (await _auth.getUser()).user;
+    if (user == null) throw const AuthFailureException(AuthFailure.notSignedIn);
+    return user;
+  }
+
+  /// False for accounts that only sign in with Google.
+  static bool _signsInWithEmail(User user) =>
+      switch (user.appMetadata['providers']) {
+        final List<dynamic> providers => providers.contains('email'),
+        _ => user.appMetadata['provider'] == 'email',
+      };
+
+  String get _requireUserId =>
+      currentUserId ??
+      (throw const AuthFailureException(AuthFailure.notSignedIn));
+
+  @override
+  Future<void> updateDisplayName(String displayName) => _guard(() async {
+    try {
+      await _client
+          .from('profiles')
+          .update({'display_name': normalizeDisplayName(displayName)})
+          .eq('id', _requireUserId)
+          .select('id')
+          .single();
+    } on PostgrestException catch (error) {
+      // The check of the table.
+      if (error.code == '23514') {
+        throw AuthFailureException(AuthFailure.invalidDisplayName, error);
+      }
+      rethrow;
+    }
+  });
+
+  @override
+  Future<void> changeUsername(String username) => _guard(
+    () => _client.rpc<dynamic>(
+      'change_username',
+      params: {'p_username': normalizeUsername(username)},
+    ),
+  );
+
+  @override
+  Future<void> setAvatar(Avatar avatar) => _guard(
+    () => _client.rpc<dynamic>(
+      'set_avatar',
+      params: {
+        'p_kind': avatar.kind.name,
+        'p_preset': avatar.preset?.id,
+        'p_strokes': avatar.kind == AvatarKind.drawn
+            ? avatarStrokesToJson(avatar.strokes)
+            : null,
+      },
+    ),
+  );
+
+  @override
+  Future<void> setLanguage(String languageCode) => _guard(
+    () => _client.rpc<dynamic>(
+      'set_language',
+      params: {'p_language': languageCode},
+    ),
+  );
+
+  @override
+  Future<void> requestEmailChange(String newEmail) => _guard(
+    () => _auth.updateUser(UserAttributes(email: normalizeEmail(newEmail))),
+  );
+
+  @override
+  Future<void> resendEmailChangeCodes(String currentEmail) => _guard(
+    // The server finds the change by the address the account has now.
+    () => _auth.resend(
+      email: normalizeEmail(currentEmail),
+      type: OtpType.emailChange,
+    ),
+  );
+
+  @override
+  Future<bool> confirmEmailChange({
+    required String address,
+    required String code,
+  }) => _guard(() async {
+    final response = await _auth.verifyOTP(
+      email: normalizeEmail(address),
+      token: code,
+      type: OtpType.emailChange,
+    );
+    // The first of the two codes is accepted without a session.
+    return response.session != null;
+  });
+
+  @override
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) => _guard(() async {
+    final email = (await _fetchUser()).email;
+    // Checked by signing in: the server only looks at currentPassword below
+    // when the project is set to require it, and ignores it otherwise. The
+    // new session also counts as a recent sign-in, which the server may ask
+    // for before changing a password.
+    try {
+      await _auth.signInWithPassword(email: email, password: currentPassword);
+    } on AuthException catch (error) {
+      if (error.code == 'invalid_credentials') {
+        throw AuthFailureException(AuthFailure.wrongCurrentPassword, error);
+      }
+      rethrow;
+    }
+    await _auth.updateUser(
+      UserAttributes(password: newPassword, currentPassword: currentPassword),
+    );
+  });
 
   @override
   Future<void> deleteIncompleteAccount() =>

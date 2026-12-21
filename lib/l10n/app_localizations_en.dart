@@ -2095,4 +2095,224 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get diagnosticsCopied => 'Diagnostics copied';
+
+  @override
+  String get accountEdit => 'Edit account';
+
+  @override
+  String get accountTitle => 'Your account';
+
+  @override
+  String get accountChangePicture => 'Change picture';
+
+  @override
+  String get accountLoadFailed => 'Couldn\'t load your account details.';
+
+  @override
+  String get accountManagedByGoogle =>
+      'Your email and password are managed by Google.';
+
+  @override
+  String get accountBirthDateNote =>
+      'Can\'t be changed. Never shown to others.';
+
+  @override
+  String accountEmailPending(String email) {
+    return 'Waiting for confirmation: $email';
+  }
+
+  @override
+  String get accountSave => 'Save';
+
+  @override
+  String get accountSaved => 'Saved.';
+
+  @override
+  String get displayNameTitle => 'Display name';
+
+  @override
+  String get displayNameMessage => 'You can change it whenever you like.';
+
+  @override
+  String get usernameTitle => 'Username';
+
+  @override
+  String get usernameMessage =>
+      'You can change it once every 30 days. Your old username becomes available to others.';
+
+  @override
+  String usernameNextChange(String date) {
+    return 'You can change it again on $date.';
+  }
+
+  @override
+  String get errorUsernameCooldown =>
+      'You can change your username once every 30 days.';
+
+  @override
+  String get changeEmailTitle => 'Change email';
+
+  @override
+  String get changeEmailMessage =>
+      'We\'ll send a code to your current email and another to the new one. Your email changes once you enter both.';
+
+  @override
+  String get changeEmailCurrent => 'Current email';
+
+  @override
+  String get changeEmailNew => 'New email';
+
+  @override
+  String get changeEmailSend => 'Send codes';
+
+  @override
+  String get changeEmailPending => 'New email, not confirmed yet:';
+
+  @override
+  String get changeEmailCodesMessage =>
+      'Enter the code from each of the two emails, in any order. If you already confirmed one, enter the other.';
+
+  @override
+  String changeEmailCodeFor(String email) {
+    return 'Code sent to $email';
+  }
+
+  @override
+  String get changeEmailConfirmed => 'Confirmed';
+
+  @override
+  String get changeEmailOther => 'Now enter the code from the other email.';
+
+  @override
+  String get changeEmailDone => 'Your email has been changed.';
+
+  @override
+  String get changeEmailUseOther => 'Use a different new email';
+
+  @override
+  String get errorEmailSame => 'This is already your email.';
+
+  @override
+  String get errorEmailInUse => 'This email is already in use.';
+
+  @override
+  String get changePasswordTitle => 'Change password';
+
+  @override
+  String get changePasswordMessage => 'Your other devices will be signed out.';
+
+  @override
+  String get currentPasswordLabel => 'Current password';
+
+  @override
+  String get errorCurrentPassword => 'Your current password is incorrect.';
+
+  @override
+  String get avatarTitle => 'Your picture';
+
+  @override
+  String get avatarDraw => 'Draw your own';
+
+  @override
+  String get avatarRedraw => 'Edit your drawing';
+
+  @override
+  String get avatarNone => 'Just my initial';
+
+  @override
+  String get avatarPickOne => 'Or pick one';
+
+  @override
+  String get avatarEditorTitle => 'Draw your picture';
+
+  @override
+  String get avatarEditorHint => 'Others see what\'s inside the circle.';
+
+  @override
+  String get avatarCanvasLabel => 'Canvas for your picture';
+
+  @override
+  String get avatarTooDetailed =>
+      'There\'s too much detail for a small picture. Undo a few strokes to save it.';
+
+  @override
+  String get avatarLeaveTitle => 'Leave without saving?';
+
+  @override
+  String get avatarLeaveMessage => 'Your changes to the drawing will be lost.';
+
+  @override
+  String get avatarClearMessage => 'Everything in the circle will be erased.';
+
+  @override
+  String get avatarPresetFaceSmile => 'Smiling face';
+
+  @override
+  String get avatarPresetFaceWink => 'Winking face';
+
+  @override
+  String get avatarPresetFaceLaugh => 'Laughing face';
+
+  @override
+  String get avatarPresetFaceCool => 'Face with sunglasses';
+
+  @override
+  String get avatarPresetFaceSleepy => 'Sleepy face';
+
+  @override
+  String get avatarPresetFaceSurprised => 'Surprised face';
+
+  @override
+  String get avatarPresetFaceShy => 'Shy face';
+
+  @override
+  String get avatarPresetFaceTongue => 'Face with its tongue out';
+
+  @override
+  String get avatarPresetCat => 'Cat';
+
+  @override
+  String get avatarPresetBear => 'Bear';
+
+  @override
+  String get avatarPresetBunny => 'Bunny';
+
+  @override
+  String get avatarPresetFox => 'Fox';
+
+  @override
+  String get avatarPresetPanda => 'Panda';
+
+  @override
+  String get avatarPresetFrog => 'Frog';
+
+  @override
+  String get avatarPresetChick => 'Chick';
+
+  @override
+  String get avatarPresetPenguin => 'Penguin';
+
+  @override
+  String get avatarPresetOwl => 'Owl';
+
+  @override
+  String get avatarPresetFish => 'Fish';
+
+  @override
+  String get avatarPresetStar => 'Star';
+
+  @override
+  String get avatarPresetHeart => 'Heart';
+
+  @override
+  String get avatarPresetFlower => 'Flower';
+
+  @override
+  String get avatarPresetSun => 'Sun';
+
+  @override
+  String get avatarPresetMoon => 'Moon';
+
+  @override
+  String get avatarPresetCloud => 'Cloud';
 }

@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'core/localization/locale_provider.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
+import 'features/auth/application/language_sync.dart';
 import 'l10n/app_localizations.dart';
 
 class DoodleRoomsApp extends ConsumerWidget {
@@ -15,6 +16,7 @@ class DoodleRoomsApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(languageSyncProvider);
     final router = ref.watch(routerProvider);
     final locale = ref.watch(localeProvider);
 

@@ -21,9 +21,10 @@ AuthFailure mapAuthError(Object error) {
 }
 
 /// Error codes raised by the account RPCs (complete_profile,
-/// delete_incomplete_account and delete_my_account) as the exception
-/// message. See `supabase/migrations/*_google_account_completion.sql` and
-/// `*_delete_my_account.sql`.
+/// delete_incomplete_account, delete_my_account, change_username and
+/// set_avatar) as the exception message. See
+/// `supabase/migrations/*_google_account_completion.sql`,
+/// `*_delete_my_account.sql`, `*_account_editing.sql` and `*_avatars.sql`.
 const Map<String, AuthFailure> profileRpcErrorCodes = {
   'not_authenticated': AuthFailure.notSignedIn,
   'profile_already_exists': AuthFailure.profileAlreadyExists,
@@ -32,6 +33,8 @@ const Map<String, AuthFailure> profileRpcErrorCodes = {
   'invalid_username': AuthFailure.invalidUsername,
   'invalid_display_name': AuthFailure.invalidDisplayName,
   'username_taken': AuthFailure.usernameTaken,
+  'username_cooldown': AuthFailure.usernameCooldown,
+  'avatar_too_large': AuthFailure.avatarTooLarge,
 };
 
 AuthFailure _mapPostgrestException(PostgrestException error) {
@@ -52,6 +55,9 @@ AuthFailure _mapAuthException(AuthException error) {
       return AuthFailure.emailAlreadyRegistered;
     case 'weak_password':
       return AuthFailure.weakPassword;
+    case 'current_password_invalid':
+    case 'current_password_required':
+      return AuthFailure.wrongCurrentPassword;
     case 'same_password':
       return AuthFailure.samePassword;
     case 'otp_expired':

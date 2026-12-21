@@ -2,9 +2,11 @@ import 'dart:async';
 
 import 'package:doodle_rooms/core/theme/app_colors.dart';
 import 'package:doodle_rooms/features/auth/data/auth_repository.dart';
+import 'package:doodle_rooms/features/auth/domain/account.dart';
 import 'package:doodle_rooms/features/auth/domain/auth_failure.dart';
 import 'package:doodle_rooms/features/auth/domain/auth_validators.dart';
 import 'package:doodle_rooms/features/auth/domain/profile.dart';
+import 'package:doodle_rooms/features/avatar/domain/avatar.dart';
 
 /// What the fake Google account picker does when tapped.
 enum FakeGoogleOutcome { cancel, newUser, existingUser, fail }
@@ -67,6 +69,28 @@ class FakeAuthRepository implements AuthRepository {
 
   /// When set, [signOut] still signs out but then throws it.
   AuthFailure? signOutFailure;
+
+  /// What [fetchAccount] answers. By default, an account with a password.
+  Account account = Account(
+    email: 'sara@example.com',
+    hasPassword: true,
+    birthDate: DateTime(1998, 5, 20),
+  );
+
+  /// When set, [fetchAccount] throws it.
+  AuthFailure? fetchAccountFailure;
+
+  /// The next change of the account throws it.
+  AuthFailure? accountFailure;
+
+  /// The changes of the account that worked, like `username sara_2`.
+  final List<String> accountCalls = [];
+
+  /// Addresses whose code is still needed before the email changes.
+  final Set<String> _unconfirmed = {};
+
+  static const String emailCode = '123456';
+  static const String password = 'old-password';
 
   void _setUser(String? id) {
     _userId = id;
@@ -195,5 +219,120 @@ class FakeAuthRepository implements AuthRepository {
     }
     deletedUserIds.add(_userId!);
     profiles.remove(_userId);
+  }
+
+  void _accountCall(String call) {
+    final failure = accountFailure;
+    if (failure != null) {
+      accountFailure = null;
+      throw AuthFailureException(failure);
+    }
+    accountCalls.add(call);
+  }
+
+  void _changeProfile({
+    String? username,
+    String? displayName,
+    Avatar? avatar,
+    String? language,
+  }) {
+    final old = profiles[_userId]!;
+    profiles[old.id] = Profile(
+      id: old.id,
+      username: username ?? old.username,
+      displayName: displayName ?? old.displayName,
+      avatarColor: old.avatarColor,
+      avatar: avatar ?? old.avatar,
+      language: language ?? old.language,
+    );
+  }
+
+  void _changeAccount({
+    String? email,
+    String? pendingEmail,
+    DateTime? usernameChangedAt,
+  }) => account = Account(
+    email: email ?? account.email,
+    pendingEmail: pendingEmail,
+    hasPassword: account.hasPassword,
+    birthDate: account.birthDate,
+    usernameChangedAt: usernameChangedAt ?? account.usernameChangedAt,
+  );
+
+  @override
+  Future<Account> fetchAccount() async {
+    final failure = fetchAccountFailure;
+    if (failure != null) throw AuthFailureException(failure);
+    return account;
+  }
+
+  @override
+  Future<void> updateDisplayName(String displayName) async {
+    _accountCall('name $displayName');
+    _changeProfile(displayName: normalizeDisplayName(displayName));
+  }
+
+  @override
+  Future<void> changeUsername(String username) async {
+    if (takenUsernames.contains(username)) {
+      throw const AuthFailureException(AuthFailure.usernameTaken);
+    }
+    _accountCall('username $username');
+    _changeProfile(username: username);
+    _changeAccount(
+      pendingEmail: account.pendingEmail,
+      usernameChangedAt: DateTime.now(),
+    );
+  }
+
+  @override
+  Future<void> setAvatar(Avatar avatar) async {
+    _accountCall('avatar ${avatar.preset?.id ?? avatar.kind.name}');
+    _changeProfile(avatar: avatar);
+  }
+
+  @override
+  Future<void> setLanguage(String languageCode) async {
+    _accountCall('language $languageCode');
+    _changeProfile(language: languageCode);
+  }
+
+  @override
+  Future<void> requestEmailChange(String newEmail) async {
+    _accountCall('email $newEmail');
+    _changeAccount(pendingEmail: newEmail);
+    _unconfirmed.addAll([account.email, newEmail]);
+  }
+
+  @override
+  Future<void> resendEmailChangeCodes(String currentEmail) async {
+    _accountCall('resend $currentEmail');
+    _unconfirmed.addAll([account.email, account.pendingEmail!]);
+  }
+
+  @override
+  Future<bool> confirmEmailChange({
+    required String address,
+    required String code,
+  }) async {
+    if (code != emailCode) {
+      throw const AuthFailureException(AuthFailure.invalidOrExpiredCode);
+    }
+    _accountCall('confirm $address');
+    _unconfirmed.remove(address);
+    if (_unconfirmed.isNotEmpty) return false;
+    _changeAccount(email: account.pendingEmail);
+    return true;
+  }
+
+  @override
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    if (currentPassword != password) {
+      throw const AuthFailureException(AuthFailure.wrongCurrentPassword);
+    }
+    _accountCall('password $newPassword');
   }
 }
