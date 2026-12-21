@@ -401,15 +401,22 @@ flutter run --dart-define-from-file=env.json
 
 ### Release builds
 
-Create `android/key.properties` (ignored by git) with `storeFile`, `storePassword`, `keyAlias` and `keyPassword`, then run:
+Create `android/key.properties` (ignored by git) with `storeFile`, `storePassword`, `keyAlias` and `keyPassword`. Then build every release file with one command, in PowerShell on Windows:
 
-```bash
-flutter build apk --release --split-per-abi --dart-define-from-file=env.json
-flutter build apk --release --dart-define-from-file=env.json
-flutter build appbundle --release --dart-define-from-file=env.json
+```powershell
+powershell -ExecutionPolicy Bypass -File tool\build_release.ps1 -OutputDir <release folder>
 ```
 
-The first command makes one small APK per processor type, the second one universal APK. Every GitHub release has three files, always with the same names because the website and this page link to them through `releases/latest/download`:
+Always use this script for release files, never `flutter build` by hand: an APK built without `--dart-define-from-file=env.json` starts but cannot connect to the server. The script:
+
+1. stops if `env.json` is missing or one of its keys is empty, or if `android/key.properties` is missing;
+2. builds one APK per processor type, the universal APK and the app bundle, all with `--dart-define-from-file=env.json`;
+3. checks every file: the compiled app (`lib/*/libapp.so`) contains the Supabase host and the Google client ID from `env.json`, the processor types are the expected ones, the version code and name match `pubspec.yaml`, and the signature is valid and made with the upload key. It prints only OK or FAIL per check, never a value;
+4. copies the files to the release folder only if every check passed (other files there are kept).
+
+`-VerifyOnly` checks the files already in `build/app/outputs` without building or copying.
+
+Every GitHub release has three files, always with the same names because the website and this page link to them through `releases/latest/download`:
 
 | Built file | Release file |
 | --- | --- |
@@ -417,7 +424,7 @@ The first command makes one small APK per processor type, the second one univers
 | `app-armeabi-v7a-release.apk` | `doodle-rooms-armv7.apk` |
 | `app-release.apk` | `doodle-rooms-universal.apk` |
 
-Without `android/key.properties`, release builds are signed with the debug key and the build prints a warning.
+The script also copies the app bundle as `doodle-rooms.aab`, for Google Play; it is not a GitHub release file.
 
 ## License
 
