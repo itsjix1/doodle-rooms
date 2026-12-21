@@ -258,9 +258,11 @@ App ◀──(LiveKit URL and token)── signs a token for that board's room
 App ──(WebRTC audio)──▶ LiveKit
 ```
 
-`voice_access()` requires a live private board and membership, and limits each user to 20 tokens a minute. A token is valid for one hour, for one room, and for microphone audio only.
+`voice_access()` requires membership of a private board that is live or was finished by its members less than an hour ago, and limits each user to 20 tokens a minute. A token is valid for one hour, for one room, and for microphone audio only.
 
 When an admin removes a member, the admin's app calls the same function with `action: "kick"`. `voice_kick_access()` checks that the caller is an admin of that board and that the target is no longer a member, and the function then disconnects them with LiveKit's `RemoveParticipant`.
+
+The live channel, presence and voice belong to the room, not to what it shows. They stay on through every phase of a challenge, and also after the members finish the board, until each of them leaves the room. They end when a member is removed or the board expires. A finished board that is opened later has none of them.
 
 ## Key engineering decisions
 
@@ -304,8 +306,8 @@ Please report security problems to [jixcontact1@gmail.com](mailto:jixcontact1@gm
 
 | Suite | Tests | Covers |
 | --- | ---: | --- |
-| Flutter | 618 | Domain rules, repositories, photo processing, live, scrapbook, challenge and voice sessions, publishing, reactions and reports (with randomized games of several members on bad connections), and whole-app widget flows with fake backends |
-| Migrations ([PGlite](https://pglite.dev)) | 211 | Applies the real migrations to an in-process Postgres with stubbed `auth` and `storage` schemas, and tests board codes, scrapbook items and limits, every phase of a challenge round, the privacy of versus drawings, badges, what can be published and by whom, anonymity, withdrawals, feeds, reports and moderation, the storage policies, media cleanup, account deletion, the join limit and the voice kick checks |
+| Flutter | 668 | Domain rules, repositories, photo processing, live, scrapbook, challenge and voice sessions, publishing, reactions and reports (with randomized games of several members on bad connections), and whole-app widget flows with fake backends |
+| Migrations ([PGlite](https://pglite.dev)) | 220 | Applies the real migrations to an in-process Postgres with stubbed `auth` and `storage` schemas, and tests board codes, scrapbook items and limits, every phase of a challenge round, the privacy of versus drawings, badges, what can be published and by whom, anonymity, withdrawals, feeds, reports and moderation, the storage policies, media cleanup, account deletion, the join limit, who gets voice, and the voice kick checks |
 | Edge Functions (Deno) | 30 | `voice-token`: request checks, error mapping, the permissions inside the token, and removing people from voice. `media-cleanup`: the secret, batches and failures |
 
 ```bash
@@ -360,6 +362,7 @@ Run the files in `supabase/migrations` in file name order, in the SQL editor or 
 22. `community_reactions_reports`
 23. `community_moderation`
 24. `delete_account_posts`
+25. `voice_after_finish`
 
 ### 3. Authentication
 
