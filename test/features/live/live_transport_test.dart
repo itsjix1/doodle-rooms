@@ -9,6 +9,7 @@ import 'package:doodle_rooms/features/canvas/domain/stroke.dart';
 import 'package:doodle_rooms/features/challenge/application/challenge_session.dart';
 import 'package:doodle_rooms/features/challenge/domain/challenge.dart';
 import 'package:doodle_rooms/features/live/application/board_live_session.dart';
+import 'package:doodle_rooms/features/live/application/live_diagnostics.dart';
 import 'package:doodle_rooms/features/live/domain/live_protocol.dart';
 import 'package:doodle_rooms/features/scrapbook/application/scrapbook_session.dart';
 import 'package:doodle_rooms/features/scrapbook/domain/board_item.dart';
@@ -201,13 +202,62 @@ void main() {
       });
     });
 
+    test('in the background, this user is away but still connected', () {
+      run(() {
+        final sara = open(_sara);
+        final laila = open(_laila);
+        expect(laila.live.onlineUserIds, {'user-1', 'user-2'});
+        sara.live.setAway(true);
+        time.elapse(const Duration(milliseconds: 100));
+        expect(laila.live.onlineUserIds, {'user-2'});
+        expect(sara.live.status, LiveStatus.connected);
+        // Still gets what is drawn while away.
+        expectLiveStroke(laila, sara);
+        sara.live.setAway(false);
+        time.elapse(const Duration(milliseconds: 100));
+        expect(laila.live.onlineUserIds, {'user-1', 'user-2'});
+        sara.dispose();
+        laila.dispose();
+        time.elapse(const Duration(seconds: 1));
+      });
+    });
+
+    test('the diagnostics count joins, events and errors', () {
+      run(() {
+        final sara = open(_sara);
+        final laila = open(_laila);
+        expectLiveStroke(sara, laila);
+        final mine = realtime.diagnosticsOf('user-1');
+        final theirs = realtime.diagnosticsOf('user-2');
+        expect(mine.state, ChannelState.joined);
+        expect(mine.joins, 1);
+        expect(mine.sent[LiveEvent.strokeBegin], 1);
+        expect(mine.sent[LiveEvent.strokePoints], greaterThan(0));
+        expect(theirs.received[LiveEvent.strokeBegin], 1);
+        expect(theirs.received[LiveEvent.strokeEnd], 1);
+        expect(theirs.unreadable, 0);
+        expect(theirs.lastReceivedAt, isNotNull);
+        expect(mine.present, {'user-1', 'user-2'});
+
+        realtime.client('user-1').expireToken();
+        time.elapse(const Duration(seconds: 5));
+        expect(mine.state, ChannelState.joined);
+        expect(mine.joins, 2);
+        expect(mine.reopens, 1);
+        sara.dispose();
+        laila.dispose();
+        time.elapse(const Duration(seconds: 1));
+        expect(mine.state, ChannelState.left);
+      });
+    });
+
     test('a lost connection comes back and strokes flow again', () {
       run(() {
         final sara = open(_sara);
         final laila = open(_laila);
-        realtime.client('user-1').dropConnection(
-          back: const Duration(seconds: 3),
-        );
+        realtime
+            .client('user-1')
+            .dropConnection(back: const Duration(seconds: 3));
         time.elapse(const Duration(milliseconds: 100));
         expect(sara.live.status, LiveStatus.reconnecting);
         time.elapse(const Duration(seconds: 5));

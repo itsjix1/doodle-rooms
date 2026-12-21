@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_colors.dart';
@@ -5,6 +6,7 @@ import '../../../core/theme/app_radius.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../auth/domain/profile.dart' show parseHexColor;
 import '../../boards/domain/board.dart';
+import '../../boards/domain/room_people.dart';
 import '../application/voice_controller.dart';
 import '../data/voice_room.dart';
 import 'speaking_ring.dart';
@@ -13,7 +15,7 @@ import 'voice_actions.dart';
 Future<void> showVoicePanel(
   BuildContext context, {
   required VoiceController voice,
-  required List<BoardMember> members,
+  required ValueListenable<RoomPeople> people,
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -24,20 +26,24 @@ Future<void> showVoicePanel(
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
     ),
-    builder: (_) => VoicePanel(voice: voice, members: members),
+    builder: (_) => VoicePanel(voice: voice, people: people),
   );
 }
 
 /// Who is in voice, with each one's speaking state, and a volume slider
 /// and mute button that change what this device plays only. Closes by
 /// itself when voice ends.
+///
+/// Like the members row: someone on the board but not in the room is
+/// greyed and said to be away; someone no longer on the board is left out.
 class VoicePanel extends StatefulWidget {
-  const VoicePanel({super.key, required this.voice, required this.members});
+  const VoicePanel({super.key, required this.voice, required this.people});
 
   final VoiceController voice;
 
-  /// The board's members, for their current names and colours.
-  final List<BoardMember> members;
+  /// The board's members (for their current names and colours) and who is
+  /// in the room, kept up to date by the room.
+  final ValueListenable<RoomPeople> people;
 
   @override
   State<VoicePanel> createState() => _VoicePanelState();
@@ -48,12 +54,18 @@ class _VoicePanelState extends State<VoicePanel> {
   void initState() {
     super.initState();
     widget.voice.addListener(_changed);
+    widget.people.addListener(_peopleChanged);
   }
 
   @override
   void dispose() {
     widget.voice.removeListener(_changed);
+    widget.people.removeListener(_peopleChanged);
     super.dispose();
+  }
+
+  void _peopleChanged() {
+    if (mounted) setState(() {});
   }
 
   void _changed() {
@@ -70,7 +82,12 @@ class _VoicePanelState extends State<VoicePanel> {
     final l10n = AppLocalizations.of(context);
     final textTheme = Theme.of(context).textTheme;
     final voice = widget.voice;
-    final people = voice.participants;
+    final room = widget.people.value;
+    final people = [
+      for (final p in voice.participants)
+        // Gone from the board: not shown, like in the members row.
+        if (p.isLocal || room.members.isEmpty || room.memberOf(p.id) != null) p,
+    ];
 
     return SafeArea(
       top: false,
@@ -142,7 +159,10 @@ class _VoicePanelState extends State<VoicePanel> {
                 separatorBuilder: (_, _) => const SizedBox(height: 8),
                 itemBuilder: (context, index) => _PersonTile(
                   person: people[index],
-                  member: _memberOf(people[index].id),
+                  member: room.memberOf(people[index].id),
+                  away:
+                      !people[index].isLocal &&
+                      room.isInRoom(people[index].id) == false,
                   voice: voice,
                 ),
               ),
@@ -173,9 +193,6 @@ class _VoicePanelState extends State<VoicePanel> {
       ),
     );
   }
-
-  BoardMember? _memberOf(String id) =>
-      widget.members.where((m) => m.userId == id).firstOrNull;
 }
 
 class _PanelToggle extends StatelessWidget {
@@ -216,11 +233,15 @@ class _PersonTile extends StatelessWidget {
   const _PersonTile({
     required this.person,
     required this.member,
+    required this.away,
     required this.voice,
   });
 
   final VoiceParticipantInfo person;
   final BoardMember? member;
+
+  /// On the board but not in the room now: greyed.
+  final bool away;
   final VoiceController voice;
 
   static const double avatarSize = 40;
@@ -254,10 +275,14 @@ class _PersonTile extends StatelessWidget {
           children: [
             Row(
               children: [
-                SpeakingRing(
-                  speaking: person.isSpeaking,
-                  size: avatarSize,
-                  child: _Avatar(name: name, color: color),
+                AnimatedOpacity(
+                  opacity: away ? 0.45 : 1,
+                  duration: const Duration(milliseconds: 200),
+                  child: SpeakingRing(
+                    speaking: person.isSpeaking,
+                    size: avatarSize,
+                    child: _Avatar(name: name, color: color),
+                  ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -266,7 +291,12 @@ class _PersonTile extends StatelessWidget {
                     children: [
                       Text(
                         person.isLocal ? l10n.voiceYou(name) : name,
-                        style: textTheme.titleSmall,
+                        semanticsLabel: away
+                            ? l10n.memberOfflineLabel(name)
+                            : null,
+                        style: textTheme.titleSmall?.copyWith(
+                          color: away ? AppColors.mutedText : null,
+                        ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),

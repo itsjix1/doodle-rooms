@@ -84,7 +84,8 @@ class FakeRealtimeHub {
     final presences = [
       ...?remotePresence[boardId],
       for (final c in channels)
-        if (c.boardId == boardId && c.joined && !c.closed) c._presence!,
+        if (c.boardId == boardId && c.joined && !c.closed && c.tracked)
+          c._presence!,
     ];
     for (final c in channels) {
       if (c.boardId == boardId && c.joined && !c.closed) {
@@ -144,6 +145,15 @@ class FakeBoardChannel implements BoardChannel {
     ));
     hub._deliver(boardId, this, event, payload);
     return true;
+  }
+
+  /// False while the app is in the background.
+  bool tracked = true;
+
+  @override
+  Future<void> setTracked(bool tracked) async {
+    this.tracked = tracked;
+    hub._syncPresence(boardId);
   }
 
   @override

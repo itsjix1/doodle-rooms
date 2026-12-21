@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:doodle_rooms/features/live/application/live_diagnostics.dart';
 import 'package:doodle_rooms/features/live/data/board_channel.dart';
 import 'package:supabase_flutter/supabase_flutter.dart'
     show RealtimeSubscribeStatus;
@@ -51,8 +52,18 @@ class FakeRealtimeServer {
   /// the app does.
   BoardChannel Function({required String boardId, required String userId})
   get channels =>
-      ({required boardId, required userId}) =>
-          SupabaseBoardChannel(client(userId), boardId: boardId, userId: userId);
+      ({required boardId, required userId}) => SupabaseBoardChannel(
+        client(userId),
+        boardId: boardId,
+        userId: userId,
+        diagnostics: diagnosticsOf(userId),
+      );
+
+  final Map<String, LiveDiagnostics> _diagnostics = {};
+
+  /// What the channels of [userId] recorded for the diagnostics sheet.
+  LiveDiagnostics diagnosticsOf(String userId) =>
+      _diagnostics.putIfAbsent(userId, LiveDiagnostics.new);
 
   /// Events relayed from [userId] (or anyone), in order.
   List<String> eventsFrom(String? userId, {String? topic}) => [
@@ -65,7 +76,8 @@ class FakeRealtimeServer {
   bool _mayJoin(FakeRealtimeClient client, String topic) {
     if (!client.tokenValid || !client.online) return false;
     final boardId = topic.startsWith('board:') ? topic.substring(6) : null;
-    return boardId != null && (members[boardId]?.contains(client.userId) ?? false);
+    return boardId != null &&
+        (members[boardId]?.contains(client.userId) ?? false);
   }
 
   Iterable<FakeRealtimeLink> _joined(String topic) => [
@@ -228,8 +240,10 @@ class FakeRealtimeLink implements RealtimeLink {
         state = FakeLinkState.errored;
         _status?.call(
           RealtimeSubscribeStatus.channelError,
-          Exception('Unauthorized: You do not have permissions to read from '
-              'this Channel topic: $topic'),
+          Exception(
+            'Unauthorized: You do not have permissions to read from '
+            'this Channel topic: $topic',
+          ),
         );
       }
     });
@@ -282,6 +296,13 @@ class FakeRealtimeLink implements RealtimeLink {
   }
 
   @override
+  Future<void> untrack() async {
+    if (state != FakeLinkState.joined) return;
+    _presence = null;
+    _server._syncPresence(topic);
+  }
+
+  @override
   Future<bool> broadcast(String event, Map<String, dynamic> payload) async {
     if (state != FakeLinkState.joined) return false;
     // What sendBroadcastMessage does to the map it is given.
@@ -302,7 +323,8 @@ class FakeRealtimeLink implements RealtimeLink {
 
   void _presenceSync(List<Map<String, dynamic>> presences) {
     _presences = [
-      for (final p in presences) jsonDecode(jsonEncode(p)) as Map<String, dynamic>,
+      for (final p in presences)
+        jsonDecode(jsonEncode(p)) as Map<String, dynamic>,
     ];
     scheduleMicrotask(() => _onPresence?.call());
   }

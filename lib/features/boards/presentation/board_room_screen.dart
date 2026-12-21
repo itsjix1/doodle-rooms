@@ -29,6 +29,9 @@ import '../../community/domain/post.dart' show WorkRef;
 import '../../community/presentation/widgets/publish_work_button.dart';
 import '../../live/application/board_live_session.dart';
 import '../../live/application/live_providers.dart';
+import '../../live/application/live_diagnostics.dart';
+import '../../live/presentation/live_diagnostics_sheet.dart';
+import '../domain/room_people.dart';
 import '../../live/presentation/live_widgets.dart';
 import '../../scrapbook/application/item_images.dart';
 import '../../scrapbook/application/scrapbook_providers.dart';
@@ -127,6 +130,18 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
   /// The finished board is being rendered for sharing.
   bool _sharingImage = false;
 
+  /// The members and who of them is in the room, for the voice panel.
+  final _people = ValueNotifier<RoomPeople>(RoomPeople.empty);
+
+  /// The members when the room was last read, by user id, with their
+  /// names: those missing next time left the board.
+  Map<String, String>? _knownMembers;
+
+  late final LiveDiagnosticsRegistry _diagnostics;
+
+  /// The room is closing: sessions still notify as they close.
+  bool _disposing = false;
+
   /// While the board is private and live and the user is a member.
   VoiceController? _voice;
   VoiceStatus? _voiceStatus;
@@ -167,6 +182,7 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
   @override
   void initState() {
     super.initState();
+    _diagnostics = ref.read(liveDiagnosticsProvider);
     final userId = ref.read(authUserIdProvider);
     if (userId != null) {
       // Loads at the same time as the board itself.
@@ -187,10 +203,15 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
         _voice?.appLifecycleChanged(state);
         switch (state) {
           case AppLifecycleState.hidden || AppLifecycleState.paused:
-            if (!_wasInBackground) _challenge?.appPaused();
+            if (!_wasInBackground) {
+              _challenge?.appPaused();
+              // Out of the room for the others until the app is back.
+              _roomLive?.setAway(true);
+            }
             _wasInBackground = true;
           case AppLifecycleState.resumed when _wasInBackground:
             _wasInBackground = false;
+            _roomLive?.setAway(false);
             _challenge?.appResumed();
             _checkMembership();
           case _:
@@ -208,6 +229,7 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
 
   @override
   void dispose() {
+    _disposing = true;
     _lifecycle.dispose();
     _membershipRetry?.cancel();
     _roomSubscription?.close();
@@ -218,6 +240,8 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
     _closeChallenge();
     _live?.dispose();
     _session?.dispose();
+    _people.dispose();
+    _diagnostics.release(widget.boardId);
     super.dispose();
   }
 
@@ -295,6 +319,7 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
     if (session == null || userId == null) return;
     final live = room.board.isLive();
     _wasLive ??= live;
+    _noticeMembersLeft(room, userId, live: live);
     if (room.board.type == BoardType.scrapbook) {
       _openScrapbook(userId, readOnly: !live);
       _scrapbook!.updateMembers(room.members);
@@ -319,6 +344,7 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
           if (mounted) showBoardFinishedDialog(context);
         });
       }
+      _syncPeople();
       _rebuild();
       return;
     }
@@ -333,12 +359,14 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
       _closeVoice();
     }
     if (_challenge != null) {
+      _syncPeople();
       _rebuild();
       return;
     }
     final existing = _live;
     if (existing != null) {
       existing.updateMembers(room.members);
+      _syncPeople();
       return;
     }
     final liveSession = _live = BoardLiveSession(
@@ -352,9 +380,59 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
       onMembersStale: () => ref.invalidate(boardRoomProvider(widget.boardId)),
       onMembershipDoubt: _checkMembership,
       items: _scrapbook,
-    );
+    )..addListener(_syncPeople);
     _scrapbook?.attachLive(liveSession);
+    _syncPeople();
     _rebuild();
+  }
+
+  /// Says who left the board since the room was last read.
+  void _noticeMembersLeft(BoardRoom room, String userId, {required bool live}) {
+    final known = _knownMembers;
+    final now = _knownMembers = {
+      for (final m in room.members) m.userId: m.displayName,
+    };
+    if (known == null || !live || _leaving || _removed) return;
+    if (!now.containsKey(userId)) return;
+    final left = [
+      for (final MapEntry(:key, :value) in known.entries)
+        if (key != userId && !now.containsKey(key)) value,
+    ];
+    if (left.isEmpty) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final l10n = AppLocalizations.of(context);
+      final messenger = ScaffoldMessenger.maybeOf(context);
+      for (final name in left) {
+        messenger?.showSnackBar(
+          SnackBar(
+            content: Text(l10n.memberLeftBoard(name.trim())),
+            duration: const Duration(seconds: 3),
+          ),
+        );
+      }
+    });
+  }
+
+  /// The members and who is in the room, for those that follow it.
+  void _syncPeople() {
+    if (!mounted || _disposing) return;
+    final room = ref.read(boardRoomProvider(widget.boardId)).value;
+    final readOnly = !(room?.board.isLive() ?? false);
+    final people = RoomPeople(
+      members: room?.members ?? const [],
+      online: readOnly ? null : _roomLive?.onlineUserIds,
+    );
+    if (people == _people.value) return;
+    // Not while widgets build: the voice panel rebuilds from it.
+    if (SchedulerBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _people.value = people;
+      });
+    } else {
+      _people.value = people;
+    }
   }
 
   void _openScrapbook(String userId, {required bool readOnly}) {
@@ -414,6 +492,7 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
   /// The tips of a challenge point at things that are only there while an
   /// idea is picked.
   void _onChallengeChanged() {
+    _syncPeople();
     final userId = ref.read(authUserIdProvider);
     final challenge = _challenge;
     if (!mounted || userId == null || challenge == null) return;
@@ -657,9 +736,21 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
 
   void _openVoicePanel() {
     final voice = _voice;
-    final members = ref.read(boardRoomProvider(widget.boardId)).value?.members;
-    if (voice == null || members == null) return;
-    showVoicePanel(context, voice: voice, members: members);
+    if (voice == null) return;
+    _syncPeople();
+    showVoicePanel(context, voice: voice, people: _people);
+  }
+
+  void _openDiagnostics() {
+    final room = ref.read(boardRoomProvider(widget.boardId)).value;
+    showLiveDiagnosticsSheet(
+      context,
+      diagnostics: _diagnostics.of(widget.boardId),
+      live: _roomLive,
+      voice: _voice,
+      memberIds: [for (final m in room?.members ?? const []) m.userId],
+      userId: ref.read(authUserIdProvider),
+    );
   }
 
   void _closeLive() {
@@ -942,7 +1033,11 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
                   titleSpacing: 0,
                   title: data == null
                       ? null
-                      : _RoomTitle(board: data.board, codeKey: _codeKey),
+                      : _RoomTitle(
+                          board: data.board,
+                          codeKey: _codeKey,
+                          onDiagnostics: _openDiagnostics,
+                        ),
                   actions: [
                     if (data != null &&
                         session != null &&
@@ -1167,10 +1262,15 @@ class _ShareAsImageButton extends StatelessWidget {
 
 /// Board title with the code chip under it.
 class _RoomTitle extends StatelessWidget {
-  const _RoomTitle({required this.board, required this.codeKey});
+  const _RoomTitle({
+    required this.board,
+    required this.codeKey,
+    required this.onDiagnostics,
+  });
 
   final Board board;
   final Key codeKey;
+  final VoidCallback onDiagnostics;
 
   @override
   Widget build(BuildContext context) {
@@ -1186,17 +1286,19 @@ class _RoomTitle extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
         ),
         const SizedBox(height: 4),
-        _CodeChip(key: codeKey, board: board),
+        _CodeChip(key: codeKey, board: board, onLongPress: onDiagnostics),
       ],
     );
   }
 }
 
-/// The board code; tapping it copies the code.
+/// The board code; tapping it copies the code. Long-pressing it opens the
+/// hidden diagnostics sheet (not announced: it is for testing).
 class _CodeChip extends StatelessWidget {
-  const _CodeChip({super.key, required this.board});
+  const _CodeChip({super.key, required this.board, required this.onLongPress});
 
   final Board board;
+  final VoidCallback onLongPress;
 
   @override
   Widget build(BuildContext context) {
@@ -1218,6 +1320,7 @@ class _CodeChip extends StatelessWidget {
             await Clipboard.setData(ClipboardData(text: board.code));
             if (context.mounted) _showMessage(context, l10n.codeCopied);
           },
+          onLongPress: onLongPress,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(10, 3, 8, 3),
             child: Row(

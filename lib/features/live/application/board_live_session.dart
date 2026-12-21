@@ -79,6 +79,10 @@ abstract interface class RoomLive implements Listenable {
 
   /// Announces that [memberId] was removed, or left (this user).
   void sendMemberRemoved(String memberId);
+
+  /// The app went to the background ([away]) or came back: the others see
+  /// this user leave the room and come back.
+  void setAway(bool away);
 }
 
 class _Signal extends ChangeNotifier {
@@ -149,6 +153,7 @@ class BoardLiveSession extends ChangeNotifier
       const Duration(milliseconds: 400),
     ),
     this.repairRetryDelay = const Duration(seconds: 3),
+    this.presenceGrace = const Duration(seconds: 10),
     math.Random? random,
     String Function()? newRequestId,
   }) : _random = random ?? math.Random(),
@@ -192,6 +197,10 @@ class BoardLiveSession extends ChangeNotifier
   final (Duration, Duration) syncDelay;
   final Duration repairRetryDelay;
 
+  /// How long the others are still shown in the room after this device
+  /// lost the channel; after that nobody knows, and they are shown away.
+  final Duration presenceGrace;
+
   final math.Random _random;
   final String Function() _newRequestId;
 
@@ -209,7 +218,7 @@ class BoardLiveSession extends ChangeNotifier
   Set<String> _present = {};
 
   /// Members in the room right now: this user, and the others as last
-  /// seen (kept while reconnecting).
+  /// seen (kept for [presenceGrace] while reconnecting).
   @override
   Set<String> get onlineUserIds => {
     for (final id in _present)
@@ -234,6 +243,7 @@ class BoardLiveSession extends ChangeNotifier
   BoardChannel? _channel;
   bool _closed = false;
   bool _joinedBefore = false;
+  Timer? _presenceLost;
 
   /// Highest seq up to which every committed stroke has been read from the
   /// server. Not moved by broadcasts: a stroke saved by someone whose
@@ -312,6 +322,7 @@ class BoardLiveSession extends ChangeNotifier
   }
 
   void _cancelTimers() {
+    _presenceLost?.cancel();
     _pointsTimer?.cancel();
     _cursorTimer?.cancel();
     _repairRetry?.cancel();
@@ -382,15 +393,32 @@ class BoardLiveSession extends ChangeNotifier
     if (joined) {
       _joinedBefore = true;
       _status = LiveStatus.connected;
+      _presenceLost?.cancel();
+      _presenceLost = null;
       _onJoined();
     } else {
       _status = LiveStatus.reconnecting;
+      _presenceLost ??= Timer(presenceGrace, _forgetPresence);
       // The stroke being drawn starts over on the next connection.
       _activeSent = null;
       _pointsTimer?.cancel();
       _pointsTimer = null;
     }
     notifyListeners();
+  }
+
+  /// Lost for a while: who is in the room is not known any more.
+  void _forgetPresence() {
+    _presenceLost = null;
+    if (_closed || isConnected || _present.isEmpty) return;
+    _present = {};
+    notifyListeners();
+  }
+
+  @override
+  void setAway(bool away) {
+    if (_closed) return;
+    unawaited(_channel?.setTracked(!away));
   }
 
   void _onJoined() {

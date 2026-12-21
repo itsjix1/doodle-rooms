@@ -34,6 +34,11 @@ abstract interface class BoardChannel {
   /// when it could not be sent.
   Future<bool> send(String event, Map<String, dynamic> payload);
 
+  /// With false, this user stops being present (the app went to the
+  /// background) while the channel stays joined; true makes them present
+  /// again.
+  Future<void> setTracked(bool tracked);
+
   /// Leaves the channel for good.
   Future<void> close();
 }
@@ -65,6 +70,8 @@ abstract interface class RealtimeLink {
   );
 
   Future<void> track(Map<String, dynamic> presence);
+
+  Future<void> untrack();
 
   /// Sends a broadcast. True when it went out.
   Future<bool> broadcast(String event, Map<String, dynamic> payload);
@@ -142,6 +149,9 @@ class _SupabaseRealtimeLink implements RealtimeLink {
   Future<void> track(Map<String, dynamic> presence) => _channel.track(presence);
 
   @override
+  Future<void> untrack() => _channel.untrack();
+
+  @override
   Future<bool> broadcast(String event, Map<String, dynamic> payload) async =>
       await _channel.sendBroadcastMessage(event: event, payload: payload) ==
       ChannelResponse.ok;
@@ -201,6 +211,7 @@ class SupabaseBoardChannel implements BoardChannel {
   Map<String, dynamic> _presence = const {};
   RealtimeLink? _link;
   bool _joined = false;
+  bool _tracked = true;
 
   /// What [BoardChannelHandlers.onStatus] was last told; null before.
   bool? _reported;
@@ -258,7 +269,7 @@ class SupabaseBoardChannel implements BoardChannel {
         _attempt = 0;
         _retry?.cancel();
         diagnostics?.channelState(ChannelState.joined);
-        unawaited(_track(link));
+        if (_tracked) unawaited(_track(link));
         // Every join: the session catches up on what it missed.
         _report(true, force: true);
       case RealtimeSubscribeStatus.channelError ||
@@ -368,6 +379,23 @@ class SupabaseBoardChannel implements BoardChannel {
     } on Object catch (error) {
       diagnostics?.error(error);
       return false;
+    }
+  }
+
+  @override
+  Future<void> setTracked(bool tracked) async {
+    if (tracked == _tracked) return;
+    _tracked = tracked;
+    final link = _link;
+    if (link == null || !_joined) return;
+    if (tracked) {
+      await _track(link);
+    } else {
+      try {
+        await link.untrack();
+      } on Object catch (error) {
+        diagnostics?.error(error);
+      }
     }
   }
 

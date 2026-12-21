@@ -3421,6 +3421,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You can report {max} a day. Try again in {hours, plural, =1{1 hour} other{{hours} hours}}.'**
   String communityErrorReportLimit(int max, int hours);
+
+  /// Room: short message when a member left the board (or was removed).
+  ///
+  /// In en, this message translates to:
+  /// **'{name} left'**
+  String memberLeftBoard(String name);
+
+  /// Hidden room diagnostics sheet (long-press the room code): title.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection diagnostics'**
+  String get diagnosticsTitle;
+
+  /// Diagnostics sheet: note under the title.
+  ///
+  /// In en, this message translates to:
+  /// **'For testing. Shows counts and states only: no names, messages or keys.'**
+  String get diagnosticsNote;
+
+  /// Diagnostics sheet: state of the live channel.
+  ///
+  /// In en, this message translates to:
+  /// **'Live channel'**
+  String get diagnosticsChannel;
+
+  /// Diagnostics sheet: how often the channel was joined, and how often a new one was opened.
+  ///
+  /// In en, this message translates to:
+  /// **'Joins / new channels'**
+  String get diagnosticsJoins;
+
+  /// Diagnostics sheet: the last connection error.
+  ///
+  /// In en, this message translates to:
+  /// **'Last error'**
+  String get diagnosticsLastError;
+
+  /// Diagnostics sheet: messages sent, by type.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent'**
+  String get diagnosticsSent;
+
+  /// Diagnostics sheet: messages received, by type.
+  ///
+  /// In en, this message translates to:
+  /// **'Received'**
+  String get diagnosticsReceived;
+
+  /// Diagnostics sheet: messages that arrived in a shape the app cannot read.
+  ///
+  /// In en, this message translates to:
+  /// **'Unreadable messages'**
+  String get diagnosticsUnreadable;
+
+  /// Diagnostics sheet: when the last message arrived.
+  ///
+  /// In en, this message translates to:
+  /// **'Last received'**
+  String get diagnosticsLastReceived;
+
+  /// Diagnostics sheet: which members presence shows in the room, as M1, M2… in the order of the members row.
+  ///
+  /// In en, this message translates to:
+  /// **'In the room (presence)'**
+  String get diagnosticsPresent;
+
+  /// Diagnostics sheet: voice state.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice'**
+  String get diagnosticsVoice;
+
+  /// Diagnostics sheet: how often voice reconnected, and why it was last dropped.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice reconnects / last drop'**
+  String get diagnosticsVoiceDrops;
+
+  /// Diagnostics sheet: value when there is nothing (no error, nothing received).
+  ///
+  /// In en, this message translates to:
+  /// **'none'**
+  String get diagnosticsNone;
+
+  /// Diagnostics sheet: time since something happened.
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds} s ago'**
+  String diagnosticsSecondsAgo(int seconds);
+
+  /// Diagnostics sheet: button that copies everything shown, to paste in a report.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get diagnosticsCopy;
+
+  /// Diagnostics sheet: shown after copying.
+  ///
+  /// In en, this message translates to:
+  /// **'Diagnostics copied'**
+  String get diagnosticsCopied;
 }
 
 class _AppLocalizationsDelegate

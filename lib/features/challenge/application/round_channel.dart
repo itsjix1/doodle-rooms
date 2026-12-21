@@ -52,6 +52,8 @@ class ChallengeChannel {
   Future<bool> send(String event, Map<String, dynamic> payload) =>
       _channel.send(event, payload);
 
+  Future<void> setTracked(bool tracked) => _channel.setTracked(tracked);
+
   /// The part of this channel that belongs to the canvas of [roundId].
   BoardChannel round(String roundId) =>
       _rounds[roundId] = _RoundChannel(this, roundId);
@@ -86,6 +88,10 @@ class _RoundChannel implements BoardChannel {
   @override
   Future<bool> send(String event, Map<String, dynamic> payload) async =>
       _isOpen && await _parent.send(event, {...payload, 'r': roundId});
+
+  /// Presence belongs to the board's channel.
+  @override
+  Future<void> setTracked(bool tracked) async {}
 
   @override
   Future<void> close() async {

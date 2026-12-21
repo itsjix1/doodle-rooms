@@ -2039,4 +2039,60 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return 'You can report $max a day. Try again in $_temp0.';
   }
+
+  @override
+  String memberLeftBoard(String name) {
+    return '$name left';
+  }
+
+  @override
+  String get diagnosticsTitle => 'Connection diagnostics';
+
+  @override
+  String get diagnosticsNote =>
+      'For testing. Shows counts and states only: no names, messages or keys.';
+
+  @override
+  String get diagnosticsChannel => 'Live channel';
+
+  @override
+  String get diagnosticsJoins => 'Joins / new channels';
+
+  @override
+  String get diagnosticsLastError => 'Last error';
+
+  @override
+  String get diagnosticsSent => 'Sent';
+
+  @override
+  String get diagnosticsReceived => 'Received';
+
+  @override
+  String get diagnosticsUnreadable => 'Unreadable messages';
+
+  @override
+  String get diagnosticsLastReceived => 'Last received';
+
+  @override
+  String get diagnosticsPresent => 'In the room (presence)';
+
+  @override
+  String get diagnosticsVoice => 'Voice';
+
+  @override
+  String get diagnosticsVoiceDrops => 'Voice reconnects / last drop';
+
+  @override
+  String get diagnosticsNone => 'none';
+
+  @override
+  String diagnosticsSecondsAgo(int seconds) {
+    return '$seconds s ago';
+  }
+
+  @override
+  String get diagnosticsCopy => 'Copy';
+
+  @override
+  String get diagnosticsCopied => 'Diagnostics copied';
 }

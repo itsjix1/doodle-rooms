@@ -84,6 +84,7 @@ class ChallengeSession extends ChangeNotifier
     this.pollInterval = const Duration(seconds: 30),
     this.presenceInterval = const Duration(seconds: 2),
     this.presenceTimeout = const Duration(seconds: 5),
+    this.presenceGrace = const Duration(seconds: 10),
     math.Random? random,
     String Function()? newId,
   }) : _random = random ?? math.Random(),
@@ -132,6 +133,10 @@ class ChallengeSession extends ChangeNotifier
   /// after how long they stop showing it.
   final Duration presenceInterval;
   final Duration presenceTimeout;
+
+  /// How long the others are still shown in the room after this device
+  /// lost the channel.
+  final Duration presenceGrace;
 
   final math.Random _random;
   final String Function() _newId;
@@ -723,6 +728,7 @@ class ChallengeSession extends ChangeNotifier
   ChallengeChannel? _channel;
   LiveStatus _status = LiveStatus.connecting;
   bool _joinedBefore = false;
+  Timer? _presenceLost;
 
   /// A change was made here while nobody could be told.
   bool _unannounced = false;
@@ -763,7 +769,17 @@ class ChallengeSession extends ChangeNotifier
     if (_disposed || _readOnly) return;
     if (!joined || _joinedBefore) onMembershipDoubt?.call();
     _status = joined ? LiveStatus.connected : LiveStatus.reconnecting;
+    if (!joined) {
+      _presenceLost ??= Timer(presenceGrace, () {
+        _presenceLost = null;
+        if (_disposed || _status == LiveStatus.connected) return;
+        _present = {};
+        notifyListeners();
+      });
+    }
     if (joined) {
+      _presenceLost?.cancel();
+      _presenceLost = null;
       _joinedBefore = true;
       if (_unannounced) _announce(RoundChange.round);
       unawaited(refresh());
@@ -797,6 +813,12 @@ class ChallengeSession extends ChangeNotifier
   @override
   void sendMemberRemoved(String memberId) =>
       _send(MemberRemovedMessage(memberId));
+
+  @override
+  void setAway(bool away) {
+    if (_disposed || _readOnly) return;
+    unawaited(_channel?.setTracked(!away));
+  }
 
   void _onBroadcast(String event, Map<String, dynamic> payload) {
     if (_disposed || _readOnly) return;
@@ -924,6 +946,7 @@ class ChallengeSession extends ChangeNotifier
   }
 
   void _stop() {
+    _presenceLost?.cancel();
     _refreshTimer?.cancel();
     _tickTimer?.cancel();
     _revealTimer?.cancel();

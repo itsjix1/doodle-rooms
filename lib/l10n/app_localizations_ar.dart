@@ -2065,4 +2065,60 @@ class AppLocalizationsAr extends AppLocalizations {
     );
     return 'يمكنك إرسال $max بلاغاً في اليوم. حاول بعد $_temp0.';
   }
+
+  @override
+  String memberLeftBoard(String name) {
+    return '$name غادر';
+  }
+
+  @override
+  String get diagnosticsTitle => 'تشخيص الاتصال';
+
+  @override
+  String get diagnosticsNote =>
+      'للاختبار. يعرض أعداداً وحالات فقط: لا أسماء ولا رسائل ولا مفاتيح.';
+
+  @override
+  String get diagnosticsChannel => 'القناة المباشرة';
+
+  @override
+  String get diagnosticsJoins => 'مرات الانضمام / قنوات جديدة';
+
+  @override
+  String get diagnosticsLastError => 'آخر خطأ';
+
+  @override
+  String get diagnosticsSent => 'المُرسل';
+
+  @override
+  String get diagnosticsReceived => 'المُستلم';
+
+  @override
+  String get diagnosticsUnreadable => 'رسائل غير مقروءة';
+
+  @override
+  String get diagnosticsLastReceived => 'آخر استلام';
+
+  @override
+  String get diagnosticsPresent => 'في الغرفة (الحضور)';
+
+  @override
+  String get diagnosticsVoice => 'الصوت';
+
+  @override
+  String get diagnosticsVoiceDrops => 'إعادة اتصال الصوت / آخر انقطاع';
+
+  @override
+  String get diagnosticsNone => 'لا شيء';
+
+  @override
+  String diagnosticsSecondsAgo(int seconds) {
+    return 'قبل $seconds ث';
+  }
+
+  @override
+  String get diagnosticsCopy => 'نسخ';
+
+  @override
+  String get diagnosticsCopied => 'نُسخ التشخيص';
 }
