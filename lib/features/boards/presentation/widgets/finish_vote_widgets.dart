@@ -65,11 +65,13 @@ class BoardFinishedBanner extends StatelessWidget {
               color: AppColors.white,
             ),
             const SizedBox(width: 6),
-            Semantics(
-              liveRegion: true,
-              child: Text(
-                l10n.boardFinishedBanner,
-                style: textTheme.labelLarge?.copyWith(color: AppColors.white),
+            Flexible(
+              child: Semantics(
+                liveRegion: true,
+                child: Text(
+                  l10n.boardFinishedBanner,
+                  style: textTheme.labelLarge?.copyWith(color: AppColors.white),
+                ),
               ),
             ),
           ],
