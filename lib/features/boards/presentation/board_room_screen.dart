@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -25,6 +26,7 @@ import '../../challenge/domain/challenge.dart';
 import '../../challenge/presentation/challenge_room_view.dart';
 import '../../challenge/presentation/picking_view.dart';
 import '../../challenge/presentation/rounds_view.dart';
+import '../../community/application/community_providers.dart';
 import '../../community/domain/post.dart' show WorkRef;
 import '../../community/presentation/widgets/publish_work_button.dart';
 import '../../live/application/board_live_session.dart';
@@ -54,14 +56,26 @@ import '../application/boards_providers.dart';
 import '../data/room_tips_store.dart';
 import '../domain/board.dart';
 import '../domain/board_code.dart';
+import '../domain/board_deletion.dart';
 import '../domain/board_failure.dart';
+import 'board_deletion_flow.dart';
 import 'board_messages.dart';
+import 'widgets/board_deletion_widgets.dart';
 import 'widgets/confirm_dialog.dart';
 import 'widgets/finish_vote_widgets.dart';
 import 'widgets/member_avatar.dart';
 import 'widgets/members_sheet.dart';
 
-enum _RoomAction { share, rounds, members, voteFinish, cancelVote, tips, leave }
+enum _RoomAction {
+  share,
+  rounds,
+  members,
+  voteFinish,
+  cancelVote,
+  tips,
+  leave,
+  delete,
+}
 
 /// A board's room: the shared canvas with its tools, the members, and the
 /// board code.
@@ -93,6 +107,12 @@ enum _RoomAction { share, rounds, members, voteFinish, cancelVote, tips, leave }
 /// checked on the server when a [MemberRemovedMessage] names this user, when
 /// the live channel reconnects or is refused, when voice drops them, and when
 /// the app comes back from the background.
+///
+/// Any member can ask to delete the board for everyone, also a finished one.
+/// While the others are asked, a banner shows who agreed. Votes are announced
+/// like those to finish the board, and read again every [_deletionPoll] for
+/// what nobody announces: a finished board opened later has no channel. Once
+/// the board is deleted, whoever is inside goes home with a message.
 ///
 /// The first time a user opens a live room, short tips point at the code,
 /// the tools, the save button and the menu; the menu can show them again. A
@@ -182,6 +202,15 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
 
   static const _membershipRetryDelay = Duration(seconds: 5);
 
+  /// Asks whether there is a request to delete the board.
+  Timer? _deletionTimer;
+  ProviderSubscription<AsyncValue<BoardDeletionRequest?>>?
+  _deletionSubscription;
+  static const _deletionPoll = Duration(seconds: 30);
+
+  /// This user is asking for the deletion, or answering.
+  bool _answeringDeletion = false;
+
   /// The first-time tips are on screen.
   bool _showingTips = false;
 
@@ -240,6 +269,11 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
     ) {
       _onRoomState(next);
     }, fireImmediately: true);
+    _deletionSubscription = ref.listenManual(
+      boardDeletionProvider(widget.boardId),
+      _onDeletionState,
+    );
+    _deletionTimer = Timer.periodic(_deletionPoll, (_) => _pollDeletion());
   }
 
   @override
@@ -248,6 +282,8 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
     _lifecycle.dispose();
     _membershipRetry?.cancel();
     _roomSubscription?.close();
+    _deletionTimer?.cancel();
+    _deletionSubscription?.close();
     _closeVoice();
     // Before the live channel: it lets go of an item still held.
     _scrapbook?.dispose();
@@ -275,8 +311,18 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
   /// The room could not be read again. One that never opened says so in the
   /// page instead.
   void _onRoomError(Object error) {
-    if (_wasLive == null) return;
-    switch (boardFailureOf(error)) {
+    final failure = boardFailureOf(error);
+    if (_wasLive == null) {
+      if (failure == BoardFailure.boardDeleted) {
+        // Its draft may still be loading.
+        _session?.finish();
+        _forgetBoard();
+      }
+      return;
+    }
+    switch (failure) {
+      case BoardFailure.boardDeleted:
+        _onRemoved(deleted: true);
       case BoardFailure.boardNotFound || BoardFailure.notAMember:
         _onRemoved();
       case _ when _membershipDoubt:
@@ -295,12 +341,33 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
     ref.invalidate(boardRoomProvider(widget.boardId));
   }
 
-  /// This user was removed (or left on another device): stops the live
-  /// channel and voice, and goes home with a message.
-  void _onRemoved() {
+  /// Keeps nothing of a board that was deleted, and takes it and its posts
+  /// off the lists.
+  void _forgetBoard() {
+    // Not a draft either: there is nothing to come back to.
+    _session?.discardUnsaved().ignore();
+    _challenge?.canvas?.discardUnsaved().ignore();
+    ref.read(mediaCacheProvider).removeBoard(widget.boardId).ignore();
+    // Not while the room is still being read.
+    scheduleMicrotask(() {
+      if (!mounted) return;
+      ref
+        ..invalidate(myBoardsProvider)
+        ..invalidate(finishedBoardsProvider)
+        ..invalidate(postListProvider)
+        ..invalidate(noticesProvider);
+    });
+  }
+
+  /// This user was removed (or left on another device), or the board was
+  /// [deleted]: stops the live channel and voice, and goes home with a
+  /// message.
+  void _onRemoved({bool deleted = false}) {
     if (!mounted || _removed || _leaving) return;
     _removed = true;
     _membershipRetry?.cancel();
+    _deletionTimer?.cancel();
+    if (deleted) _forgetBoard();
     _closeLive();
     _closeChallenge();
     _closeVoice();
@@ -315,14 +382,14 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       // Unsaved strokes stay as a draft: the code still lets them back in.
-      _session?.flushDraft();
+      if (!deleted) _session?.flushDraft();
       final l10n = AppLocalizations.of(context);
-      _showMessage(
-        context,
-        title == null
-            ? l10n.boardErrorNotAMember
-            : l10n.removedFromBoard(title),
-      );
+      _showMessage(context, switch (title) {
+        null when deleted => l10n.roomDeletedTitle,
+        null => l10n.boardErrorNotAMember,
+        final title when deleted => l10n.boardDeletedNamed(title),
+        final title => l10n.removedFromBoard(title),
+      });
       context.go(AppRoutes.home);
     });
   }
@@ -418,6 +485,11 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
     final now = _knownMembers = {
       for (final m in room.members) m.userId: m.displayName,
     };
+    if (known != null && !setEquals({...known.keys}, {...now.keys})) {
+      // Whoever joins cancels a request to delete the board, and whoever
+      // leaves takes their answer with them.
+      _refreshDeletion();
+    }
     if (known == null || !live || _leaving || _removed) return;
     if (!now.containsKey(userId)) return;
     final left = [
@@ -800,6 +872,139 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
     ref
       ..invalidate(finishVotesProvider(widget.boardId))
       ..invalidate(boardRoomProvider(widget.boardId));
+    _refreshDeletion();
+  }
+
+  void _refreshDeletion() {
+    // Rooms are also read while widgets build.
+    scheduleMicrotask(() {
+      if (mounted && !_removed) {
+        ref.invalidate(boardDeletionProvider(widget.boardId));
+      }
+    });
+  }
+
+  void _pollDeletion() {
+    if (!mounted || _removed || _leaving || _wasLive == null) return;
+    if (_wasInBackground) return;
+    ref.invalidate(boardDeletionProvider(widget.boardId));
+    final pending = ref.read(boardDeletionProvider(widget.boardId)).value;
+    // Nobody tells this room when members leave.
+    if (pending != null && _online == null) _reloadRoom();
+  }
+
+  void _onDeletionState(
+    AsyncValue<BoardDeletionRequest?>? previous,
+    AsyncValue<BoardDeletionRequest?> next,
+  ) {
+    if (next.isLoading) return;
+    if (next.hasError) {
+      // Deleted, or no longer on it.
+      if (boardFailureOf(next.error!) == BoardFailure.notAMember) {
+        _checkMembership();
+      }
+      return;
+    }
+    final before = previous?.value;
+    final now = next.value;
+    final userId = ref.read(authUserIdProvider);
+    if (before?.id == now?.id &&
+        before?.votes.contains(userId) == now?.votes.contains(userId)) {
+      return;
+    }
+    // Their badges.
+    ref
+      ..invalidate(myBoardsProvider)
+      ..invalidate(finishedBoardsProvider);
+  }
+
+  /// Asks all members to delete the board, or deletes it when this user is
+  /// alone on it.
+  Future<void> _deleteForEveryone() async {
+    final room = ref.read(boardRoomProvider(widget.boardId)).value;
+    if (room == null || _answeringDeletion) return;
+    await _changeDeletion(
+      () => askToDeleteBoard(
+        context,
+        ref.read(boardsRepositoryProvider),
+        boardId: widget.boardId,
+        alone: room.members.length == 1,
+      ),
+      message: (l10n) => l10n.deletionAsked,
+    );
+  }
+
+  Future<void> _answerDeletion(
+    BoardDeletionRequest request, {
+    required bool agree,
+  }) async {
+    if (_answeringDeletion) return;
+    final repository = ref.read(boardsRepositoryProvider);
+    if (agree) {
+      final l10n = AppLocalizations.of(context);
+      final members =
+          ref.read(boardRoomProvider(widget.boardId)).value?.members ??
+          const <BoardMember>[];
+      final userId = ref.read(authUserIdProvider);
+      final last = userId != null && request.waitsOnlyFor(userId, members);
+      final confirmed = await showConfirmDialog(
+        context,
+        title: l10n.deletionYesConfirmTitle,
+        message: last
+            ? l10n.deletionYesConfirmLast
+            : l10n.deletionYesConfirmMessage,
+        confirmLabel: l10n.deletionYes,
+        destructive: true,
+        cancelByDefault: true,
+      );
+      if (!confirmed || !mounted) return;
+    }
+    await _changeDeletion(
+      () => repository.voteDeletion(request.id, agree: agree),
+      message: (l10n) =>
+          agree ? l10n.deletionVoteRecorded : l10n.deletionCancelled,
+    );
+  }
+
+  /// Runs [change] and tells the others. It gives null when the user changed
+  /// their mind.
+  Future<void> _changeDeletion(
+    Future<BoardDeletionState?> Function() change, {
+    required String Function(AppLocalizations l10n) message,
+  }) async {
+    setState(() => _answeringDeletion = true);
+    try {
+      final result = await change();
+      if (result == null) return;
+      // Before the channel closes. The others read what changed, or that the
+      // board is gone.
+      _roomLive?.sendVoteChanged();
+      if (!mounted) return;
+      if (result.deleted) {
+        _onRemoved(deleted: true);
+        return;
+      }
+      _refreshDeletion();
+      _showMessage(context, message(AppLocalizations.of(context)));
+    } catch (error) {
+      if (!mounted) return;
+      final failure = boardFailureOf(error);
+      if (failure == BoardFailure.notAMember) {
+        // Someone else's answer came first, or this user was removed.
+        _checkMembership();
+        return;
+      }
+      _showMessage(
+        context,
+        AppLocalizations.of(context).boardFailureMessage(
+          failure,
+          retryAfter: error is BoardFailureException ? error.retryAfter : null,
+        ),
+      );
+      _refreshDeletion();
+    } finally {
+      if (mounted) setState(() => _answeringDeletion = false);
+    }
   }
 
   void _rebuild() {
@@ -880,10 +1085,24 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
 
   Future<void> _leave() async {
     final l10n = AppLocalizations.of(context);
+    final userId = ref.read(authUserIdProvider);
+    final deletes =
+        userId != null &&
+        (ref
+                .read(boardDeletionProvider(widget.boardId))
+                .value
+                ?.waitsOnlyFor(
+                  userId,
+                  ref.read(boardRoomProvider(widget.boardId)).value?.members ??
+                      const [],
+                ) ??
+            false);
     final confirmed = await showConfirmDialog(
       context,
       title: l10n.leaveBoardConfirmTitle,
-      message: l10n.leaveBoardConfirmMessage,
+      message: deletes
+          ? l10n.leaveBoardDeletesMessage
+          : l10n.leaveBoardConfirmMessage,
       confirmLabel: l10n.leaveBoardConfirm,
       destructive: true,
     );
@@ -903,14 +1122,16 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
       await _challenge?.canvas?.discardUnsaved();
       _forgetPhotos();
       ref.invalidate(myBoardsProvider);
+      // Its posts are gone too.
+      if (deletes) _forgetBoard();
       if (mounted) context.go(AppRoutes.home);
     } catch (error) {
       _leaving = false;
       if (!mounted) return;
       final failure = boardFailureOf(error);
       if (failure == BoardFailure.notAMember) {
-        // Removed a moment ago.
-        _onRemoved();
+        // Removed a moment ago, or the board was deleted.
+        _checkMembership();
         return;
       }
       _showMessage(context, l10n.boardFailureMessage(failure));
@@ -1002,6 +1223,7 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
     // changed.
     _roomLive?.sendVoteChanged();
     if (mounted) ref.invalidate(finishVotesProvider(widget.boardId));
+    _refreshDeletion();
   }
 
   void _share(Board board) {
@@ -1026,6 +1248,7 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
         ? ref.watch(finishVotesProvider(widget.boardId)).value
         : null;
     final voted = votes?.contains(userId) ?? false;
+    final deletion = ref.watch(boardDeletionProvider(widget.boardId)).value;
     final scrapbook = _scrapbook;
     final challenge = _challenge;
 
@@ -1091,7 +1314,7 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
                             ? () => _shareAsImage(data.board)
                             : null,
                       ),
-                    if (data != null && !readOnly)
+                    if (data != null)
                       PopupMenuButton<_RoomAction>(
                         key: _menuKey,
                         tooltip: l10n.roomMenuLabel,
@@ -1104,78 +1327,96 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
                           _RoomAction.cancelVote => _changeVote(vote: false),
                           _RoomAction.tips => _showTips(),
                           _RoomAction.leave => _leave(),
+                          _RoomAction.delete => _deleteForEveryone(),
                         },
                         itemBuilder: (context) => [
-                          PopupMenuItem(
-                            value: _RoomAction.share,
-                            child: ListTile(
-                              contentPadding: EdgeInsets.zero,
-                              leading: const Icon(Icons.ios_share_rounded),
-                              title: Text(l10n.shareBoard),
-                            ),
-                          ),
-                          if (challenge != null)
+                          if (!readOnly) ...[
                             PopupMenuItem(
-                              value: _RoomAction.rounds,
+                              value: _RoomAction.share,
                               child: ListTile(
                                 contentPadding: EdgeInsets.zero,
-                                leading: const Icon(Icons.history_rounded),
-                                title: Text(l10n.challengeRounds),
+                                leading: const Icon(Icons.ios_share_rounded),
+                                title: Text(l10n.shareBoard),
                               ),
                             ),
-                          if (isAdmin)
+                            if (challenge != null)
+                              PopupMenuItem(
+                                value: _RoomAction.rounds,
+                                child: ListTile(
+                                  contentPadding: EdgeInsets.zero,
+                                  leading: const Icon(Icons.history_rounded),
+                                  title: Text(l10n.challengeRounds),
+                                ),
+                              ),
+                            if (isAdmin)
+                              PopupMenuItem(
+                                value: _RoomAction.members,
+                                child: ListTile(
+                                  contentPadding: EdgeInsets.zero,
+                                  leading: const Icon(
+                                    Icons.manage_accounts_outlined,
+                                  ),
+                                  title: Text(l10n.manageMembers),
+                                ),
+                              ),
+                            if (votes != null)
+                              PopupMenuItem(
+                                value: voted
+                                    ? _RoomAction.cancelVote
+                                    : _RoomAction.voteFinish,
+                                enabled: !_voting,
+                                child: ListTile(
+                                  contentPadding: EdgeInsets.zero,
+                                  leading: Icon(
+                                    voted
+                                        ? Icons.outlined_flag_rounded
+                                        : Icons.flag_rounded,
+                                  ),
+                                  title: Text(
+                                    voted
+                                        ? l10n.finishCancelVote
+                                        : l10n.finishVote,
+                                  ),
+                                ),
+                              ),
                             PopupMenuItem(
-                              value: _RoomAction.members,
+                              value: _RoomAction.tips,
                               child: ListTile(
                                 contentPadding: EdgeInsets.zero,
                                 leading: const Icon(
-                                  Icons.manage_accounts_outlined,
+                                  Icons.lightbulb_outline_rounded,
                                 ),
-                                title: Text(l10n.manageMembers),
+                                title: Text(l10n.tipsShow),
                               ),
                             ),
-                          if (votes != null)
                             PopupMenuItem(
-                              value: voted
-                                  ? _RoomAction.cancelVote
-                                  : _RoomAction.voteFinish,
-                              enabled: !_voting,
+                              value: _RoomAction.leave,
                               child: ListTile(
                                 contentPadding: EdgeInsets.zero,
-                                leading: Icon(
-                                  voted
-                                      ? Icons.outlined_flag_rounded
-                                      : Icons.flag_rounded,
+                                leading: const Icon(
+                                  Icons.logout_rounded,
+                                  color: AppColors.error,
                                 ),
                                 title: Text(
-                                  voted
-                                      ? l10n.finishCancelVote
-                                      : l10n.finishVote,
+                                  l10n.leaveBoard,
+                                  style: const TextStyle(
+                                    color: AppColors.error,
+                                  ),
                                 ),
                               ),
                             ),
+                          ],
                           PopupMenuItem(
-                            value: _RoomAction.tips,
+                            value: _RoomAction.delete,
+                            // One request at a time: the banner has it.
+                            enabled: deletion == null && !_answeringDeletion,
                             child: ListTile(
                               contentPadding: EdgeInsets.zero,
-                              leading: const Icon(
-                                Icons.lightbulb_outline_rounded,
-                              ),
-                              title: Text(l10n.tipsShow),
-                            ),
-                          ),
-                          PopupMenuItem(
-                            value: _RoomAction.leave,
-                            child: ListTile(
-                              contentPadding: EdgeInsets.zero,
-                              leading: const Icon(
-                                Icons.logout_rounded,
-                                color: AppColors.error,
-                              ),
-                              title: Text(
-                                l10n.leaveBoard,
-                                style: const TextStyle(color: AppColors.error),
-                              ),
+                              enabled: deletion == null && !_answeringDeletion,
+                              leading: const Icon(Icons.delete_outline_rounded),
+                              iconColor: AppColors.error,
+                              textColor: AppColors.error,
+                              title: Text(l10n.deleteBoard),
                             ),
                           ),
                         ],
@@ -1210,6 +1451,16 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
                           delete: _deleteItem,
                         ),
                         preparingPhoto: _preparingPhoto,
+                        deletionBanner: deletion == null || userId == null
+                            ? null
+                            : BoardDeletionBanner(
+                                request: deletion,
+                                members: room.members,
+                                userId: userId,
+                                busy: _answeringDeletion,
+                                onVote: (agree) =>
+                                    _answerDeletion(deletion, agree: agree),
+                              ),
                       ),
                     AsyncValue(error: final Object error) => _RoomError(
                       failure: boardFailureOf(error),
@@ -1388,14 +1639,20 @@ class _RoomError extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final deleted = failure == BoardFailure.boardDeleted;
     final gone =
+        deleted ||
         failure == BoardFailure.boardNotFound ||
         failure == BoardFailure.notAMember;
 
     return PlaceholderView(
       icon: gone ? Icons.door_back_door_outlined : Icons.cloud_off_rounded,
-      title: l10n.roomLoadError,
-      message: gone ? l10n.roomNotFound : l10n.boardFailureMessage(failure),
+      title: deleted ? l10n.roomDeletedTitle : l10n.roomLoadError,
+      message: switch (failure) {
+        _ when deleted => l10n.roomDeletedMessage,
+        _ when gone => l10n.roomNotFound,
+        _ => l10n.boardFailureMessage(failure),
+      },
       accentColor: AppColors.lavender,
       footer: gone
           ? FilledButton(
@@ -1424,6 +1681,7 @@ class _RoomBody extends StatelessWidget {
     required this.images,
     required this.scrapbookActions,
     required this.preparingPhoto,
+    required this.deletionBanner,
   });
 
   final BoardRoom room;
@@ -1444,6 +1702,9 @@ class _RoomBody extends StatelessWidget {
   final ScrapbookActions scrapbookActions;
   final bool preparingPhoto;
 
+  /// While the members vote on deleting the board.
+  final Widget? deletionBanner;
+
   @override
   Widget build(BuildContext context) {
     final votes = this.votes;
@@ -1462,6 +1723,7 @@ class _RoomBody extends StatelessWidget {
               ? 0
               : room.members.where((m) => votes.contains(m.userId)).length,
         ),
+        ?deletionBanner,
         if (room.board.type == BoardType.challenge)
           Expanded(
             child: switch (challenge) {

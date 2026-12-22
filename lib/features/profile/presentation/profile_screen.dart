@@ -9,6 +9,7 @@ import '../../../core/widgets/floating_nav_bar.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../auth/presentation/auth_messages.dart';
+import '../../boards/application/boards_providers.dart';
 import '../../community/application/community_providers.dart';
 import '../../scrapbook/application/scrapbook_providers.dart';
 import 'widgets/delete_account_button.dart';
@@ -51,32 +52,44 @@ class ProfileScreen extends ConsumerWidget {
 
     return SafeArea(
       bottom: false,
-      child: SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(
-          20,
-          24,
-          20,
-          ShellScrollPadding.of(context),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Semantics(
-              header: true,
-              child: Text(
-                l10n.profileScreenTitle,
-                style: Theme.of(context).textTheme.headlineSmall,
+      child: RefreshIndicator(
+        color: AppColors.ink,
+        onRefresh: () async {
+          try {
+            ref.invalidate(finishedBoardsProvider);
+            await ref.read(finishedBoardsProvider.future);
+          } catch (_) {
+            // The section shows the error with a retry button.
+          }
+        },
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: EdgeInsets.fromLTRB(
+            20,
+            24,
+            20,
+            ShellScrollPadding.of(context),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Semantics(
+                header: true,
+                child: Text(
+                  l10n.profileScreenTitle,
+                  style: Theme.of(context).textTheme.headlineSmall,
+                ),
               ),
-            ),
-            const SizedBox(height: 16),
-            const ProfileHeader(),
-            const SizedBox(height: 28),
-            const FinishedBoardsSection(),
-            const SizedBox(height: 36),
-            const Center(child: SignOutButton()),
-            const SizedBox(height: 16),
-            const Center(child: DeleteAccountButton()),
-          ],
+              const SizedBox(height: 16),
+              const ProfileHeader(),
+              const SizedBox(height: 28),
+              const FinishedBoardsSection(),
+              const SizedBox(height: 36),
+              const Center(child: SignOutButton()),
+              const SizedBox(height: 16),
+              const Center(child: DeleteAccountButton()),
+            ],
+          ),
         ),
       ),
     );

@@ -3937,6 +3937,234 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cloud'**
   String get avatarPresetCloud;
+
+  /// Menu of a board: ask all members to delete it.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete for everyone'**
+  String get deleteBoard;
+
+  /// Dialog before asking the members to delete the board: title.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask everyone to delete this board?'**
+  String get deleteBoardAskTitle;
+
+  /// Dialog before asking the members to delete the board: message.
+  ///
+  /// In en, this message translates to:
+  /// **'It is deleted only if all members agree within {days} days. Its drawings, photos and community posts are then gone for good.'**
+  String deleteBoardAskMessage(int days);
+
+  /// Dialog before asking the members to delete the board: confirm button.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask them'**
+  String get deleteBoardAskConfirm;
+
+  /// Dialog before the only member deletes the board: title.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this board?'**
+  String get deleteBoardAloneTitle;
+
+  /// Dialog before the only member deletes the board: message.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re its only member, so it is deleted right away. Its drawings, photos and community posts are gone for good.'**
+  String get deleteBoardAloneMessage;
+
+  /// Confirm button that deletes a board.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get deleteBoardConfirm;
+
+  /// Short message after asking the members to delete the board.
+  ///
+  /// In en, this message translates to:
+  /// **'Request sent. The board is deleted once everyone agrees.'**
+  String get deletionAsked;
+
+  /// Room: title of the banner while members vote on deleting the board.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} wants to delete this board for everyone'**
+  String deletionBannerTitle(String name);
+
+  /// Same banner, for whoever asked.
+  ///
+  /// In en, this message translates to:
+  /// **'You asked to delete this board for everyone'**
+  String get deletionBannerTitleMine;
+
+  /// Same banner, when whoever asked is no member any more.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this board for everyone?'**
+  String get deletionBannerTitleUnknown;
+
+  /// Same banner: the votes so far and the time that is left.
+  ///
+  /// In en, this message translates to:
+  /// **'{votes} of {members} agreed · {days, plural, =1{last day} other{{days} days left}}'**
+  String deletionProgress(int votes, int members, int days);
+
+  /// Same banner, screen reader label of a member who voted yes.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} agreed'**
+  String deletionAgreedLabel(String name);
+
+  /// Same banner, screen reader label of a member who did not vote.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} hasn\'t answered yet'**
+  String deletionWaitingLabel(String name);
+
+  /// Same banner: button to agree.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, delete'**
+  String get deletionYes;
+
+  /// Same banner: button to refuse, which cancels the request.
+  ///
+  /// In en, this message translates to:
+  /// **'No, keep it'**
+  String get deletionNo;
+
+  /// Same banner, for someone who agreed or asked: button that ends the request.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel the request'**
+  String get deletionCancel;
+
+  /// Same banner: tooltip of the button that folds it.
+  ///
+  /// In en, this message translates to:
+  /// **'Show less'**
+  String get deletionBannerCollapse;
+
+  /// Same banner: tooltip of the button that unfolds it.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the votes'**
+  String get deletionBannerExpand;
+
+  /// Dialog before voting yes: title.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this board for everyone?'**
+  String get deletionYesConfirmTitle;
+
+  /// Dialog before voting yes: message.
+  ///
+  /// In en, this message translates to:
+  /// **'Once all members agree, its drawings, photos and community posts are gone for good.'**
+  String get deletionYesConfirmMessage;
+
+  /// Dialog before voting yes: message for the last member to answer.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone else agreed, so it is deleted right away. Its drawings, photos and community posts are gone for good.'**
+  String get deletionYesConfirmLast;
+
+  /// Short message after voting yes.
+  ///
+  /// In en, this message translates to:
+  /// **'Your answer is in. The board is deleted once everyone agrees.'**
+  String get deletionVoteRecorded;
+
+  /// Short message after voting no.
+  ///
+  /// In en, this message translates to:
+  /// **'The request was cancelled. The board stays.'**
+  String get deletionCancelled;
+
+  /// Badge on a board in a list: the user has not voted on deleting it yet. Keep it short.
+  ///
+  /// In en, this message translates to:
+  /// **'Vote on deleting'**
+  String get deletionBadgeVote;
+
+  /// Badge on a board in a list: the user agreed to delete it and waits for the others. Keep it short.
+  ///
+  /// In en, this message translates to:
+  /// **'Deletion pending'**
+  String get deletionBadgePending;
+
+  /// Room: title when opening a board that its members deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'This board was deleted'**
+  String get roomDeletedTitle;
+
+  /// Room: message when opening a board that its members deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'All of its members agreed to delete it.'**
+  String get roomDeletedMessage;
+
+  /// Message after a board was deleted, also for someone who was in its room.
+  ///
+  /// In en, this message translates to:
+  /// **'The board “{title}” was deleted for everyone.'**
+  String boardDeletedNamed(String title);
+
+  /// Leave confirmation when leaving completes the vote on deleting the board.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone else agreed to delete this board. If you leave now, it is deleted for everyone.'**
+  String get leaveBoardDeletesMessage;
+
+  /// Remove confirmation when it completes the vote on deleting the board.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone else agreed to delete this board. If you remove {name} now, it is deleted for everyone.'**
+  String removeMemberDeletesMessage(String name);
+
+  /// Menu of a finished board: take it off the user's own list.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from my list'**
+  String get hideBoard;
+
+  /// Short message after that, with an undo button.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed from your list only.'**
+  String get boardHidden;
+
+  /// Tooltip of the menu of a finished board.
+  ///
+  /// In en, this message translates to:
+  /// **'Options for {title}'**
+  String finishedBoardOptions(String title);
+
+  /// Board error: only a board that is over can be taken off the list.
+  ///
+  /// In en, this message translates to:
+  /// **'This board is still active. You can leave it instead.'**
+  String get boardErrorStillLive;
+
+  /// Board error: there is an open request to delete it.
+  ///
+  /// In en, this message translates to:
+  /// **'Someone already asked to delete this board.'**
+  String get boardErrorDeletionPending;
+
+  /// Board error: asking to delete a board again too soon.
+  ///
+  /// In en, this message translates to:
+  /// **'You asked a short while ago. You can ask again in {hours, plural, =1{1 hour} other{{hours} hours}}.'**
+  String boardErrorDeletionCooldown(int hours);
+
+  /// Board error: voting on a request that is not open any more.
+  ///
+  /// In en, this message translates to:
+  /// **'The request was cancelled or has expired.'**
+  String get boardErrorDeletionNotPending;
 }
 
 class _AppLocalizationsDelegate

@@ -32,6 +32,11 @@ void main() {
         'no_board_available': BoardFailure.noBoardAvailable,
         'too_many_attempts': BoardFailure.tooManyAttempts,
         'not_a_member': BoardFailure.notAMember,
+        'board_still_live': BoardFailure.boardStillLive,
+        'deletion_confirm_alone': BoardFailure.deletionConfirmAlone,
+        'deletion_pending': BoardFailure.deletionPending,
+        'deletion_cooldown': BoardFailure.deletionCooldown,
+        'deletion_not_pending': BoardFailure.deletionNotPending,
         'not_admin': BoardFailure.notAdmin,
         'member_not_found': BoardFailure.memberNotFound,
         'cannot_remove_self': BoardFailure.cannotRemoveSelf,
@@ -148,6 +153,7 @@ void main() {
     );
     expect(waitOf('too_many_attempts', '431'), const Duration(seconds: 431));
     expect(waitOf('report_limit', '60'), const Duration(minutes: 1));
+    expect(waitOf('deletion_cooldown', '86400'), const Duration(days: 1));
     expect(waitOf('too_many_attempts', null), isNull);
     expect(waitOf('too_many_attempts', 'soon'), isNull);
     expect(waitOf('board_full', '431'), isNull);

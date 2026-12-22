@@ -5,6 +5,7 @@ import '../../../../core/theme/app_radius.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../boards/domain/board.dart';
 import '../../../boards/presentation/board_messages.dart';
+import '../../../boards/presentation/widgets/board_deletion_widgets.dart';
 
 /// Card preview of one of the user's active boards.
 class BoardTile extends StatelessWidget {
@@ -114,6 +115,10 @@ class BoardTile extends StatelessWidget {
                           ),
                         ],
                       ),
+                      if (board.deletionPending) ...[
+                        const SizedBox(height: 8),
+                        BoardDeletionBadge(voted: board.deletionVoted),
+                      ],
                     ],
                   ),
                 ),

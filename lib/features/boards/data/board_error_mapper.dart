@@ -8,7 +8,8 @@ import '../domain/board_failure.dart';
 /// Error codes raised by the board and stroke RPCs as the exception
 /// message. See `supabase/migrations/*_create_boards.sql` and
 /// `*_create_board_strokes.sql`, `*_join_attempt_limit.sql`,
-/// `*_board_items.sql`, `*_challenge_*.sql` and `*_community_*.sql`.
+/// `*_board_items.sql`, `*_challenge_*.sql`, `*_community_*.sql`,
+/// `*_board_deletion.sql` and `*_hide_boards.sql`.
 const Map<String, BoardFailure> boardRpcErrorCodes = {
   'not_authenticated': BoardFailure.notSignedIn,
   'profile_required': BoardFailure.profileRequired,
@@ -25,6 +26,11 @@ const Map<String, BoardFailure> boardRpcErrorCodes = {
   'no_board_available': BoardFailure.noBoardAvailable,
   'too_many_attempts': BoardFailure.tooManyAttempts,
   'not_a_member': BoardFailure.notAMember,
+  'board_still_live': BoardFailure.boardStillLive,
+  'deletion_confirm_alone': BoardFailure.deletionConfirmAlone,
+  'deletion_pending': BoardFailure.deletionPending,
+  'deletion_cooldown': BoardFailure.deletionCooldown,
+  'deletion_not_pending': BoardFailure.deletionNotPending,
   'not_admin': BoardFailure.notAdmin,
   'member_not_found': BoardFailure.memberNotFound,
   'cannot_remove_self': BoardFailure.cannotRemoveSelf,
@@ -112,6 +118,7 @@ Duration? boardRetryAfter(Object error) {
   if (error is! PostgrestException) return null;
   if (!const {
     BoardFailure.tooManyAttempts,
+    BoardFailure.deletionCooldown,
     BoardFailure.publishLimit,
     BoardFailure.publishBanned,
     BoardFailure.reportLimit,

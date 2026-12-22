@@ -2,6 +2,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../challenge/domain/challenge.dart';
 import '../domain/board.dart';
+import '../domain/board_deletion.dart';
 import '../domain/board_failure.dart';
 import 'board_error_mapper.dart';
 
@@ -37,7 +38,8 @@ abstract interface class BoardsRepository {
   Future<List<MyBoard>> myBoards();
 
   /// The board and its members. Fails with [BoardFailure.boardNotFound]
-  /// when the board does not exist or the user is not a member.
+  /// when the board does not exist or the user is not a member, and with
+  /// [BoardFailure.boardDeleted] when its members deleted it.
   Future<BoardRoom> fetchRoom(String boardId);
 
   /// Votes to finish [boardId]; the board finishes when the votes are a
@@ -53,6 +55,30 @@ abstract interface class BoardsRepository {
   /// The user's finished boards, newest first, [limit] per page. Pass the
   /// last board of a page as [after] for the next one.
   Future<List<MyBoard>> myFinishedBoards({MyBoard? after, int limit = 20});
+
+  /// Takes a board that is over off this user's list. Nothing changes for the
+  /// other members.
+  Future<void> hideBoard(String boardId);
+
+  Future<void> unhideBoard(String boardId);
+
+  /// Asks all members to delete [boardId]; the user has said yes with it.
+  ///
+  /// The only member of a board deletes it at once, but has to say so with
+  /// [alone]: otherwise this fails with [BoardFailure.deletionConfirmAlone].
+  Future<BoardDeletionState> requestDeletion(
+    String boardId, {
+    bool alone = false,
+  });
+
+  /// Answers a request. A no cancels it; the last yes deletes the board.
+  Future<BoardDeletionState> voteDeletion(
+    String requestId, {
+    required bool agree,
+  });
+
+  /// The open request to delete [boardId], if there is one.
+  Future<BoardDeletionRequest?> fetchDeletion(String boardId);
 }
 
 class SupabaseBoardsRepository implements BoardsRepository {
@@ -193,6 +219,64 @@ class SupabaseBoardsRepository implements BoardsRepository {
       });
 
   @override
+  Future<void> hideBoard(String boardId) => _guard(
+    () => _client.rpc<void>('hide_board', params: {'p_board_id': boardId}),
+  );
+
+  @override
+  Future<void> unhideBoard(String boardId) => _guard(
+    () => _client.rpc<void>('unhide_board', params: {'p_board_id': boardId}),
+  );
+
+  Future<BoardDeletionState> _deletionRpc(
+    String function,
+    Map<String, dynamic> params,
+  ) => _guard(() async {
+    final result = await _client.rpc<dynamic>(function, params: params);
+    return BoardDeletionState.fromJson(
+      Map<String, dynamic>.from(result as Map),
+    );
+  });
+
+  @override
+  Future<BoardDeletionState> requestDeletion(
+    String boardId, {
+    bool alone = false,
+  }) => _deletionRpc('request_board_deletion', {
+    'p_board_id': boardId,
+    'p_alone': alone,
+  });
+
+  @override
+  Future<BoardDeletionState> voteDeletion(
+    String requestId, {
+    required bool agree,
+  }) => _deletionRpc('vote_board_deletion', {
+    'p_request_id': requestId,
+    'p_agree': agree,
+  });
+
+  @override
+  Future<BoardDeletionRequest?> fetchDeletion(String boardId) async =>
+      (await _deletionRpc('get_board_deletion', {
+        'p_board_id': boardId,
+      })).request;
+
+  /// Whether the members deleted [boardId]. Only tells why it is gone, so not
+  /// knowing is no error.
+  Future<bool> _wasDeleted(String boardId) async {
+    try {
+      final deletedAt = await _client.rpc<dynamic>(
+        'board_deleted_at',
+        params: {'p_board_id': boardId},
+      );
+      return deletedAt != null;
+    } on Object {
+      return false;
+    }
+  }
+
+  @override
   Future<BoardRoom> fetchRoom(String boardId) => _guard(() async {
     // Future.wait rethrows the first error as is, so it maps like any other.
     final results = await Future.wait<Object?>([
@@ -214,7 +298,11 @@ class SupabaseBoardsRepository implements BoardsRepository {
     final boardRow = results[0] as Map<String, dynamic>?;
     final memberRows = results[1]! as List<dynamic>;
     if (boardRow == null || memberRows.isEmpty) {
-      throw const BoardFailureException(BoardFailure.boardNotFound);
+      throw BoardFailureException(
+        await _wasDeleted(boardId)
+            ? BoardFailure.boardDeleted
+            : BoardFailure.boardNotFound,
+      );
     }
     return BoardRoom(
       board: Board.fromJson(boardRow),

@@ -2315,4 +2315,158 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get avatarPresetCloud => 'Cloud';
+
+  @override
+  String get deleteBoard => 'Delete for everyone';
+
+  @override
+  String get deleteBoardAskTitle => 'Ask everyone to delete this board?';
+
+  @override
+  String deleteBoardAskMessage(int days) {
+    return 'It is deleted only if all members agree within $days days. Its drawings, photos and community posts are then gone for good.';
+  }
+
+  @override
+  String get deleteBoardAskConfirm => 'Ask them';
+
+  @override
+  String get deleteBoardAloneTitle => 'Delete this board?';
+
+  @override
+  String get deleteBoardAloneMessage =>
+      'You\'re its only member, so it is deleted right away. Its drawings, photos and community posts are gone for good.';
+
+  @override
+  String get deleteBoardConfirm => 'Delete';
+
+  @override
+  String get deletionAsked =>
+      'Request sent. The board is deleted once everyone agrees.';
+
+  @override
+  String deletionBannerTitle(String name) {
+    return '$name wants to delete this board for everyone';
+  }
+
+  @override
+  String get deletionBannerTitleMine =>
+      'You asked to delete this board for everyone';
+
+  @override
+  String get deletionBannerTitleUnknown => 'Delete this board for everyone?';
+
+  @override
+  String deletionProgress(int votes, int members, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days left',
+      one: 'last day',
+    );
+    return '$votes of $members agreed · $_temp0';
+  }
+
+  @override
+  String deletionAgreedLabel(String name) {
+    return '$name agreed';
+  }
+
+  @override
+  String deletionWaitingLabel(String name) {
+    return '$name hasn\'t answered yet';
+  }
+
+  @override
+  String get deletionYes => 'Yes, delete';
+
+  @override
+  String get deletionNo => 'No, keep it';
+
+  @override
+  String get deletionCancel => 'Cancel the request';
+
+  @override
+  String get deletionBannerCollapse => 'Show less';
+
+  @override
+  String get deletionBannerExpand => 'Show the votes';
+
+  @override
+  String get deletionYesConfirmTitle => 'Delete this board for everyone?';
+
+  @override
+  String get deletionYesConfirmMessage =>
+      'Once all members agree, its drawings, photos and community posts are gone for good.';
+
+  @override
+  String get deletionYesConfirmLast =>
+      'Everyone else agreed, so it is deleted right away. Its drawings, photos and community posts are gone for good.';
+
+  @override
+  String get deletionVoteRecorded =>
+      'Your answer is in. The board is deleted once everyone agrees.';
+
+  @override
+  String get deletionCancelled => 'The request was cancelled. The board stays.';
+
+  @override
+  String get deletionBadgeVote => 'Vote on deleting';
+
+  @override
+  String get deletionBadgePending => 'Deletion pending';
+
+  @override
+  String get roomDeletedTitle => 'This board was deleted';
+
+  @override
+  String get roomDeletedMessage => 'All of its members agreed to delete it.';
+
+  @override
+  String boardDeletedNamed(String title) {
+    return 'The board “$title” was deleted for everyone.';
+  }
+
+  @override
+  String get leaveBoardDeletesMessage =>
+      'Everyone else agreed to delete this board. If you leave now, it is deleted for everyone.';
+
+  @override
+  String removeMemberDeletesMessage(String name) {
+    return 'Everyone else agreed to delete this board. If you remove $name now, it is deleted for everyone.';
+  }
+
+  @override
+  String get hideBoard => 'Remove from my list';
+
+  @override
+  String get boardHidden => 'Removed from your list only.';
+
+  @override
+  String finishedBoardOptions(String title) {
+    return 'Options for $title';
+  }
+
+  @override
+  String get boardErrorStillLive =>
+      'This board is still active. You can leave it instead.';
+
+  @override
+  String get boardErrorDeletionPending =>
+      'Someone already asked to delete this board.';
+
+  @override
+  String boardErrorDeletionCooldown(int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: '$hours hours',
+      one: '1 hour',
+    );
+    return 'You asked a short while ago. You can ask again in $_temp0.';
+  }
+
+  @override
+  String get boardErrorDeletionNotPending =>
+      'The request was cancelled or has expired.';
 }

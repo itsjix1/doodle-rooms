@@ -116,17 +116,27 @@ class MyBoard {
     required this.board,
     required this.role,
     required this.memberCount,
+    this.deletionPending = false,
+    this.deletionVoted = false,
   });
 
   factory MyBoard.fromJson(Map<String, dynamic> json) => MyBoard(
     board: Board.fromJson(json),
     role: BoardRole.fromName(json['role'] as String?),
     memberCount: (json['member_count'] as num).toInt(),
+    deletionPending: json['deletion_pending'] as bool? ?? false,
+    deletionVoted: json['deletion_voted'] as bool? ?? false,
   );
 
   final Board board;
   final BoardRole role;
   final int memberCount;
+
+  /// The members are asked to delete this board for everyone.
+  final bool deletionPending;
+
+  /// The user has said yes to that.
+  final bool deletionVoted;
 }
 
 /// A member of a board with their public profile fields.

@@ -8,7 +8,13 @@ import '../../../../core/theme/app_radius.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../boards/application/boards_providers.dart';
 import '../../../boards/domain/board.dart';
+import '../../../boards/domain/board_deletion.dart';
+import '../../../boards/domain/board_failure.dart';
+import '../../../boards/presentation/board_deletion_flow.dart';
 import '../../../boards/presentation/board_messages.dart';
+import '../../../boards/presentation/widgets/board_deletion_widgets.dart';
+import '../../../community/application/community_providers.dart';
+import '../../../scrapbook/application/scrapbook_providers.dart';
 
 /// The signed-in user's finished boards, newest first, a page at a time.
 /// Opening one shows its drawing read-only.
@@ -77,6 +83,86 @@ class _BoardList extends ConsumerWidget {
 
   final FinishedBoards page;
 
+  static void _show(
+    ScaffoldMessengerState messenger,
+    String message, {
+    SnackBarAction? action,
+  }) => messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(content: Text(message), action: action, persist: false),
+    );
+
+  /// Takes a board off this user's list, with a way back.
+  Future<void> _hide(BuildContext context, MyBoard board) async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    // This list may be gone when the user wants the board back.
+    final container = ProviderScope.containerOf(context, listen: false);
+    Future<bool> run(Future<void> Function(FinishedBoardsNotifier) body) async {
+      try {
+        await body(container.read(finishedBoardsProvider.notifier));
+        return true;
+      } catch (error) {
+        final failure = boardFailureOf(error);
+        _show(messenger, l10n.boardFailureMessage(failure));
+        if (failure == BoardFailure.notAMember) {
+          container.invalidate(finishedBoardsProvider);
+        }
+        return false;
+      }
+    }
+
+    if (!await run((boards) => boards.hide(board))) return;
+    _show(
+      messenger,
+      l10n.boardHidden,
+      action: SnackBarAction(
+        label: l10n.undo,
+        onPressed: () => run((boards) => boards.unhide(board)),
+      ),
+    );
+  }
+
+  /// Asks the members to delete a board, or deletes it when there are no
+  /// others.
+  Future<void> _delete(BuildContext context, MyBoard board) async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final container = ProviderScope.containerOf(context, listen: false);
+    final BoardDeletionState? result;
+    try {
+      result = await askToDeleteBoard(
+        context,
+        container.read(boardsRepositoryProvider),
+        boardId: board.board.id,
+        alone: board.memberCount == 1,
+      );
+    } catch (error) {
+      _show(
+        messenger,
+        l10n.boardFailureMessage(
+          boardFailureOf(error),
+          retryAfter: error is BoardFailureException ? error.retryAfter : null,
+        ),
+      );
+      // Someone else may have been faster.
+      container.invalidate(finishedBoardsProvider);
+      return;
+    }
+    if (result == null) return;
+    container.invalidate(finishedBoardsProvider);
+    if (!result.deleted) {
+      _show(messenger, l10n.deletionAsked);
+      return;
+    }
+    container
+      ..invalidate(postListProvider)
+      ..invalidate(noticesProvider)
+      ..read(mediaCacheProvider).removeBoard(board.board.id).ignore();
+    _show(messenger, l10n.boardDeletedNamed(board.board.title));
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
@@ -89,6 +175,8 @@ class _BoardList extends ConsumerWidget {
             board: page.boards[i],
             onTap: () =>
                 context.push(AppRoutes.boardPath(page.boards[i].board.id)),
+            onHide: () => _hide(context, page.boards[i]),
+            onDelete: () => _delete(context, page.boards[i]),
           ),
         ],
         if (page.hasMore) ...[
@@ -117,16 +205,23 @@ class _BoardList extends ConsumerWidget {
   }
 }
 
-/// One finished board: its colour and type, title and finish date.
+enum _BoardAction { hide, delete }
+
+/// One finished board: its colour and type, title and finish date, and a menu
+/// to take it off the list or have it deleted.
 class FinishedBoardTile extends StatelessWidget {
   const FinishedBoardTile({
     super.key,
     required this.board,
     required this.onTap,
+    required this.onHide,
+    required this.onDelete,
   });
 
   final MyBoard board;
   final VoidCallback onTap;
+  final VoidCallback onHide;
+  final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -135,70 +230,105 @@ class FinishedBoardTile extends StatelessWidget {
     final details = board.board;
     final finishedAt = details.finishedAt;
 
-    return Semantics(
-      button: true,
-      child: Material(
-        color: AppColors.surface,
-        borderRadius: AppRadius.mdAll,
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(10),
-            child: Row(
-              children: [
-                ExcludeSemantics(
-                  child: Container(
-                    width: 48,
-                    height: 48,
-                    decoration: BoxDecoration(
-                      color: boardAccentColor(details.id),
-                      borderRadius: AppRadius.smAll,
-                    ),
-                    child: Icon(
-                      boardTypeIcon(details.type),
-                      size: 24,
-                      color: AppColors.ink,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+    return Material(
+      color: AppColors.surface,
+      borderRadius: AppRadius.mdAll,
+      clipBehavior: Clip.antiAlias,
+      child: Row(
+        children: [
+          Expanded(
+            child: Semantics(
+              button: true,
+              child: InkWell(
+                onTap: onTap,
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.fromSTEB(10, 10, 0, 10),
+                  child: Row(
                     children: [
-                      Text(
-                        details.title,
-                        style: textTheme.titleSmall,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        [
-                          if (finishedAt != null)
-                            l10n.finishedOn(finishedAt.toLocal()),
-                          l10n.boardMembers(board.memberCount),
-                        ].join(' · '),
-                        style: textTheme.bodySmall?.copyWith(
-                          color: AppColors.mutedText,
+                      ExcludeSemantics(
+                        child: Container(
+                          width: 48,
+                          height: 48,
+                          decoration: BoxDecoration(
+                            color: boardAccentColor(details.id),
+                            borderRadius: AppRadius.smAll,
+                          ),
+                          child: Icon(
+                            boardTypeIcon(details.type),
+                            size: 24,
+                            color: AppColors.ink,
+                          ),
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              details.title,
+                              style: textTheme.titleSmall,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              [
+                                if (finishedAt != null)
+                                  l10n.finishedOn(finishedAt.toLocal()),
+                                l10n.boardMembers(board.memberCount),
+                              ].join(' · '),
+                              style: textTheme.bodySmall?.copyWith(
+                                color: AppColors.mutedText,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            if (board.deletionPending) ...[
+                              const SizedBox(height: 6),
+                              BoardDeletionBadge(voted: board.deletionVoted),
+                            ],
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      const Icon(
+                        Icons.check_circle_rounded,
+                        size: 20,
+                        color: AppColors.teal,
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(width: 8),
-                const Icon(
-                  Icons.check_circle_rounded,
-                  size: 20,
-                  color: AppColors.teal,
-                ),
-              ],
+              ),
             ),
           ),
-        ),
+          PopupMenuButton<_BoardAction>(
+            tooltip: l10n.finishedBoardOptions(details.title),
+            icon: const Icon(Icons.more_vert_rounded),
+            onSelected: (action) => switch (action) {
+              _BoardAction.hide => onHide(),
+              _BoardAction.delete => onDelete(),
+            },
+            itemBuilder: (context) => [
+              PopupMenuItem(
+                value: _BoardAction.hide,
+                child: Text(l10n.hideBoard),
+              ),
+              PopupMenuItem(
+                value: _BoardAction.delete,
+                // One request at a time: the board has the vote.
+                enabled: !board.deletionPending,
+                child: Text(
+                  l10n.deleteBoard,
+                  style: board.deletionPending
+                      ? null
+                      : const TextStyle(color: AppColors.error),
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

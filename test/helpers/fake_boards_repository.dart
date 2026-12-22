@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:doodle_rooms/core/theme/app_colors.dart';
 import 'package:doodle_rooms/features/boards/data/boards_repository.dart';
 import 'package:doodle_rooms/features/boards/domain/board.dart';
+import 'package:doodle_rooms/features/boards/domain/board_deletion.dart';
 import 'package:doodle_rooms/features/boards/domain/board_failure.dart';
 import 'package:doodle_rooms/features/challenge/domain/challenge.dart';
 
@@ -42,6 +43,19 @@ class FakeBoardsRepository implements BoardsRepository {
   final List<String> cancelVoteCalls = [];
   final List<({String? afterId, int limit})> finishedCalls = [];
   int fetchRoomCalls = 0;
+
+  /// Open deletion requests by board id.
+  final Map<String, BoardDeletionRequest> deletions = {};
+  final Set<String> deletedBoards = {};
+  final Set<String> hiddenBoards = {};
+
+  /// When set, asking for a deletion and answering throw it.
+  BoardFailureException? deletionFailure;
+  BoardFailure? hideFailure;
+  final List<({String boardId, bool alone})> deletionCalls = [];
+  final List<({String requestId, bool agree})> deletionVoteCalls = [];
+  int fetchDeletionCalls = 0;
+  var _nextRequest = 1;
 
   final List<
     ({BoardType type, String title, int maxPlayers, BoardVisibility visibility})
@@ -178,8 +192,7 @@ class FakeBoardsRepository implements BoardsRepository {
   Future<void> leaveBoard(String boardId) async {
     leaveCalls.add(boardId);
     if (leaveFailure != null) _fail(leaveFailure!);
-    members[boardId]?.removeWhere((m) => m.userId == currentUserId);
-    votes[boardId]?.remove(currentUserId);
+    removeFrom(boardId, currentUserId);
   }
 
   @override
@@ -210,8 +223,7 @@ class FakeBoardsRepository implements BoardsRepository {
     removeCalls.add(userId);
     await removeGate?.future;
     if (memberActionFailure != null) _fail(memberActionFailure!);
-    members[boardId]!.removeWhere((m) => m.userId == userId);
-    votes[boardId]?.remove(userId);
+    removeFrom(boardId, userId);
   }
 
   @override
@@ -221,16 +233,135 @@ class FakeBoardsRepository implements BoardsRepository {
     if (myBoardsFailure != null) _fail(myBoardsFailure!);
     final mine = [
       for (final board in boards.values)
-        if (_isMember(board.id))
-          MyBoard(
-            board: board,
-            role: members[board.id]!
-                .firstWhere((m) => m.userId == currentUserId)
-                .role,
-            memberCount: members[board.id]!.length,
-          ),
+        if (_isMember(board.id)) _myBoard(board),
     ]..sort((a, b) => b.board.lastActivityAt.compareTo(a.board.lastActivityAt));
     return mine;
+  }
+
+  MyBoard _myBoard(Board board) => MyBoard(
+    board: board,
+    role: members[board.id]!.firstWhere((m) => m.userId == currentUserId).role,
+    memberCount: members[board.id]!.length,
+    deletionPending: deletions.containsKey(board.id),
+    deletionVoted: deletions[board.id]?.votes.contains(currentUserId) ?? false,
+  );
+
+  /// Takes a member off a board, with their votes; that may be what the
+  /// others were waiting for to delete it.
+  void removeFrom(String boardId, String userId) {
+    members[boardId]?.removeWhere((m) => m.userId == userId);
+    votes[boardId]?.remove(userId);
+    if (deletions[boardId] case final request?) {
+      deletions[boardId] = _with(request, {...request.votes}..remove(userId));
+      _deleteIfAgreed(boardId);
+    }
+  }
+
+  BoardDeletionRequest _with(BoardDeletionRequest r, Set<String> votes) =>
+      BoardDeletionRequest(
+        id: r.id,
+        startedBy: r.startedBy,
+        expiresAt: r.expiresAt,
+        votes: votes,
+      );
+
+  /// [userId] asks the members to delete [boardId].
+  BoardDeletionRequest askDeletion(
+    String boardId,
+    String userId, {
+    Duration left = const Duration(days: 6, hours: 12),
+  }) => deletions[boardId] = BoardDeletionRequest(
+    id: 'request-${_nextRequest++}',
+    startedBy: userId,
+    expiresAt: DateTime.now().add(left),
+    votes: {userId},
+  );
+
+  /// [userId] answers the open request of [boardId].
+  void answerDeletion(String boardId, String userId, {required bool agree}) {
+    final request = deletions[boardId]!;
+    if (agree) {
+      deletions[boardId] = _with(request, {...request.votes, userId});
+      _deleteIfAgreed(boardId);
+    } else {
+      deletions.remove(boardId);
+    }
+  }
+
+  void _deleteIfAgreed(String boardId) {
+    final list = members[boardId]!;
+    final yes = deletions[boardId]!.votes;
+    if (list.isNotEmpty && list.every((m) => yes.contains(m.userId))) {
+      eraseBoard(boardId);
+    }
+  }
+
+  /// The board is gone for everyone.
+  void eraseBoard(String boardId) {
+    boards.remove(boardId);
+    members.remove(boardId);
+    votes.remove(boardId);
+    deletions.remove(boardId);
+    deletedBoards.add(boardId);
+  }
+
+  BoardDeletionState _deletionState(String boardId) => BoardDeletionState(
+    deleted: deletedBoards.contains(boardId),
+    request: deletions[boardId],
+  );
+
+  @override
+  Future<BoardDeletionState> requestDeletion(
+    String boardId, {
+    bool alone = false,
+  }) async {
+    deletionCalls.add((boardId: boardId, alone: alone));
+    if (deletionFailure != null) throw deletionFailure!;
+    if (!_isMember(boardId)) _fail(BoardFailure.notAMember);
+    if (members[boardId]!.length == 1) {
+      if (!alone) _fail(BoardFailure.deletionConfirmAlone);
+      eraseBoard(boardId);
+    } else if (deletions.containsKey(boardId)) {
+      _fail(BoardFailure.deletionPending);
+    } else {
+      askDeletion(boardId, currentUserId);
+    }
+    return _deletionState(boardId);
+  }
+
+  @override
+  Future<BoardDeletionState> voteDeletion(
+    String requestId, {
+    required bool agree,
+  }) async {
+    deletionVoteCalls.add((requestId: requestId, agree: agree));
+    if (deletionFailure != null) throw deletionFailure!;
+    final boardId = deletions.keys
+        .where((id) => deletions[id]!.id == requestId)
+        .firstOrNull;
+    if (boardId == null) _fail(BoardFailure.deletionNotPending);
+    answerDeletion(boardId, currentUserId, agree: agree);
+    return _deletionState(boardId);
+  }
+
+  @override
+  Future<BoardDeletionRequest?> fetchDeletion(String boardId) async {
+    fetchDeletionCalls++;
+    if (!_isMember(boardId)) _fail(BoardFailure.notAMember);
+    return deletions[boardId];
+  }
+
+  @override
+  Future<void> hideBoard(String boardId) async {
+    if (hideFailure != null) _fail(hideFailure!);
+    if (boards[boardId]!.isLive()) _fail(BoardFailure.boardStillLive);
+    hiddenBoards.add(boardId);
+  }
+
+  @override
+  Future<void> unhideBoard(String boardId) async {
+    if (hideFailure != null) _fail(hideFailure!);
+    hiddenBoards.remove(boardId);
   }
 
   /// Marks [boardId] finished, as the last vote would, or closed with
@@ -305,14 +436,10 @@ class FakeBoardsRepository implements BoardsRepository {
     final finished =
         [
           for (final board in boards.values)
-            if (_isMember(board.id) && board.status == BoardStatus.finished)
-              MyBoard(
-                board: board,
-                role: members[board.id]!
-                    .firstWhere((m) => m.userId == currentUserId)
-                    .role,
-                memberCount: members[board.id]!.length,
-              ),
+            if (_isMember(board.id) &&
+                board.status == BoardStatus.finished &&
+                !hiddenBoards.contains(board.id))
+              _myBoard(board),
         ]..sort((a, b) {
           final byDate = b.board.finishedAt!.compareTo(a.board.finishedAt!);
           return byDate != 0 ? byDate : b.board.id.compareTo(a.board.id);
@@ -329,6 +456,7 @@ class FakeBoardsRepository implements BoardsRepository {
     fetchRoomCalls++;
     if (fetchRoomFailure != null) _fail(fetchRoomFailure!);
     final board = boards[boardId];
+    if (deletedBoards.contains(boardId)) _fail(BoardFailure.boardDeleted);
     if (board == null || !_isMember(boardId)) {
       _fail(BoardFailure.boardNotFound);
     }

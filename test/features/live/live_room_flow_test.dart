@@ -62,6 +62,16 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// A finished board has nothing in its menu but its deletion.
+  Future<void> expectOnlyDeletion(WidgetTester tester) async {
+    await openMenu(tester);
+    expect(find.text('حذف للجميع'), findsOneWidget);
+    expect(find.text('مغادرة اللوحة'), findsNothing);
+    expect(find.text('التصويت لإنهاء اللوحة'), findsNothing);
+    await tester.tapAt(const Offset(5, 5));
+    await tester.pumpAndSettle();
+  }
+
   Future<void> drawLine(WidgetTester tester) => tester
       .dragFrom(
         tester.getCenter(find.byType(DrawingCanvas)),
@@ -241,7 +251,7 @@ void main() {
       expect(find.text('انتهت هذه اللوحة'), findsOneWidget);
       expect(find.byType(CanvasTools), findsNothing);
       expect(find.byType(SaveDrawingButton), findsNothing);
-      expect(find.byTooltip('خيارات اللوحة'), findsNothing);
+      await expectOnlyDeletion(tester);
       // The members are still in the room together.
       expect(hub.channelOf('user-1').closed, isFalse);
     });
@@ -301,7 +311,7 @@ void main() {
       expect(find.byType(DrawingCanvas), findsOneWidget);
       expect(find.byType(CanvasTools), findsNothing);
       expect(find.byType(SaveDrawingButton), findsNothing);
-      expect(find.byTooltip('خيارات اللوحة'), findsNothing);
+      await expectOnlyDeletion(tester);
       expect(find.text('اكتملت اللوحة!'), findsNothing, reason: 'no party');
       expect(hub.channels, isEmpty);
 

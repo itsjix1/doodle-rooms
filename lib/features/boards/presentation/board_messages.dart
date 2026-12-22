@@ -38,6 +38,14 @@ extension BoardMessages on AppLocalizations {
           ((retryAfter ?? kJoinAttemptWindow).inSeconds / 60).ceil(),
         ),
         BoardFailure.notAMember => boardErrorNotAMember,
+        BoardFailure.boardDeleted => roomDeletedTitle,
+        BoardFailure.boardStillLive => boardErrorStillLive,
+        BoardFailure.deletionConfirmAlone => deleteBoardAloneTitle,
+        BoardFailure.deletionPending => boardErrorDeletionPending,
+        BoardFailure.deletionCooldown => boardErrorDeletionCooldown(
+          _hours(retryAfter),
+        ),
+        BoardFailure.deletionNotPending => boardErrorDeletionNotPending,
         BoardFailure.notAdmin => boardErrorNotAdmin,
         BoardFailure.memberNotFound => boardErrorMemberNotFound,
         BoardFailure.cannotRemoveSelf => boardErrorCannotRemoveSelf,
@@ -82,7 +90,7 @@ extension BoardMessages on AppLocalizations {
         BoardFailure.unknown => authErrorUnknown,
       };
 
-  /// Rounded up, at least one. The limits of the community are per day.
+  /// Rounded up, at least one. These limits are per day.
   static int _hours(Duration? retryAfter) =>
       ((retryAfter ?? const Duration(days: 1)).inMinutes / 60).ceil().clamp(
         1,

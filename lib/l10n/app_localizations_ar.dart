@@ -2340,4 +2340,159 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get avatarPresetCloud => 'سحابة';
+
+  @override
+  String get deleteBoard => 'حذف للجميع';
+
+  @override
+  String get deleteBoardAskTitle => 'طلب حذف هذه اللوحة للجميع؟';
+
+  @override
+  String deleteBoardAskMessage(int days) {
+    return 'لن تُحذف إلا إذا وافق جميع أعضائها خلال $days أيام. وعندها تُحذف رسوماتها وصورها وما نُشر منها في المجتمع نهائيًا.';
+  }
+
+  @override
+  String get deleteBoardAskConfirm => 'إرسال الطلب';
+
+  @override
+  String get deleteBoardAloneTitle => 'حذف هذه اللوحة؟';
+
+  @override
+  String get deleteBoardAloneMessage =>
+      'أنت عضوها الوحيد، لذلك ستُحذف فورًا. وتُحذف معها رسوماتها وصورها وما نُشر منها في المجتمع نهائيًا.';
+
+  @override
+  String get deleteBoardConfirm => 'حذف';
+
+  @override
+  String get deletionAsked => 'أُرسل الطلب. تُحذف اللوحة عندما يوافق الجميع.';
+
+  @override
+  String deletionBannerTitle(String name) {
+    return 'طلب $name حذف هذه اللوحة للجميع';
+  }
+
+  @override
+  String get deletionBannerTitleMine => 'طلبتَ حذف هذه اللوحة للجميع';
+
+  @override
+  String get deletionBannerTitleUnknown => 'حذف هذه اللوحة للجميع؟';
+
+  @override
+  String deletionProgress(int votes, int members, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'بقي $days يومًا',
+      few: 'بقيت $days أيام',
+      two: 'بقي يومان',
+      one: 'آخر يوم',
+    );
+    return 'وافق $votes من $members · $_temp0';
+  }
+
+  @override
+  String deletionAgreedLabel(String name) {
+    return '$name: موافق';
+  }
+
+  @override
+  String deletionWaitingLabel(String name) {
+    return '$name: لم يُجب بعد';
+  }
+
+  @override
+  String get deletionYes => 'نعم، احذفها';
+
+  @override
+  String get deletionNo => 'لا، أبقِها';
+
+  @override
+  String get deletionCancel => 'إلغاء الطلب';
+
+  @override
+  String get deletionBannerCollapse => 'عرض أقل';
+
+  @override
+  String get deletionBannerExpand => 'عرض الأصوات';
+
+  @override
+  String get deletionYesConfirmTitle => 'حذف هذه اللوحة للجميع؟';
+
+  @override
+  String get deletionYesConfirmMessage =>
+      'عندما يوافق جميع الأعضاء، تُحذف رسوماتها وصورها وما نُشر منها في المجتمع نهائيًا.';
+
+  @override
+  String get deletionYesConfirmLast =>
+      'وافق جميع الأعضاء الآخرين، لذلك ستُحذف فورًا. وتُحذف معها رسوماتها وصورها وما نُشر منها في المجتمع نهائيًا.';
+
+  @override
+  String get deletionVoteRecorded =>
+      'سُجّلت موافقتك. تُحذف اللوحة عندما يوافق الجميع.';
+
+  @override
+  String get deletionCancelled => 'أُلغي الطلب، وستبقى اللوحة.';
+
+  @override
+  String get deletionBadgeVote => 'صوّت على الحذف';
+
+  @override
+  String get deletionBadgePending => 'طلب حذف معلّق';
+
+  @override
+  String get roomDeletedTitle => 'حُذفت هذه اللوحة';
+
+  @override
+  String get roomDeletedMessage => 'وافق جميع أعضائها على حذفها.';
+
+  @override
+  String boardDeletedNamed(String title) {
+    return 'حُذفت لوحة «$title» للجميع.';
+  }
+
+  @override
+  String get leaveBoardDeletesMessage =>
+      'وافق جميع الأعضاء الآخرين على حذف هذه اللوحة. إذا غادرت الآن فستُحذف للجميع.';
+
+  @override
+  String removeMemberDeletesMessage(String name) {
+    return 'وافق جميع الأعضاء الآخرين على حذف هذه اللوحة. إذا أزلت $name الآن فستُحذف للجميع.';
+  }
+
+  @override
+  String get hideBoard => 'إزالة من قائمتي';
+
+  @override
+  String get boardHidden => 'أُزيلت من قائمتك فقط.';
+
+  @override
+  String finishedBoardOptions(String title) {
+    return 'خيارات $title';
+  }
+
+  @override
+  String get boardErrorStillLive =>
+      'هذه اللوحة ما زالت نشطة. يمكنك مغادرتها بدلًا من ذلك.';
+
+  @override
+  String get boardErrorDeletionPending => 'هناك طلب سابق لحذف هذه اللوحة.';
+
+  @override
+  String boardErrorDeletionCooldown(int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: '$hours ساعة',
+      many: '$hours ساعة',
+      few: '$hours ساعات',
+      two: 'ساعتين',
+      one: 'ساعة',
+    );
+    return 'طلبتَ ذلك قبل وقت قصير. يمكنك الطلب مجددًا بعد $_temp0.';
+  }
+
+  @override
+  String get boardErrorDeletionNotPending => 'أُلغي الطلب أو انتهت مدته.';
 }

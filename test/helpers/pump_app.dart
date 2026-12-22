@@ -9,6 +9,7 @@ import 'package:doodle_rooms/features/canvas/data/strokes_repository.dart';
 import 'package:doodle_rooms/features/canvas/application/canvas_providers.dart';
 import 'package:doodle_rooms/features/challenge/application/challenge_providers.dart';
 import 'package:doodle_rooms/features/community/application/community_providers.dart';
+import 'package:doodle_rooms/features/community/data/community_repository.dart';
 import 'package:doodle_rooms/features/live/application/live_providers.dart';
 import 'package:doodle_rooms/features/live/data/board_channel.dart';
 import 'package:doodle_rooms/features/scrapbook/application/scrapbook_providers.dart';
@@ -39,8 +40,8 @@ typedef SharedTexts = List<String>;
 /// [shared] instead of the system share sheet. Room tips are remembered in
 /// [tips]; by default every user has already seen them. Voice uses the
 /// fakes of [voice], scrapbooks those of [scrapbook], and the rounds of
-/// challenges are played on [challenge]. Posts are those of [community].
-/// The language is kept in [localeStore].
+/// challenges are played on [challenge]. Posts are those of [community]
+/// (or [communityRepository]). The language is kept in [localeStore].
 ///
 /// With [transport], rooms use the app's real live channel
 /// ([SupabaseBoardChannel]) and its diagnostics over that Realtime server
@@ -59,6 +60,7 @@ Future<ProviderContainer> pumpApp(
   FakeScrapbook? scrapbook,
   FakeChallengeServer? challenge,
   FakeCommunity? community,
+  CommunityRepository? communityRepository,
   Locale? locale,
   MemoryLocaleStore? localeStore,
 }) async {
@@ -106,7 +108,9 @@ Future<ProviderContainer> pumpApp(
         (challenge ?? FakeChallengeServer()).as('user-1'),
       ),
       communityRepositoryProvider.overrideWith(
-        (ref) => fakeCommunity.server.as(ref.watch(authUserIdProvider)),
+        (ref) =>
+            communityRepository ??
+            fakeCommunity.server.as(ref.watch(authUserIdProvider)),
       ),
       thumbnailCacheProvider.overrideWithValue(fakeCommunity.cache),
       postThumbnailsProvider.overrideWith(

@@ -61,6 +61,17 @@ class _MembersSheetState extends ConsumerState<MembersSheet> {
   Future<void> _run(BoardMember member, _MemberAction action) async {
     final l10n = AppLocalizations.of(context);
     final name = member.displayName;
+    // Removing the last one who did not agree to delete the board deletes it.
+    final deletes =
+        ref
+            .read(boardDeletionProvider(widget.boardId))
+            .value
+            ?.waitsOnlyFor(
+              member.userId,
+              ref.read(boardRoomProvider(widget.boardId)).value?.members ??
+                  const [],
+            ) ??
+        false;
     final confirmed = await switch (action) {
       _MemberAction.promote => showConfirmDialog(
         context,
@@ -71,7 +82,9 @@ class _MembersSheetState extends ConsumerState<MembersSheet> {
       _MemberAction.remove => showConfirmDialog(
         context,
         title: l10n.removeConfirmTitle(name),
-        message: l10n.removeConfirmMessage,
+        message: deletes
+            ? l10n.removeMemberDeletesMessage(name)
+            : l10n.removeConfirmMessage,
         confirmLabel: l10n.removeConfirm,
         destructive: true,
       ),

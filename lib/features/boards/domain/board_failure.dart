@@ -25,6 +25,25 @@ enum BoardFailure {
 
   /// The user is not (or no longer) a member of the board.
   notAMember,
+
+  /// All members agreed to delete the board, and it is gone.
+  boardDeleted,
+
+  /// Only a board that is over can be taken off the list.
+  boardStillLive,
+
+  /// The user is alone on the board and has to confirm that asking for its
+  /// deletion deletes it.
+  deletionConfirmAlone,
+
+  /// Another member's request to delete the board is open already.
+  deletionPending,
+
+  /// The user asked a short while ago; see [BoardFailureException.retryAfter].
+  deletionCooldown,
+
+  /// The request was cancelled or has expired.
+  deletionNotPending,
   notAdmin,
 
   /// The member being promoted or removed already left.
