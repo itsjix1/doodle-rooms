@@ -9,7 +9,7 @@ import '../../domain/board.dart';
 /// The member's round picture (or their initial and colour), and a small
 /// badge for admins. With [online] set, a green ring shows a member who is in
 /// the room now and an absent one is dimmed. With [speaking] set, a
-/// ring shows the member talking in voice.
+/// ring shows the member talking in voice. With [onTap], it is a button.
 class MemberAvatar extends StatelessWidget {
   const MemberAvatar({
     super.key,
@@ -17,6 +17,7 @@ class MemberAvatar extends StatelessWidget {
     this.size = 48,
     this.online,
     this.speaking = false,
+    this.onTap,
   });
 
   final BoardMember member;
@@ -27,6 +28,7 @@ class MemberAvatar extends StatelessWidget {
 
   /// Talking in the room's voice chat now.
   final bool speaking;
+  final VoidCallback? onTap;
 
   /// Ring around members who are in the room.
   static const Color onlineColor = Color(0xFF2E9E5B);
@@ -41,6 +43,8 @@ class MemberAvatar extends StatelessWidget {
     return Semantics(
       container: true,
       image: true,
+      button: onTap != null ? true : null,
+      onTap: onTap,
       excludeSemantics: true,
       // Talking in voice says more than presence, which may lag behind.
       label: switch (online) {
@@ -49,13 +53,16 @@ class MemberAvatar extends StatelessWidget {
         false => l10n.memberOfflineLabel(base),
         null => base,
       },
-      child: AnimatedOpacity(
-        opacity: online == false ? 0.45 : 1,
-        duration: const Duration(milliseconds: 200),
-        child: SpeakingRing(
-          speaking: speaking,
-          size: size,
-          child: _avatar(name, badgeSize),
+      child: GestureDetector(
+        onTap: onTap,
+        child: AnimatedOpacity(
+          opacity: online == false ? 0.45 : 1,
+          duration: const Duration(milliseconds: 200),
+          child: SpeakingRing(
+            speaking: speaking,
+            size: size,
+            child: _avatar(name, badgeSize),
+          ),
         ),
       ),
     );
@@ -72,6 +79,7 @@ class MemberAvatar extends StatelessWidget {
             color: member.avatarColor,
             name: name,
             size: size,
+            frame: member.frame,
             border: Border.all(
               color: online == true ? onlineColor : AppColors.surface,
               width: online == true ? 2.5 : 2,

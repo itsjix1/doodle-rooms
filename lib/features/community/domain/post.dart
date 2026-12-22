@@ -93,17 +93,25 @@ class CreditAvatar {
   const CreditAvatar({
     this.avatar = Avatar.none,
     this.color = AppColors.lavender,
+    this.frame,
+    this.title,
   });
 
   factory CreditAvatar.fromJson(Map<String, dynamic> json) => CreditAvatar(
     avatar: Avatar.fromJson(json),
     color: parseHexColor(json['avatar_color'] as String?),
+    frame: json['equipped_frame'] as String?,
+    title: json['equipped_title'] as String?,
   );
 
   static const CreditAvatar unknown = CreditAvatar();
 
   final Avatar avatar;
   final Color color;
+
+  /// Ids of the frame and the title they wear.
+  final String? frame;
+  final String? title;
 }
 
 /// Finds the avatar a credit refers to by its key.
@@ -118,9 +126,12 @@ class PostCredit {
     this.isMe = false,
     this.avatar = Avatar.none,
     this.avatarColor = AppColors.lavender,
+    this.frame,
+    this.title,
   });
 
-  /// Without a name there is no avatar either: it could tell who it is.
+  /// Without a name there is no avatar, frame or title either: they could tell
+  /// who it is.
   factory PostCredit.fromJson(Map<String, dynamic> json, FindAvatar find) {
     final name = json['name'] as String?;
     final isMe = json['me'] as bool? ?? false;
@@ -134,6 +145,8 @@ class PostCredit {
       isMe: isMe,
       avatar: avatar.avatar,
       avatarColor: avatar.color,
+      frame: avatar.frame,
+      title: avatar.title,
     );
   }
 
@@ -144,6 +157,8 @@ class PostCredit {
   /// Only shown together with the [name].
   final Avatar avatar;
   final Color avatarColor;
+  final String? frame;
+  final String? title;
 }
 
 /// The idea that was drawn, when it is one of the app's.
@@ -286,6 +301,8 @@ class Post {
             isMe: true,
             avatar: me.avatar,
             avatarColor: me.avatarColor,
+            frame: me.frame,
+            title: me.title,
           ),
     ],
   );

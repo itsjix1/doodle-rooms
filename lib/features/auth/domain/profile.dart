@@ -15,6 +15,8 @@ class Profile {
     required this.avatarColor,
     this.avatar = Avatar.none,
     this.language,
+    this.frame,
+    this.title,
   });
 
   factory Profile.fromJson(Map<String, dynamic> json) => Profile(
@@ -24,12 +26,15 @@ class Profile {
     avatarColor: parseHexColor(json['avatar_color'] as String?),
     avatar: Avatar.fromJson(json),
     language: json['language'] as String?,
+    frame: json['equipped_frame'] as String?,
+    title: json['equipped_title'] as String?,
   );
 
   /// Columns to select for [Profile.fromJson].
   static const String columns =
       'id, username, display_name, avatar_color, '
-      'avatar_kind, avatar_preset, avatar_strokes, language';
+      'avatar_kind, avatar_preset, avatar_strokes, language, '
+      'equipped_frame, equipped_title';
 
   final String id;
   final String username;
@@ -39,6 +44,10 @@ class Profile {
 
   /// Language code the user chose in the app; null when they never did.
   final String? language;
+
+  /// Ids of the frame and the title the user wears.
+  final String? frame;
+  final String? title;
 }
 
 /// Parses `#RRGGBB`; falls back to the default avatar colour.

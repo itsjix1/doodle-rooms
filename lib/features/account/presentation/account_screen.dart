@@ -108,6 +108,7 @@ class _Picture extends StatelessWidget {
               color: profile.avatarColor,
               name: profile.displayName,
               size: 104,
+              frame: profile.frame,
               border: Border.all(color: AppColors.surface, width: 3),
             ),
           ),

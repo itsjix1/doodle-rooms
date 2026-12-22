@@ -149,6 +149,8 @@ class BoardMember {
     required this.displayName,
     required this.avatarColor,
     this.avatar = Avatar.none,
+    this.frame,
+    this.title,
   });
 
   factory BoardMember.fromJson(Map<String, dynamic> json) => BoardMember(
@@ -159,6 +161,8 @@ class BoardMember {
     displayName: json['display_name'] as String,
     avatarColor: parseHexColor(json['avatar_color'] as String?),
     avatar: Avatar.fromJson(json),
+    frame: json['equipped_frame'] as String?,
+    title: json['equipped_title'] as String?,
   );
 
   final String userId;
@@ -168,6 +172,10 @@ class BoardMember {
   final String displayName;
   final Color avatarColor;
   final Avatar avatar;
+
+  /// Ids of the frame and the title they wear.
+  final String? frame;
+  final String? title;
 
   bool get isAdmin => role == BoardRole.admin;
 }

@@ -289,6 +289,7 @@ class _PersonTile extends StatelessWidget {
                       color: color,
                       name: name,
                       size: avatarSize,
+                      frame: member?.frame,
                       border: Border.all(color: AppColors.surface, width: 2),
                     ),
                   ),

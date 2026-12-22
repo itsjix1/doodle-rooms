@@ -8,10 +8,12 @@ import '../../canvas/rendering/stroke_geometry.dart';
 import '../domain/avatar.dart';
 import '../domain/avatar_drawing.dart';
 import '../domain/avatar_preset.dart';
+import '../rendering/avatar_frames.dart';
 import '../rendering/avatar_presets.dart';
 
 /// A user's round picture: their [avatar], or their [color] with the first
-/// letter of [name] (a person without a name) when they have none.
+/// letter of [name] (a person without a name) when they have none. With [frame],
+/// a decoration around it, which reaches a little beyond [size].
 ///
 /// Says nothing to screen readers but the letter; the widgets around it do.
 class AvatarView extends StatelessWidget {
@@ -22,6 +24,7 @@ class AvatarView extends StatelessWidget {
     required this.name,
     required this.size,
     this.border,
+    this.frame,
   });
 
   final Avatar avatar;
@@ -32,8 +35,19 @@ class AvatarView extends StatelessWidget {
   final double size;
   final BoxBorder? border;
 
+  /// Id of the frame the user wears, see [AvatarFrame].
+  final String? frame;
+
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) => switch (AvatarFrame.byId(frame)) {
+    final frame? => CustomPaint(
+      painter: AvatarFramePainter(frame),
+      child: _circle(context),
+    ),
+    null => _circle(context),
+  };
+
+  Widget _circle(BuildContext context) => Container(
     width: size,
     height: size,
     alignment: Alignment.center,

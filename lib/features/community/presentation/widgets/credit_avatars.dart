@@ -27,6 +27,8 @@ class CreditAvatars extends StatelessWidget {
           width: size + step * (shown.length - 1),
           height: size,
           child: Stack(
+            // Frames reach beyond the avatars.
+            clipBehavior: Clip.none,
             children: [
               for (final (index, credit) in shown.indexed)
                 PositionedDirectional(
@@ -36,6 +38,7 @@ class CreditAvatars extends StatelessWidget {
                     color: credit.avatarColor,
                     name: credit.name!,
                     size: size,
+                    frame: credit.frame,
                     border: Border.all(color: AppColors.surface),
                   ),
                 ),

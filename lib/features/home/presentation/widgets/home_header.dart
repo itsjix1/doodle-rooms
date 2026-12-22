@@ -13,6 +13,7 @@ class HomeHeader extends StatelessWidget {
     this.isGuest = false,
     this.avatar = Avatar.none,
     this.avatarColor = AppColors.lavender,
+    this.frame,
     this.unreadNotifications = 0,
     required this.onNotificationsPressed,
   });
@@ -24,6 +25,9 @@ class HomeHeader extends StatelessWidget {
   final bool isGuest;
   final Avatar avatar;
   final Color avatarColor;
+
+  /// Id of the frame the user wears.
+  final String? frame;
   final int unreadNotifications;
   final VoidCallback onNotificationsPressed;
 
@@ -58,6 +62,7 @@ class HomeHeader extends StatelessWidget {
             color: avatarColor,
             name: name,
             size: 52,
+            frame: frame,
           ),
         ),
         const SizedBox(width: 12),

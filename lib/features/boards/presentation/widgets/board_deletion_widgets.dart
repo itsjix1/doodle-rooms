@@ -255,6 +255,7 @@ class _Voter extends StatelessWidget {
             color: member.avatarColor,
             name: name,
             size: 24,
+            frame: member.frame,
           ),
           const SizedBox(width: 6),
           ConstrainedBox(

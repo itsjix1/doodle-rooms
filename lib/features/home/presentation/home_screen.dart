@@ -64,6 +64,7 @@ class HomeScreen extends ConsumerWidget {
               isGuest: isGuest,
               avatar: profile?.avatar ?? Avatar.none,
               avatarColor: profile?.avatarColor ?? AppColors.lavender,
+              frame: profile?.frame,
               unreadNotifications: ref.watch(unseenNoticesProvider),
               onNotificationsPressed: () =>
                   openGated(AppRoutes.inbox, push: true),
