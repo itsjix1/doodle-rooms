@@ -438,7 +438,11 @@ void main() {
       // Rendering needs real time.
       await tester.runAsync(() async {
         await tester.tap(find.byTooltip('مشاركة كصورة'));
-        await Future<void>.delayed(const Duration(milliseconds: 800));
+        // As long as it takes, which is more on a busy computer.
+        final waited = Stopwatch()..start();
+        while (scrapbook.shared.isEmpty && waited.elapsed.inSeconds < 20) {
+          await Future<void>.delayed(const Duration(milliseconds: 50));
+        }
       });
       await tester.pumpAndSettle();
       final picture = img.decodePng(scrapbook.shared.single)!;
