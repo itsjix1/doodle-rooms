@@ -159,25 +159,32 @@ void main() {
   });
 
   group('the credits of a post', () {
+    const avatars = {
+      'fox': CreditAvatar(avatar: Avatar.preset(AvatarPreset.fox)),
+      'plain': CreditAvatar(),
+    };
+    const fox = {'avatar': 'fox'};
     Post post(List<Map<String, dynamic>> credits) => Post(
       id: 'p1',
       kind: PostKind.board,
       status: PostStatus.published,
       createdAt: DateTime(2026),
       reactionCount: 0,
-      credits: [for (final json in credits) PostCredit.fromJson(json)],
+      credits: [
+        for (final json in credits)
+          PostCredit.fromJson(json, (key) => avatars[key]),
+      ],
       reactions: const {},
       myReactions: const {},
     );
-    const fox = {'avatar_kind': 'preset', 'avatar_preset': 'animal_fox'};
 
     testWidgets('show the avatars of shown names only', (tester) async {
       await _pump(
         tester,
         CreditAvatars(
           post: post([
-            {'name': 'ana', 'me': false, 'avatar_color': '#F07C9B', ...fox},
-            {'name': 'omar', 'me': false, 'avatar_color': '#B9AEF5'},
+            {'name': 'ana', 'me': false, ...fox},
+            {'name': 'omar', 'me': false, 'avatar': 'plain'},
             // A server that says too much is not repeated.
             {'name': null, 'me': false, ...fox},
           ]),

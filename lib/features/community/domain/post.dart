@@ -86,6 +86,29 @@ class WorkRef {
   String toString() => 'WorkRef($boardId, $roundId, $drawingId)';
 }
 
+/// The avatar of someone who shows their name, as the server lists it next to
+/// the posts of a response.
+@immutable
+class CreditAvatar {
+  const CreditAvatar({
+    this.avatar = Avatar.none,
+    this.color = AppColors.lavender,
+  });
+
+  factory CreditAvatar.fromJson(Map<String, dynamic> json) => CreditAvatar(
+    avatar: Avatar.fromJson(json),
+    color: parseHexColor(json['avatar_color'] as String?),
+  );
+
+  static const CreditAvatar unknown = CreditAvatar();
+
+  final Avatar avatar;
+  final Color color;
+}
+
+/// Finds the avatar a credit refers to by its key.
+typedef FindAvatar = CreditAvatar? Function(String key);
+
 /// Someone who has a part in a post. The server does not say who an anonymous
 /// one is.
 @immutable
@@ -98,15 +121,19 @@ class PostCredit {
   });
 
   /// Without a name there is no avatar either: it could tell who it is.
-  factory PostCredit.fromJson(Map<String, dynamic> json) {
+  factory PostCredit.fromJson(Map<String, dynamic> json, FindAvatar find) {
     final name = json['name'] as String?;
     final isMe = json['me'] as bool? ?? false;
     if (name == null) return PostCredit(isMe: isMe);
+    final avatar = switch (json['avatar']) {
+      final String key => find(key) ?? CreditAvatar.unknown,
+      _ => CreditAvatar.unknown,
+    };
     return PostCredit(
       name: name,
       isMe: isMe,
-      avatar: Avatar.fromJson(json),
-      avatarColor: parseHexColor(json['avatar_color'] as String?),
+      avatar: avatar.avatar,
+      avatarColor: avatar.color,
     );
   }
 
@@ -154,7 +181,7 @@ class Post {
     this.dismissed = false,
   });
 
-  factory Post.fromJson(Map<String, dynamic> json) => Post(
+  factory Post.fromJson(Map<String, dynamic> json, FindAvatar find) => Post(
     id: json['id'] as String,
     kind: PostKind.values.byName(json['kind'] as String),
     status: PostStatus.values.byName(json['status'] as String),
@@ -168,7 +195,7 @@ class Post {
     },
     credits: [
       for (final raw in json['credits'] as List<dynamic>)
-        PostCredit.fromJson(Map<String, dynamic>.from(raw as Map)),
+        PostCredit.fromJson(Map<String, dynamic>.from(raw as Map), find),
     ],
     nameShown: json['name_shown'] as bool?,
     reactions: reactionCountsFromJson(json['reactions']),
@@ -275,11 +302,15 @@ Map<PostReaction, int> reactionCountsFromJson(Object? json) => {
 class PostNotice {
   const PostNotice({required this.id, required this.seen, required this.post});
 
-  factory PostNotice.fromJson(Map<String, dynamic> json) => PostNotice(
-    id: (json['id'] as num).toInt(),
-    seen: json['seen'] as bool,
-    post: Post.fromJson(Map<String, dynamic>.from(json['post'] as Map)),
-  );
+  factory PostNotice.fromJson(Map<String, dynamic> json, FindAvatar find) =>
+      PostNotice(
+        id: (json['id'] as num).toInt(),
+        seen: json['seen'] as bool,
+        post: Post.fromJson(
+          Map<String, dynamic>.from(json['post'] as Map),
+          find,
+        ),
+      );
 
   final int id;
   final bool seen;

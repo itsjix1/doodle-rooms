@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:doodle_rooms/features/boards/domain/board_failure.dart';
 import 'package:doodle_rooms/features/canvas/domain/stroke.dart';
 import 'package:doodle_rooms/features/challenge/domain/challenge.dart';
+import 'package:doodle_rooms/features/community/data/avatar_book.dart';
 import 'package:doodle_rooms/features/community/data/community_repository.dart';
 import 'package:doodle_rooms/features/community/data/post_thumbnails.dart';
 import 'package:doodle_rooms/core/theme/app_colors.dart';
@@ -31,6 +32,13 @@ void main() {
   final answers = jsonDecode(
     File('test/features/community/server_answers.json').readAsStringSync(),
   ) as Map<String, dynamic>;
+
+  /// A list of posts as the server sends it to this version of the app.
+  Map<String, dynamic> listed(
+    Object? rows, {
+    String as = 'posts',
+    Map<String, dynamic> avatars = const {},
+  }) => {as: rows, 'avatars': avatars};
 
   group('SupabaseCommunityRepository', () {
     late List<({String function, Map<String, dynamic> params})> requests;
@@ -65,12 +73,16 @@ void main() {
     });
 
     test('reads a feed', () async {
-      answer = answers['feed'];
+      answer = listed(answers['feed']);
       final [versus, team, board] = await repository.fetchPosts(
         PostList.newest,
       );
       expect(requests.single.function, 'get_community_feed');
-      expect(requests.single.params, {'p_feed': 'newest', 'p_limit': 10});
+      expect(requests.single.params, {
+        'p_feed': 'newest',
+        'p_limit': 10,
+        'p_avatars': true,
+      });
 
       expect(versus.kind, PostKind.versus);
       expect(versus.credits.single.name, isNull);
@@ -88,16 +100,106 @@ void main() {
       expect(board.createdAt.isUtc, isTrue);
     });
 
+    group('avatars', () {
+      Map<String, dynamic> answerOf(String name) =>
+          jsonDecode(jsonEncode(answers[name])) as Map<String, dynamic>;
+
+      test('are found by the key of a credit', () async {
+        answer = answers['feedWithAvatars'];
+        final [alone, shared] = await repository.fetchPosts(PostList.newest);
+
+        final ana = alone.credits.single;
+        expect(ana.name, 'ana');
+        expect(ana.avatar.kind, AvatarKind.drawn);
+        expect(ana.avatar.strokes.single.points, [100, 100, 540.5, 900]);
+
+        final [sameAna, omar, hidden] = shared.credits;
+        // Read once, whatever the number of credits.
+        expect(sameAna.avatar, same(ana.avatar));
+        expect(omar.avatar.preset, AvatarPreset.owl);
+        expect(hidden.name, isNull);
+        expect(hidden.avatar, Avatar.none);
+      });
+
+      test('come with the notices too', () async {
+        answer = answers['noticesWithAvatars'];
+        final notice = (await repository.notices()).single;
+        expect(requests.single.params, {'p_avatars': true});
+        expect(notice.post.credits.first.avatar.kind, AvatarKind.drawn);
+      });
+
+      test('are kept by key from one answer to the next', () async {
+        answer = answers['feedWithAvatars'];
+        final before = await repository.fetchPosts(PostList.newest);
+        // Not even read again: this one is broken.
+        final next = answerOf('feedWithAvatars');
+        final avatars = next['avatars'] as Map<String, dynamic>;
+        for (final key in avatars.keys.toList()) {
+          avatars[key] = {'avatar_kind': 'none'};
+        }
+        answer = next;
+        final after = await repository.fetchPosts(PostList.newest);
+        expect(
+          after.first.credits.single.avatar,
+          same(before.first.credits.single.avatar),
+        );
+      });
+
+      test('that are missing or unknown leave the initial', () async {
+        answer = answerOf('feedWithAvatars')..['avatars'] = const {};
+        final posts = await repository.fetchPosts(PostList.newest);
+        expect(posts.first.credits.single.name, 'ana');
+        expect(posts.first.credits.single.avatar, Avatar.none);
+      });
+
+      test('a hidden name has none, whatever the server says', () {
+        final credit = PostCredit.fromJson(const {
+          'name': null,
+          'me': false,
+          'avatar': 'k',
+        }, (_) => const CreditAvatar(avatar: Avatar.preset(AvatarPreset.cat)));
+        expect(credit.avatar, Avatar.none);
+        expect(credit.avatarColor, AppColors.lavender);
+      });
+
+      test('those not needed for longest are forgotten first', () {
+        Map<String, dynamic> preset(String id) => {
+          'avatar_kind': 'preset',
+          'avatar_preset': id,
+          'avatar_color': '#F07C9B',
+        };
+        final book = AvatarBook(capacity: 2);
+        book.read({'a': preset('animal_cat')});
+        book.read({'b': preset('animal_owl')});
+        book.read({'a': preset('animal_cat')});
+        // A page larger than the book still finds all of its own.
+        final page = book.read({
+          'c': preset('animal_fox'),
+          'd': preset('animal_owl'),
+          'e': preset('animal_cat'),
+        });
+        for (final key in ['c', 'd', 'e']) {
+          expect(page(key)?.color, AppColors.pink, reason: key);
+        }
+        final later = book.read(const {});
+        expect(later('a'), isNull);
+        expect(later('b'), isNull);
+        expect(later('e'), isNotNull);
+      });
+    });
+
     test('asks for the next page after the last post', () async {
       final last = Post.fromJson(
         ((answers['top'] as List).single as Map).cast<String, dynamic>(),
+        (_) => null,
       );
-      answer = const <dynamic>[];
+      answer = listed(const <dynamic>[]);
       await repository.fetchPosts(PostList.newest, after: last);
       await repository.fetchPosts(PostList.top, after: last);
       await repository.fetchPosts(PostList.mine, after: last);
       final cursor = {
         'p_limit': 10,
+        'p_avatars': true,
         'p_before_created_at': '2026-12-20T00:53:27.790Z',
         'p_before_id': last.id,
       };
@@ -116,12 +218,12 @@ void main() {
     });
 
     test('reads own posts, notices and the posts of a board', () async {
-      answer = answers['mine'];
+      answer = listed(answers['mine']);
       final mine = await repository.fetchPosts(PostList.mine);
       expect(mine.map((p) => p.nameShown), [false, true]);
       expect(mine.last.credits.first.isMe, isTrue);
 
-      answer = answers['notices'];
+      answer = listed(answers['notices'], as: 'notices');
       final notices = await repository.notices();
       expect(notices.map((n) => n.id), [2, 1]);
       expect(notices.every((n) => !n.seen && n.post.isMine), isTrue);
@@ -223,6 +325,7 @@ void main() {
   group('Post', () {
     final post = Post.fromJson(
       ((answers['mine'] as List).last as Map).cast<String, dynamic>(),
+      (_) => null,
     );
 
     test('a reaction counts once', () {

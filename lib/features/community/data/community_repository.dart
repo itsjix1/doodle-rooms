@@ -5,6 +5,7 @@ import '../../boards/domain/board_failure.dart';
 import '../../canvas/data/strokes_repository.dart' show kStrokesPageSize;
 import '../../canvas/domain/stroke.dart';
 import '../domain/post.dart';
+import 'avatar_book.dart';
 
 /// The lists of posts the app shows.
 enum PostList {
@@ -68,6 +69,7 @@ class SupabaseCommunityRepository implements CommunityRepository {
   SupabaseCommunityRepository(this._client);
 
   final SupabaseClient _client;
+  final AvatarBook _avatars = AvatarBook();
 
   Future<T> _rpc<T>(
     String function,
@@ -91,6 +93,19 @@ class SupabaseCommunityRepository implements CommunityRepository {
       Map<String, dynamic>.from(row as Map),
   ];
 
+  /// Reads the list [name] of a response that has its avatars next to it.
+  List<T> _withAvatars<T>(
+    dynamic result,
+    String name,
+    T Function(Map<String, dynamic> row, FindAvatar find) parse,
+  ) {
+    final json = Map<String, dynamic>.from(result as Map);
+    final find = _avatars.read(
+      Map<String, dynamic>.from(json['avatars'] as Map),
+    );
+    return [for (final row in _rows(json[name])) parse(row, find)];
+  }
+
   @override
   Future<List<Post>> fetchPosts(
     PostList list, {
@@ -99,12 +114,14 @@ class SupabaseCommunityRepository implements CommunityRepository {
   }) => _rpc(list == PostList.mine ? 'my_posts' : 'get_community_feed', {
     if (list != PostList.mine) 'p_feed': list.name,
     'p_limit': limit,
+    // Without it the server answers as older apps expect.
+    'p_avatars': true,
     if (after != null) ...{
       'p_before_created_at': after.createdAt.toUtc().toIso8601String(),
       'p_before_id': after.id,
       if (list == PostList.top) 'p_before_reactions': after.reactionCount,
     },
-  }, (result) => [for (final row in _rows(result)) Post.fromJson(row)]);
+  }, (result) => _withAvatars(result, 'posts', Post.fromJson));
 
   @override
   Future<List<Stroke>> postStrokes(String postId) async {
@@ -175,11 +192,9 @@ class SupabaseCommunityRepository implements CommunityRepository {
   );
 
   @override
-  Future<List<PostNotice>> notices() => _rpc(
-    'my_post_notices',
-    null,
-    (result) => [for (final row in _rows(result)) PostNotice.fromJson(row)],
-  );
+  Future<List<PostNotice>> notices() => _rpc('my_post_notices', {
+    'p_avatars': true,
+  }, (result) => _withAvatars(result, 'notices', PostNotice.fromJson));
 
   @override
   Future<void> markNoticesSeen(int lastId) =>

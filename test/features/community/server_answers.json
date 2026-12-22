@@ -291,5 +291,156 @@
     }
   ],
   "versusRound": "34dd091e-7ebb-42fe-a1dc-69c7a31adabb",
-  "versusDrawing": "ef4a8c31-d67e-472c-b5a6-fc2f529613df"
+  "versusDrawing": "ef4a8c31-d67e-472c-b5a6-fc2f529613df",
+  "feedWithAvatars": {
+    "posts": [
+      {
+        "id": "a099cc5f-6dcc-4a5e-b822-372359e8bf5e",
+        "idea": null,
+        "kind": "board",
+        "status": "published",
+        "credits": [
+          {
+            "me": false,
+            "name": "ana",
+            "avatar": "c02bdc3bfb030c4cb0114ccdaedf71e3df2841661b2a81c8f2e5ea68e6f777aa"
+          }
+        ],
+        "reactions": {
+          "cute": 0,
+          "love": 0,
+          "funny": 0,
+          "creative": 0
+        },
+        "created_at": "2026-12-22T00:52:10.373+00:00",
+        "name_shown": null,
+        "my_reactions": [],
+        "reaction_count": 0
+      },
+      {
+        "id": "32ff06c3-f58b-4801-9673-4b0266965c61",
+        "idea": null,
+        "kind": "board",
+        "status": "published",
+        "credits": [
+          {
+            "me": false,
+            "name": "ana",
+            "avatar": "c02bdc3bfb030c4cb0114ccdaedf71e3df2841661b2a81c8f2e5ea68e6f777aa"
+          },
+          {
+            "me": false,
+            "name": "omar",
+            "avatar": "a35471c62c0d6d95f31c9ec3e4ac58b3f232511bd9e90671a08c48b06c8f16c4"
+          },
+          {
+            "me": true,
+            "name": null
+          }
+        ],
+        "reactions": {
+          "cute": 0,
+          "love": 0,
+          "funny": 0,
+          "creative": 0
+        },
+        "created_at": "2026-12-22T00:52:10.345+00:00",
+        "name_shown": false,
+        "my_reactions": [],
+        "reaction_count": 0
+      }
+    ],
+    "avatars": {
+      "a35471c62c0d6d95f31c9ec3e4ac58b3f232511bd9e90671a08c48b06c8f16c4": {
+        "avatar_kind": "preset",
+        "avatar_color": "#B9AEF5",
+        "avatar_preset": "animal_owl",
+        "avatar_strokes": null
+      },
+      "c02bdc3bfb030c4cb0114ccdaedf71e3df2841661b2a81c8f2e5ea68e6f777aa": {
+        "avatar_kind": "drawn",
+        "avatar_color": "#B9AEF5",
+        "avatar_preset": null,
+        "avatar_strokes": [
+          {
+            "tool": "pen",
+            "color": "#F07C9B",
+            "width": 24,
+            "points": [
+              100,
+              100,
+              540.5,
+              900
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "noticesWithAvatars": {
+    "avatars": {
+      "a35471c62c0d6d95f31c9ec3e4ac58b3f232511bd9e90671a08c48b06c8f16c4": {
+        "avatar_kind": "preset",
+        "avatar_color": "#B9AEF5",
+        "avatar_preset": "animal_owl",
+        "avatar_strokes": null
+      },
+      "c02bdc3bfb030c4cb0114ccdaedf71e3df2841661b2a81c8f2e5ea68e6f777aa": {
+        "avatar_kind": "drawn",
+        "avatar_color": "#B9AEF5",
+        "avatar_preset": null,
+        "avatar_strokes": [
+          {
+            "tool": "pen",
+            "color": "#F07C9B",
+            "width": 24,
+            "points": [
+              100,
+              100,
+              540.5,
+              900
+            ]
+          }
+        ]
+      }
+    },
+    "notices": [
+      {
+        "id": 1,
+        "post": {
+          "id": "32ff06c3-f58b-4801-9673-4b0266965c61",
+          "idea": null,
+          "kind": "board",
+          "status": "published",
+          "credits": [
+            {
+              "me": false,
+              "name": "ana",
+              "avatar": "c02bdc3bfb030c4cb0114ccdaedf71e3df2841661b2a81c8f2e5ea68e6f777aa"
+            },
+            {
+              "me": false,
+              "name": "omar",
+              "avatar": "a35471c62c0d6d95f31c9ec3e4ac58b3f232511bd9e90671a08c48b06c8f16c4"
+            },
+            {
+              "me": true,
+              "name": null
+            }
+          ],
+          "reactions": {
+            "cute": 0,
+            "love": 0,
+            "funny": 0,
+            "creative": 0
+          },
+          "created_at": "2026-12-22T00:52:10.345+00:00",
+          "name_shown": false,
+          "my_reactions": [],
+          "reaction_count": 0
+        },
+        "seen": false
+      }
+    ]
+  }
 }
