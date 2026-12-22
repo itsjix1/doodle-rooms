@@ -144,6 +144,48 @@ enum BoardFailure {
   /// The profile shows as many achievements as it can.
   showcaseLimit,
 
+  // Ideas of the day and weekly events:
+
+  /// The idea is from an earlier day.
+  ideaNotAvailable,
+
+  /// The week of the event has ended.
+  eventOver,
+
+  // Friends and invites:
+
+  /// Nobody has this name, or they cannot be asked. The server does not say
+  /// which.
+  userUnavailable,
+
+  /// Too many names that do not exist; see
+  /// [BoardFailureException.retryAfter].
+  tooManyLookups,
+
+  /// As many requests as a day allows; see
+  /// [BoardFailureException.retryAfter].
+  requestLimit,
+  cannotAddSelf,
+  alreadyFriends,
+
+  /// This user blocked them.
+  userBlocked,
+
+  /// This user has as many friends as they can have, or the other one has.
+  friendLimit,
+  friendLimitOther,
+
+  /// The request was cancelled or answered already.
+  requestNotFound,
+  notFriends,
+  alreadyMember,
+
+  /// An admin removed them: only an admin can invite them again.
+  removedByAdmin,
+
+  /// The invite has ended.
+  inviteNotFound,
+
   network,
   unknown,
 }

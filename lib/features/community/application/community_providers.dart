@@ -12,6 +12,7 @@ import '../../scrapbook/data/media_cache.dart';
 import '../data/community_repository.dart';
 import '../data/post_thumbnails.dart';
 import '../domain/post.dart';
+import '../domain/weekly_event.dart';
 
 final communityRepositoryProvider = Provider<CommunityRepository>(
   (ref) => SupabaseCommunityRepository(ref.watch(supabaseClientProvider)),
@@ -164,6 +165,71 @@ final postListProvider =
       retry: _noRetry,
     );
 
+/// The event of this week; null when there is none. Read again when the app
+/// comes back to the foreground: the week may be over.
+final currentEventProvider = FutureProvider<CurrentEvent?>((ref) {
+  final lifecycle = AppLifecycleListener(onResume: ref.invalidateSelf);
+  ref.onDispose(lifecycle.dispose);
+  return ref.watch(communityRepositoryProvider).currentEvent();
+}, retry: _noRetry);
+
+/// The past events loaded so far, newest first.
+class PastEvents {
+  const PastEvents({
+    required this.events,
+    required this.hasMore,
+    this.loadingMore = false,
+  });
+
+  final List<WeeklyEvent> events;
+  final bool hasMore;
+  final bool loadingMore;
+}
+
+class PastEventsNotifier extends AsyncNotifier<PastEvents> {
+  @override
+  Future<PastEvents> build() async {
+    if (ref.watch(authUserIdProvider) == null) {
+      return const PastEvents(events: [], hasMore: false);
+    }
+    return _with(
+      const [],
+      await ref.watch(communityRepositoryProvider).pastEvents(),
+    );
+  }
+
+  static PastEvents _with(List<WeeklyEvent> known, List<WeeklyEvent> page) =>
+      PastEvents(
+        events: [...known, ...page],
+        hasMore: page.length == kPastEventsPageSize,
+      );
+
+  /// Returns false when it failed; it can be tried again then.
+  Future<bool> loadMore() async {
+    final current = state.value;
+    if (current == null || !current.hasMore || current.loadingMore) return true;
+    state = AsyncData(
+      PastEvents(events: current.events, hasMore: true, loadingMore: true),
+    );
+    try {
+      final page = await ref
+          .read(communityRepositoryProvider)
+          .pastEvents(after: current.events.last);
+      if (ref.mounted) state = AsyncData(_with(current.events, page));
+      return true;
+    } on Object {
+      if (ref.mounted) state = AsyncData(current);
+      return false;
+    }
+  }
+}
+
+final pastEventsProvider =
+    AsyncNotifierProvider.autoDispose<PastEventsNotifier, PastEvents>(
+      PastEventsNotifier.new,
+      retry: _noRetry,
+    );
+
 /// The drawing of a post, for its own screen.
 final postStrokesProvider = FutureProvider.autoDispose
     .family<List<Stroke>, String>(
@@ -273,9 +339,10 @@ class CommunityActions {
   Future<BoardFailureException?> publish(
     WorkRef work, {
     required bool showName,
+    String? eventWeek,
   }) async {
     final error = await _try(
-      () => _repository.publish(work, showName: showName),
+      () => _repository.publish(work, showName: showName, eventWeek: eventWeek),
     );
     switch (error?.failure) {
       case null:
@@ -284,6 +351,11 @@ class CommunityActions {
           ..invalidate(postListProvider(PostList.mine))
           ..invalidate(boardPostsProvider(work.boardId))
           ..invalidate(progressProvider);
+        if (eventWeek != null) {
+          _ref.invalidate(postListProvider(PostList.event(eventWeek)));
+        }
+      case BoardFailure.eventOver:
+        _ref.invalidate(currentEventProvider);
       case BoardFailure.alreadyPublished || BoardFailure.workWithdrawn:
         _ref.invalidate(boardPostsProvider(work.boardId));
       case _:

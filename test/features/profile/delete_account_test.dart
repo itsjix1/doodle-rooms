@@ -15,6 +15,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../helpers/fake_auth_repository.dart';
 import '../../helpers/fake_community.dart';
+import '../../helpers/fake_ideas.dart';
 import '../../helpers/fake_scrapbook.dart';
 import '../../helpers/fake_strokes_repository.dart';
 import '../../helpers/memory_room_tips_store.dart';
@@ -32,6 +33,7 @@ void main() {
   late FakeAuthRepository auth;
   late MemoryDraftStore drafts;
   late MemoryRoomTipsStore tips;
+  late MemoryDismissedIdeaStore ideas;
   late FakeScrapbook scrapbook;
   late MemoryMediaCache media;
   late FakeCommunity community;
@@ -47,6 +49,8 @@ void main() {
     tips = MemoryRoomTipsStore()
       ..seen.addAll(['user-1', 'user-2'])
       ..seenChallenge.addAll(['user-1', 'user-2']);
+    ideas = MemoryDismissedIdeaStore()
+      ..days.addAll({'user-1': '2026-12-22', 'user-2': '2026-12-22'});
     scrapbook = FakeScrapbook();
     media = scrapbook.cache..files['b1/photo.jpg'] = Uint8List(1);
     community = FakeCommunity()..cache.files['posts/p1.png'] = Uint8List(1);
@@ -56,6 +60,7 @@ void main() {
     expect(drafts.drafts.keys, [otherDraft]);
     expect(tips.seen, {'user-2'});
     expect(tips.seenChallenge, {'user-2'});
+    expect(ideas.days.keys, ['user-2']);
     expect(media.files, isEmpty);
     expect(community.cache.files, isEmpty);
   }
@@ -63,6 +68,7 @@ void main() {
   void expectDeviceUntouched() {
     expect(drafts.drafts.keys, [myDraft, otherDraft]);
     expect(tips.seen, {'user-1', 'user-2'});
+    expect(ideas.days.keys, ['user-1', 'user-2']);
     expect(media.files, hasLength(1));
     expect(community.cache.files, hasLength(1));
   }
@@ -72,6 +78,7 @@ void main() {
       auth: auth,
       drafts: drafts,
       tips: tips,
+      ideas: ideas,
       media: media,
       thumbnails: community.cache,
     );
@@ -145,6 +152,7 @@ void main() {
         repository: auth,
         drafts: drafts,
         tips: tips,
+        dismissedIdeas: ideas,
         scrapbook: scrapbook,
         community: community,
         locale: locale,

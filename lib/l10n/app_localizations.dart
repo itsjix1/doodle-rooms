@@ -4417,6 +4417,462 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Whisper of ink'**
   String get titleInk;
+
+  /// Title of the card on Home with the same drawing idea for everyone.
+  ///
+  /// In en, this message translates to:
+  /// **'Idea of the day'**
+  String get dailyIdeaTitle;
+
+  /// Opens a private board with the idea of the day.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw it alone'**
+  String get dailyIdeaAlone;
+
+  /// Opens the form for a new board with the idea of the day.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw it with others'**
+  String get dailyIdeaTogether;
+
+  /// Button that takes the idea of the day off Home.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide this idea'**
+  String get dailyIdeaDismiss;
+
+  /// The idea a board was opened with, shown above the canvas.
+  ///
+  /// In en, this message translates to:
+  /// **'Idea: {text}'**
+  String boardIdeaLabel(String text);
+
+  /// Under the title of the form for a board with the idea of the day.
+  ///
+  /// In en, this message translates to:
+  /// **'A free canvas with the idea of the day.'**
+  String get createIdeaSubtitle;
+
+  /// The idea of the day is too old to open a board with.
+  ///
+  /// In en, this message translates to:
+  /// **'This idea is from an earlier day. Go back home for a newer one.'**
+  String get ideaErrorNotAvailable;
+
+  /// Tab of the community with the event of the week. Keep it short.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly event'**
+  String get eventTab;
+
+  /// Above the theme of the weekly event.
+  ///
+  /// In en, this message translates to:
+  /// **'This week\'s theme'**
+  String get eventThemeLabel;
+
+  /// Until the weekly event ends.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =1{1 day left} other{{days} days left}}'**
+  String eventDaysLeft(int days);
+
+  /// Until the weekly event ends, on its last day.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours, plural, =1{1 hour left} other{{hours} hours left}}'**
+  String eventHoursLeft(int hours);
+
+  /// Until the weekly event ends.
+  ///
+  /// In en, this message translates to:
+  /// **'Less than an hour left'**
+  String get eventLastHour;
+
+  /// How to take part in the weekly event.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw it on any board, then add it to the event when you publish.'**
+  String get eventHowTo;
+
+  /// The weekly event has no posts.
+  ///
+  /// In en, this message translates to:
+  /// **'No drawings yet'**
+  String get eventEmpty;
+
+  /// The weekly event has no posts.
+  ///
+  /// In en, this message translates to:
+  /// **'Drawings people add to the event show up here.'**
+  String get eventEmptyMessage;
+
+  /// There is no weekly event.
+  ///
+  /// In en, this message translates to:
+  /// **'No event right now'**
+  String get eventNone;
+
+  /// There is no weekly event.
+  ///
+  /// In en, this message translates to:
+  /// **'Come back later for a new theme.'**
+  String get eventNoneMessage;
+
+  /// Loading the weekly event failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load the event'**
+  String get eventError;
+
+  /// Button and title of the list of earlier weekly events.
+  ///
+  /// In en, this message translates to:
+  /// **'Past events'**
+  String get eventPast;
+
+  /// The list of earlier weekly events is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'No past events yet'**
+  String get eventPastEmpty;
+
+  /// The list of earlier weekly events is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'An event shows up here when its week is over.'**
+  String get eventPastEmptyMessage;
+
+  /// Loading the earlier weekly events failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load the past events'**
+  String get eventPastError;
+
+  /// Loads more past events.
+  ///
+  /// In en, this message translates to:
+  /// **'Show older ones'**
+  String get eventPastMore;
+
+  /// When a past weekly event was.
+  ///
+  /// In en, this message translates to:
+  /// **'{weeks, plural, =1{Last week} other{{weeks} weeks ago}}'**
+  String eventWeeksAgo(int weeks);
+
+  /// Switch when publishing a drawing. The theme is shown under it.
+  ///
+  /// In en, this message translates to:
+  /// **'Add it to this week\'s event'**
+  String get eventPublishSwitch;
+
+  /// The week of the event ended.
+  ///
+  /// In en, this message translates to:
+  /// **'This event is over. You can still publish without it.'**
+  String get eventErrorOver;
+
+  /// Title of the screen with friends, requests and invites.
+  ///
+  /// In en, this message translates to:
+  /// **'Friends'**
+  String get friendsTitle;
+
+  /// Read by screen readers for the friends button with a badge: requests and invites.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Friends, 1 waiting for an answer} other{Friends, {count} waiting for an answer}}'**
+  String friendsWaitingLabel(int count);
+
+  /// Loading the friends failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load your friends'**
+  String get friendsError;
+
+  /// The list of friends is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'No friends yet'**
+  String get friendsEmpty;
+
+  /// The list of friends is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Add someone by their exact username, or open their profile on a board you share.'**
+  String get friendsEmptyMessage;
+
+  /// Label of the field for the username of a new friend.
+  ///
+  /// In en, this message translates to:
+  /// **'Add by username'**
+  String get friendAddLabel;
+
+  /// Hint in the field for the username of a new friend.
+  ///
+  /// In en, this message translates to:
+  /// **'The exact username'**
+  String get friendAddHint;
+
+  /// Asks somebody to be friends.
+  ///
+  /// In en, this message translates to:
+  /// **'Add friend'**
+  String get friendAdd;
+
+  /// After asking somebody to be friends.
+  ///
+  /// In en, this message translates to:
+  /// **'Request sent.'**
+  String get friendRequestSent;
+
+  /// They had asked too, or their request was accepted.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re friends now.'**
+  String get friendsNow;
+
+  /// Section of the friends screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Board invites'**
+  String get friendSectionInvites;
+
+  /// Section of the friends screen: people who asked this user.
+  ///
+  /// In en, this message translates to:
+  /// **'Requests'**
+  String get friendSectionReceived;
+
+  /// Section of the friends screen: people this user asked.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for an answer'**
+  String get friendSectionSent;
+
+  /// Section of the friends screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked'**
+  String get friendSectionBlocked;
+
+  /// Accepts a friend request.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get friendAccept;
+
+  /// Declines a friend request or an invite. The other one is not told.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline'**
+  String get friendDecline;
+
+  /// Takes back a friend request.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel request'**
+  String get friendCancelRequest;
+
+  /// Ends a friendship.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove friend'**
+  String get friendRemove;
+
+  /// Confirmation title.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name} from your friends?'**
+  String friendRemoveTitle(String name);
+
+  /// Confirmation of ending a friendship.
+  ///
+  /// In en, this message translates to:
+  /// **'They aren\'t told. You can send a new request later.'**
+  String get friendRemoveMessage;
+
+  /// Confirms ending a friendship.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get friendRemoveConfirm;
+
+  /// Blocks somebody.
+  ///
+  /// In en, this message translates to:
+  /// **'Block'**
+  String get friendBlock;
+
+  /// Confirmation title.
+  ///
+  /// In en, this message translates to:
+  /// **'Block {name}?'**
+  String friendBlockTitle(String name);
+
+  /// What blocking somebody does.
+  ///
+  /// In en, this message translates to:
+  /// **'You stop being friends, and neither of you can send the other requests or invites. Random join won\'t bring you together. They aren\'t told. Boards you already share stay as they are.'**
+  String get friendBlockMessage;
+
+  /// Ends blocking somebody.
+  ///
+  /// In en, this message translates to:
+  /// **'Unblock'**
+  String get friendUnblock;
+
+  /// After blocking somebody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is blocked.'**
+  String friendBlocked(String name);
+
+  /// On the profile of a friend.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re friends'**
+  String get friendIsFriend;
+
+  /// Tooltip of the menu of a friend.
+  ///
+  /// In en, this message translates to:
+  /// **'Actions for {name}'**
+  String friendMenuLabel(String name);
+
+  /// Menu item of a private room and title of its sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite friends'**
+  String get inviteFriends;
+
+  /// Invites a friend to a board.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite'**
+  String get inviteSend;
+
+  /// A friend was already invited to this board.
+  ///
+  /// In en, this message translates to:
+  /// **'Invited'**
+  String get inviteSent;
+
+  /// A friend who is a member of this board.
+  ///
+  /// In en, this message translates to:
+  /// **'On this board'**
+  String get inviteInRoom;
+
+  /// The sheet for inviting friends is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Friends you add show up here, so you can invite them in one tap.'**
+  String get inviteNoFriends;
+
+  /// Under the title of the sheet for inviting friends.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =1{An invite ends after 1 day, or with the board.} other{An invite ends after {days} days, or with the board.}}'**
+  String inviteSheetNote(int days);
+
+  /// Who sent an invite to a board.
+  ///
+  /// In en, this message translates to:
+  /// **'From {name}'**
+  String inviteFrom(String name);
+
+  /// Accepts an invite to a board.
+  ///
+  /// In en, this message translates to:
+  /// **'Join'**
+  String get inviteJoin;
+
+  /// Nobody has this username, or they cannot be asked. Must not say which.
+  ///
+  /// In en, this message translates to:
+  /// **'This user isn\'t available. Check the username.'**
+  String get friendErrorUnavailable;
+
+  /// Limit on looking up usernames.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many names that were not found. Try again in {minutes, plural, =1{1 minute} other{{minutes} minutes}}.'**
+  String friendErrorLookups(int minutes);
+
+  /// Limit on friend requests.
+  ///
+  /// In en, this message translates to:
+  /// **'You can send {max} requests a day. Try again in {hours, plural, =1{1 hour} other{{hours} hours}}.'**
+  String friendErrorRequestLimit(int max, int hours);
+
+  /// The user tried to add themselves.
+  ///
+  /// In en, this message translates to:
+  /// **'This is your own username.'**
+  String get friendErrorSelf;
+
+  /// Asking somebody who is a friend.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re already friends.'**
+  String get friendErrorAlready;
+
+  /// Asking somebody this user blocked.
+  ///
+  /// In en, this message translates to:
+  /// **'You blocked this user. Unblock them first.'**
+  String get friendErrorBlocked;
+
+  /// Limit on friends.
+  ///
+  /// In en, this message translates to:
+  /// **'You have {max} friends, which is the most possible.'**
+  String friendErrorLimit(int max);
+
+  /// The other user has as many friends as possible.
+  ///
+  /// In en, this message translates to:
+  /// **'They can\'t add more friends.'**
+  String get friendErrorLimitOther;
+
+  /// The friend request was cancelled or answered already.
+  ///
+  /// In en, this message translates to:
+  /// **'This request is no longer there.'**
+  String get friendErrorRequestGone;
+
+  /// Inviting somebody who is no friend.
+  ///
+  /// In en, this message translates to:
+  /// **'You can only invite friends.'**
+  String get friendErrorNotFriends;
+
+  /// Inviting a member of the board.
+  ///
+  /// In en, this message translates to:
+  /// **'Already on this board.'**
+  String get inviteErrorMember;
+
+  /// Inviting somebody who was removed from the board.
+  ///
+  /// In en, this message translates to:
+  /// **'An admin removed them from this board. Only an admin can invite them.'**
+  String get inviteErrorRemoved;
+
+  /// Accepting an invite that is no longer valid.
+  ///
+  /// In en, this message translates to:
+  /// **'This invite has ended.'**
+  String get inviteErrorGone;
+
+  /// A title users can wear next to their name. Same text as in the database.
+  ///
+  /// In en, this message translates to:
+  /// **'Guest of the weeks'**
+  String get titleWeeks;
 }
 
 class _AppLocalizationsDelegate

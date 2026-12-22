@@ -7,6 +7,7 @@ import '../../../auth/application/auth_providers.dart';
 import '../../../boards/domain/board_failure.dart';
 import '../../../challenge/presentation/challenge_widgets.dart'
     show challengePrimaryStyle, showChallengeSheet;
+import '../../../progress/presentation/progress_messages.dart';
 import '../../application/community_providers.dart';
 import '../../domain/post.dart';
 import '../community_messages.dart';
@@ -83,7 +84,8 @@ class PublishWorkButton extends ConsumerWidget {
   }
 }
 
-/// What publishing means, and the choice to show one's own name. Closes once
+/// What publishing means, and the choices to show one's own name and to take
+/// part in the event of the week. Closes once
 /// the work is published: the button under it says so then.
 class PublishSheet extends ConsumerStatefulWidget {
   const PublishSheet({super.key, required this.work});
@@ -102,17 +104,23 @@ class PublishSheet extends ConsumerStatefulWidget {
 
 class _PublishSheetState extends ConsumerState<PublishSheet> {
   bool _showName = false;
+  bool _inEvent = false;
   bool _busy = false;
   BoardFailureException? _error;
 
   Future<void> _publish() async {
+    final event = ref.read(currentEventProvider).value?.event;
     setState(() {
       _busy = true;
       _error = null;
     });
     final error = await ref
         .read(communityActionsProvider)
-        .publish(widget.work, showName: _showName);
+        .publish(
+          widget.work,
+          showName: _showName,
+          eventWeek: _inEvent ? event?.week : null,
+        );
     if (!mounted) return;
     if (error == null) {
       Navigator.of(context).pop();
@@ -121,6 +129,8 @@ class _PublishSheetState extends ConsumerState<PublishSheet> {
     setState(() {
       _busy = false;
       _error = error;
+      // There may be a new event now, which nobody chose.
+      if (error.failure == BoardFailure.eventOver) _inEvent = false;
     });
   }
 
@@ -128,6 +138,7 @@ class _PublishSheetState extends ConsumerState<PublishSheet> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final textTheme = Theme.of(context).textTheme;
+    final event = ref.watch(currentEventProvider).value;
     final alone = widget.work.drawingId != null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -157,6 +168,17 @@ class _PublishSheetState extends ConsumerState<PublishSheet> {
               ? null
               : (value) => setState(() => _showName = value),
         ),
+        if (event != null && !event.isOver())
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            activeTrackColor: AppColors.teal,
+            title: Text(l10n.eventPublishSwitch),
+            subtitle: Text(l10n.textOf(event.event.theme)),
+            value: _inEvent,
+            onChanged: _busy
+                ? null
+                : (value) => setState(() => _inEvent = value),
+          ),
         const Align(
           alignment: AlignmentDirectional.centerStart,
           child: RulesLink(),

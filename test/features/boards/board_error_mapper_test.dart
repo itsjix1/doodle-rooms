@@ -100,6 +100,23 @@ void main() {
         'achievement_locked': BoardFailure.rewardLocked,
         'showcase_limit': BoardFailure.showcaseLimit,
         'showcase_not_visible': BoardFailure.memberNotFound,
+        'idea_not_available': BoardFailure.ideaNotAvailable,
+        'event_over': BoardFailure.eventOver,
+        'event_not_found': BoardFailure.eventOver,
+        'user_unavailable': BoardFailure.userUnavailable,
+        'too_many_lookups': BoardFailure.tooManyLookups,
+        'request_limit': BoardFailure.requestLimit,
+        'cannot_add_self': BoardFailure.cannotAddSelf,
+        'already_friends': BoardFailure.alreadyFriends,
+        'user_blocked': BoardFailure.userBlocked,
+        'friend_limit': BoardFailure.friendLimit,
+        'friend_limit_other': BoardFailure.friendLimitOther,
+        'request_not_found': BoardFailure.requestNotFound,
+        'not_friends': BoardFailure.notFriends,
+        'invite_private_only': BoardFailure.invalidSettings,
+        'already_member': BoardFailure.alreadyMember,
+        'removed_by_admin': BoardFailure.removedByAdmin,
+        'invite_not_found': BoardFailure.inviteNotFound,
       };
       expect(boardRpcErrorCodes, expected);
       expected.forEach((code, failure) {
@@ -160,6 +177,8 @@ void main() {
     );
     expect(waitOf('too_many_attempts', '431'), const Duration(seconds: 431));
     expect(waitOf('report_limit', '60'), const Duration(minutes: 1));
+    expect(waitOf('too_many_lookups', '90'), const Duration(seconds: 90));
+    expect(waitOf('request_limit', '3600'), const Duration(hours: 1));
     expect(waitOf('deletion_cooldown', '86400'), const Duration(days: 1));
     expect(waitOf('too_many_attempts', null), isNull);
     expect(waitOf('too_many_attempts', 'soon'), isNull);

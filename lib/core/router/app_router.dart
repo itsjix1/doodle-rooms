@@ -22,8 +22,10 @@ import '../../features/boards/presentation/join_board_screen.dart';
 import '../../features/boards/presentation/quick_match_screen.dart';
 import '../../features/canvas/presentation/practice_canvas_screen.dart';
 import '../../features/community/presentation/community_screen.dart';
+import '../../features/community/presentation/event_views.dart';
 import '../../features/community/presentation/inbox_screen.dart';
 import '../../features/community/presentation/my_posts_screen.dart';
+import '../../features/friends/presentation/friends_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
 import '../../features/progress/presentation/achievements_screen.dart';
@@ -167,7 +169,12 @@ final routerProvider = Provider<GoRouter>((ref) {
           final visibility = BoardVisibility.fromName(
             state.uri.queryParameters[AppRoutes.visibilityParam],
           );
-          return CreateBoardScreen(initialVisibility: visibility);
+          return CreateBoardScreen(
+            initialVisibility: visibility,
+            withIdea: state.uri.queryParameters.containsKey(
+              AppRoutes.ideaParam,
+            ),
+          );
         },
       ),
       GoRoute(
@@ -199,6 +206,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.rewards,
         builder: (context, state) => const RewardsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.friends,
+        builder: (context, state) => const FriendsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.pastEvents,
+        builder: (context, state) => const PastEventsScreen(),
       ),
       GoRoute(
         path: AppRoutes.account,

@@ -6,6 +6,9 @@ import 'package:doodle_rooms/features/canvas/domain/stroke.dart';
 import 'package:doodle_rooms/features/community/data/community_repository.dart';
 import 'package:doodle_rooms/features/community/data/post_thumbnails.dart';
 import 'package:doodle_rooms/features/community/domain/post.dart';
+import 'package:doodle_rooms/features/community/domain/weekly_event.dart';
+import 'package:doodle_rooms/features/progress/domain/progress.dart'
+    show Bilingual;
 
 import 'fake_challenge.dart' show testStroke;
 import 'fake_scrapbook.dart';
@@ -25,6 +28,7 @@ class FakePost {
     this.work,
     this.publisherId,
     this.idea,
+    this.eventWeek,
   });
 
   final String id;
@@ -33,6 +37,7 @@ class FakePost {
   final WorkRef? work;
   final String? publisherId;
   final PostIdea? idea;
+  final String? eventWeek;
 
   /// Display names by user id.
   final Map<String, String> artists;
@@ -75,6 +80,21 @@ class FakePost {
   );
 }
 
+/// An event that ends [left] from now, or ended that long ago.
+WeeklyEvent fakeEvent({
+  String week = '2026-12-21',
+  Duration left = const Duration(days: 5, hours: 3),
+  Bilingual theme = const Bilingual('ما يراه القمر', 'What the moon sees'),
+}) {
+  final endsAt = DateTime.now().add(left);
+  return WeeklyEvent(
+    week: week,
+    theme: theme,
+    startsAt: endsAt.subtract(const Duration(days: 7)),
+    endsAt: endsAt,
+  );
+}
+
 /// The community in memory, with the rules of the database. Several users
 /// can share one through [as].
 class FakeCommunityServer {
@@ -94,6 +114,15 @@ class FakeCommunityServer {
   /// When set, reactions wait for it.
   Completer<void>? reactionGate;
 
+  /// The event of this week; none unless a test sets one.
+  WeeklyEvent? event;
+
+  /// Newest first.
+  final List<WeeklyEvent> pastEvents = [];
+
+  /// Reading the events fails with it until it is cleared.
+  BoardFailure? eventFailure;
+
   final List<String> calls = [];
   final List<({PostList list, String? afterId, int limit})> pages = [];
   var _next = 1;
@@ -112,6 +141,7 @@ class FakeCommunityServer {
     PostIdea? idea,
     WorkRef? work,
     String? publisherId,
+    String? eventWeek,
   }) {
     final post = FakePost(
       id: 'post-${_next++}',
@@ -121,6 +151,7 @@ class FakeCommunityServer {
       work: work,
       publisherId: publisherId ?? artists.keys.first,
       idea: idea,
+      eventWeek: eventWeek,
     )..named.addAll(named);
     posts.add(post);
     return post;
@@ -194,6 +225,10 @@ class FakeCommunityRepository implements CommunityRepository {
               PostList.mine =>
                 post.artists.containsKey(userId) &&
                     post.status != PostStatus.withdrawn,
+              PostList(:final week) =>
+                post.eventWeek == week &&
+                    post.status == PostStatus.published &&
+                    !post.hiddenBy.contains(userId),
             })
               post.seenBy(userId),
         ]..sort((a, b) {
@@ -223,8 +258,33 @@ class FakeCommunityRepository implements CommunityRepository {
   }
 
   @override
-  Future<void> publish(WorkRef work, {required bool showName}) async {
+  Future<CurrentEvent?> currentEvent() async {
+    if (server.eventFailure case final failure?) _fail(failure);
+    final event = server.event;
+    return event == null
+        ? null
+        : CurrentEvent(event: event, clockOffset: Duration.zero);
+  }
+
+  @override
+  Future<List<WeeklyEvent>> pastEvents({WeeklyEvent? after}) async {
+    if (server.eventFailure case final failure?) _fail(failure);
+    final start = after == null
+        ? 0
+        : server.pastEvents.indexWhere((e) => e.week == after.week) + 1;
+    return server.pastEvents.skip(start).take(kPastEventsPageSize).toList();
+  }
+
+  @override
+  Future<void> publish(
+    WorkRef work, {
+    required bool showName,
+    String? eventWeek,
+  }) async {
     final user = _user('publish');
+    if (eventWeek != null && eventWeek != server.event?.week) {
+      _fail(BoardFailure.eventOver);
+    }
     final artists = server.works[work];
     if (artists == null) _fail(BoardFailure.notPublishable);
     final known = server.posts.where((p) => p.work == work).firstOrNull;
@@ -246,6 +306,7 @@ class FakeCommunityRepository implements CommunityRepository {
       age: Duration.zero,
       work: work,
       publisherId: user,
+      eventWeek: eventWeek,
     );
     server.sendNotices(post);
   }

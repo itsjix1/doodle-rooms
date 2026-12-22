@@ -7,27 +7,34 @@ import '../../avatar/presentation/avatar_view.dart';
 import '../../boards/domain/board.dart';
 import '../../challenge/presentation/challenge_widgets.dart'
     show showChallengeSheet;
+import '../../friends/domain/friends.dart';
+import '../../friends/presentation/person_widgets.dart';
 import '../application/progress_providers.dart';
 import 'widgets/progress_widgets.dart';
 
 /// Opens the profile of a member of a board both are on.
 Future<void> showMemberProfile(BuildContext context, BoardMember member) =>
+    showPersonProfile(context, Person.ofMember(member));
+
+/// Opens the profile of a friend, or of a member of a board both are on.
+Future<void> showPersonProfile(BuildContext context, Person person) =>
     showChallengeSheet<void>(
       context,
-      builder: (_) => MemberProfile(member: member),
+      builder: (_) => PersonProfile(person: person),
     );
 
-/// Who a member is: picture, title, level and the achievements they picked.
-class MemberProfile extends ConsumerWidget {
-  const MemberProfile({super.key, required this.member});
+/// Who somebody is: picture, title, level and the achievements they picked,
+/// and what this user can do about them.
+class PersonProfile extends ConsumerWidget {
+  const PersonProfile({super.key, required this.person});
 
-  final BoardMember member;
+  final Person person;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final textTheme = Theme.of(context).textTheme;
-    final state = ref.watch(profileShowcaseProvider(member.userId));
+    final state = ref.watch(profileShowcaseProvider(person.userId));
     final profile = state.value;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -37,13 +44,13 @@ class MemberProfile extends ConsumerWidget {
         ExcludeSemantics(
           child: Center(
             child: AvatarView(
-              avatar: member.avatar,
-              color: member.avatarColor,
-              name: member.displayName,
+              avatar: person.avatar,
+              color: person.avatarColor,
+              name: person.displayName,
               size: 88,
               border: Border.all(color: AppColors.surface, width: 3),
               // Newer than what the room knows.
-              frame: profile == null ? member.frame : profile.frame,
+              frame: profile == null ? person.frame : profile.frame,
             ),
           ),
         ),
@@ -51,13 +58,13 @@ class MemberProfile extends ConsumerWidget {
         Semantics(
           header: true,
           child: Text(
-            member.displayName,
+            person.displayName,
             textAlign: TextAlign.center,
             style: textTheme.titleLarge,
           ),
         ),
         WornTitle(
-          profile == null ? member.title : profile.title,
+          profile == null ? person.title : profile.title,
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: 20),
@@ -74,7 +81,7 @@ class MemberProfile extends ConsumerWidget {
                 Text(l10n.memberProfileError),
                 TextButton(
                   onPressed: () =>
-                      ref.invalidate(profileShowcaseProvider(member.userId)),
+                      ref.invalidate(profileShowcaseProvider(person.userId)),
                   child: Text(l10n.retry),
                 ),
               ],
@@ -82,6 +89,10 @@ class MemberProfile extends ConsumerWidget {
           )
         else
           const Center(child: CircularProgressIndicator()),
+        PersonActions(
+          person: person,
+          onGone: () => Navigator.of(context).pop(),
+        ),
         const SizedBox(height: 8),
       ],
     );

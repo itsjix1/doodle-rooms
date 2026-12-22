@@ -29,6 +29,8 @@ import '../../challenge/presentation/rounds_view.dart';
 import '../../community/application/community_providers.dart';
 import '../../community/domain/post.dart' show WorkRef;
 import '../../community/presentation/widgets/publish_work_button.dart';
+import '../../friends/presentation/invite_friends_sheet.dart';
+import '../../ideas/presentation/idea_widgets.dart';
 import '../../live/application/board_live_session.dart';
 import '../../live/application/live_providers.dart';
 import '../../live/application/live_diagnostics.dart';
@@ -70,6 +72,7 @@ import 'widgets/members_sheet.dart';
 
 enum _RoomAction {
   share,
+  invite,
   rounds,
   members,
   voteFinish,
@@ -1339,6 +1342,10 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
                         icon: const Icon(Icons.more_vert_rounded),
                         onSelected: (action) => switch (action) {
                           _RoomAction.share => _share(data.board),
+                          _RoomAction.invite => showInviteFriends(
+                            context,
+                            widget.boardId,
+                          ),
                           _RoomAction.rounds => showRounds(context, challenge!),
                           _RoomAction.members => _openMembers(),
                           _RoomAction.voteFinish => _voteFinish(),
@@ -1357,6 +1364,18 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
                                 title: Text(l10n.shareBoard),
                               ),
                             ),
+                            if (data.board.visibility ==
+                                BoardVisibility.private)
+                              PopupMenuItem(
+                                value: _RoomAction.invite,
+                                child: ListTile(
+                                  contentPadding: EdgeInsets.zero,
+                                  leading: const Icon(
+                                    Icons.person_add_alt_rounded,
+                                  ),
+                                  title: Text(l10n.inviteFriends),
+                                ),
+                              ),
                             if (challenge != null)
                               PopupMenuItem(
                                 value: _RoomAction.rounds,
@@ -1742,6 +1761,9 @@ class _RoomBody extends StatelessWidget {
               : room.members.where((m) => votes.contains(m.userId)).length,
         ),
         ?deletionBanner,
+        // Only free boards are opened with an idea.
+        if (room.board.type == BoardType.free)
+          BoardIdeaBar(boardId: room.board.id),
         if (room.board.type == BoardType.challenge)
           Expanded(
             child: switch (challenge) {

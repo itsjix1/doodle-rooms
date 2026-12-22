@@ -11,6 +11,9 @@ import '../../auth/presentation/account_gate.dart';
 import '../../avatar/domain/avatar.dart';
 import '../../boards/application/boards_providers.dart';
 import '../../community/application/community_providers.dart';
+import '../../friends/application/friends_providers.dart';
+import '../../ideas/application/daily_idea_providers.dart';
+import '../../ideas/presentation/idea_widgets.dart';
 import 'widgets/create_board_card.dart';
 import 'widgets/guest_boards_prompt.dart';
 import 'widgets/home_header.dart';
@@ -43,6 +46,8 @@ class HomeScreen extends ConsumerWidget {
           try {
             ref
               ..invalidate(noticesProvider)
+              ..invalidate(waitingCountProvider)
+              ..invalidate(dailyIdeaProvider)
               ..invalidate(myBoardsProvider);
             await ref.read(myBoardsProvider.future);
           } catch (_) {
@@ -65,11 +70,16 @@ class HomeScreen extends ConsumerWidget {
               avatar: profile?.avatar ?? Avatar.none,
               avatarColor: profile?.avatarColor ?? AppColors.lavender,
               frame: profile?.frame,
+              waitingCount: ref.watch(waitingCountProvider).value ?? 0,
+              onFriendsPressed: isGuest
+                  ? null
+                  : () => context.push(AppRoutes.friends),
               unreadNotifications: ref.watch(unseenNoticesProvider),
               onNotificationsPressed: () =>
                   openGated(AppRoutes.inbox, push: true),
             ),
             const SizedBox(height: 24),
+            const DailyIdeaCard(),
             CreateBoardCard(
               onCreate: () => openGated(AppRoutes.create, push: true),
             ),

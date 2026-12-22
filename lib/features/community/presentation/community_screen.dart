@@ -8,10 +8,12 @@ import '../../../core/widgets/floating_nav_bar.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../auth/application/auth_providers.dart';
 import '../data/community_repository.dart';
+import 'event_views.dart';
 import 'widgets/post_grid.dart';
 
-/// What people published, newest first or the week's favourites. Open to
-/// guests; reacting, hiding and reporting ask for an account.
+/// What people published, newest first or the week's favourites, and the event
+/// of the week. Open to guests; reacting, hiding and reporting ask for an
+/// account.
 class CommunityScreen extends ConsumerWidget {
   const CommunityScreen({super.key});
 
@@ -24,7 +26,7 @@ class CommunityScreen extends ConsumerWidget {
     return SafeArea(
       bottom: false,
       child: DefaultTabController(
-        length: 2,
+        length: 3,
         child: Column(
           children: [
             Padding(
@@ -70,6 +72,12 @@ class CommunityScreen extends ConsumerWidget {
                     child: Text(l10n.communityTop),
                   ),
                 ),
+                Tab(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(l10n.eventTab),
+                  ),
+                ),
               ],
             ),
             Expanded(
@@ -87,6 +95,7 @@ class CommunityScreen extends ConsumerWidget {
                     emptyMessage: l10n.communityEmptyTopMessage,
                     bottomPadding: bottom,
                   ),
+                  EventTab(bottomPadding: bottom),
                 ],
               ),
             ),

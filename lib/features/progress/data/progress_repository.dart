@@ -20,7 +20,8 @@ abstract interface class ProgressRepository {
   /// Picks the achievements on the user's profile, at most [kMaxShowcase].
   Future<void> setShowcase(List<String> achievementIds);
 
-  /// The profile of the user, or of someone they share a board with.
+  /// The profile of the user, of a friend, or of someone they share a board
+  /// with.
   Future<ProfileShowcase> fetchShowcase(String userId);
 }
 

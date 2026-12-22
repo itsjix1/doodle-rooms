@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/theme/app_colors.dart';
 
 /// The decorations around an avatar. The [id] is that of the reward (see
-/// `supabase/migrations/*_achievements_rewards.sql`).
+/// `supabase/migrations/*_achievements_rewards.sql` and `*_weekly_events.sql`).
 enum AvatarFrame {
   pencil('frame_pencil'),
   dots('frame_dots'),
@@ -14,7 +14,8 @@ enum AvatarFrame {
   zigzag('frame_zigzag'),
   scallop('frame_scallop'),
   confetti('frame_confetti'),
-  aurora('frame_aurora');
+  aurora('frame_aurora'),
+  bunting('frame_bunting');
 
   const AvatarFrame(this.id);
 
@@ -59,6 +60,8 @@ class AvatarFramePainter extends CustomPainter {
         _confetti(canvas);
       case AvatarFrame.aurora:
         _aurora(canvas);
+      case AvatarFrame.bunting:
+        _bunting(canvas);
     }
     canvas.restore();
   }
@@ -228,6 +231,28 @@ class AvatarFramePainter extends CustomPainter {
         _fill(AppColors.white),
       );
     }
+  }
+
+  /// Little flags on a string.
+  static void _bunting(Canvas canvas) {
+    const colors = [
+      AppColors.teal,
+      AppColors.mustard,
+      AppColors.pink,
+      AppColors.lavenderDark,
+    ];
+    const count = 16;
+    for (var i = 0; i < count; i++) {
+      canvas.drawPath(
+        Path()..addPolygon([
+          _at((i - 0.42) / count, 1.05),
+          _at(i / count, 1.26),
+          _at((i + 0.42) / count, 1.05),
+        ], true),
+        _fill(colors[i % colors.length]),
+      );
+    }
+    canvas.drawCircle(Offset.zero, 1.05, _line(AppColors.ink, 0.045));
   }
 
   @override

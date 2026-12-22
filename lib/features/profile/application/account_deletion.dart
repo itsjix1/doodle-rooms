@@ -8,6 +8,8 @@ import '../../boards/data/room_tips_store.dart';
 import '../../canvas/application/canvas_providers.dart';
 import '../../canvas/data/draft_store.dart';
 import '../../community/application/community_providers.dart';
+import '../../ideas/application/daily_idea_providers.dart';
+import '../../ideas/data/dismissed_idea_store.dart';
 import '../../scrapbook/application/scrapbook_providers.dart';
 import '../../scrapbook/data/media_cache.dart';
 
@@ -16,6 +18,7 @@ final accountDeletionProvider = Provider<AccountDeletion>(
     auth: ref.watch(authRepositoryProvider),
     drafts: ref.watch(draftStoreProvider),
     tips: ref.watch(roomTipsStoreProvider),
+    ideas: ref.watch(dismissedIdeaStoreProvider),
     media: ref.watch(mediaCacheProvider),
     thumbnails: ref.watch(thumbnailCacheProvider),
   ),
@@ -27,6 +30,7 @@ class AccountDeletion {
     required this._auth,
     required this._drafts,
     required this._tips,
+    required this._ideas,
     required this._media,
     required this._thumbnails,
   });
@@ -34,6 +38,7 @@ class AccountDeletion {
   final AuthRepository _auth;
   final DraftStore _drafts;
   final RoomTipsStore _tips;
+  final DismissedIdeaStore _ideas;
   final MediaCache _media;
   final MediaCache _thumbnails;
 
@@ -60,6 +65,7 @@ class AccountDeletion {
     await _quietly(_auth.signOut);
     await _quietly(() => _drafts.clearUser(userId));
     await _quietly(() => _tips.forget(userId));
+    await _quietly(() => _ideas.forget(userId));
     await _quietly(_media.clear);
     await _quietly(_thumbnails.clear);
   }

@@ -21,12 +21,20 @@ class PostGrid extends ConsumerStatefulWidget {
     required this.emptyTitle,
     required this.emptyMessage,
     this.bottomPadding = 24,
+    this.header,
+    this.onRefresh,
   });
 
   final PostList list;
   final String emptyTitle;
   final String emptyMessage;
   final double bottomPadding;
+
+  /// Above the posts; scrolls with them.
+  final Widget? header;
+
+  /// Called when the user pulls down, for what belongs to the [header].
+  final VoidCallback? onRefresh;
 
   @override
   ConsumerState<PostGrid> createState() => _PostGridState();
@@ -42,6 +50,7 @@ class _PostGridState extends ConsumerState<PostGrid>
 
   Future<void> _refresh() async {
     final provider = postListProvider(widget.list);
+    widget.onRefresh?.call();
     ref.invalidate(provider);
     try {
       await ref.read(provider.future);
@@ -158,6 +167,8 @@ class _PostGridState extends ConsumerState<PostGrid>
           child: CustomScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
+              if (widget.header case final header?)
+                SliverToBoxAdapter(child: header),
               ...slivers,
               SliverToBoxAdapter(child: SizedBox(height: widget.bottomPadding)),
             ],

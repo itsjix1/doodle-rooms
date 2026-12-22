@@ -60,7 +60,7 @@ void main() {
       expect(find.text('Level 3'), findsOneWidget);
       expect(find.text('205 / 260 XP'), findsOneWidget);
       expect(find.text('55 XP to level 4'), findsOneWidget);
-      expect(find.text('3 of 16 unlocked'), findsOneWidget);
+      expect(find.text('3 of 19 unlocked'), findsOneWidget);
       expect(find.text('First board together'), findsOneWidget);
       expect(find.text('4 / 10'), findsOneWidget);
       expect(find.text('Reward: Petals'), findsOneWidget);
@@ -203,7 +203,7 @@ void main() {
       await open(tester, AppRoutes.boardPath(board.id), boards: boards);
       await tester.tap(find.byType(MemberAvatar).first);
       await tester.pumpAndSettle();
-      final sheet = find.byType(MemberProfile);
+      final sheet = find.byType(PersonProfile);
       expect(sheet, findsOneWidget);
       for (final text in ['Good company', 'Level 3', 'First board together']) {
         expect(

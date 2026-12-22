@@ -10,6 +10,8 @@ import 'package:doodle_rooms/features/canvas/application/canvas_providers.dart';
 import 'package:doodle_rooms/features/challenge/application/challenge_providers.dart';
 import 'package:doodle_rooms/features/community/application/community_providers.dart';
 import 'package:doodle_rooms/features/community/data/community_repository.dart';
+import 'package:doodle_rooms/features/friends/application/friends_providers.dart';
+import 'package:doodle_rooms/features/ideas/application/daily_idea_providers.dart';
 import 'package:doodle_rooms/features/live/application/live_providers.dart';
 import 'package:doodle_rooms/features/live/data/board_channel.dart';
 import 'package:doodle_rooms/features/progress/application/progress_providers.dart';
@@ -23,6 +25,8 @@ import 'fake_auth_repository.dart';
 import 'fake_boards_repository.dart';
 import 'fake_challenge.dart';
 import 'fake_community.dart';
+import 'fake_friends.dart';
+import 'fake_ideas.dart';
 import 'fake_progress.dart';
 import 'fake_realtime.dart';
 import 'fake_scrapbook.dart';
@@ -43,8 +47,10 @@ typedef SharedTexts = List<String>;
 /// [tips]; by default every user has already seen them. Voice uses the
 /// fakes of [voice], scrapbooks those of [scrapbook], and the rounds of
 /// challenges are played on [challenge]. Posts are those of [community]
-/// (or [communityRepository]). Levels and rewards are those of [progress]. The
-/// language is kept in [localeStore].
+/// (or [communityRepository]). Levels and rewards are those of [progress],
+/// friends and invites those of [friends], and the idea of the day is that of
+/// [ideas] unless it was dismissed in [dismissedIdeas]. The language is kept
+/// in [localeStore].
 ///
 /// With [transport], rooms use the app's real live channel
 /// ([SupabaseBoardChannel]) and its diagnostics over that Realtime server
@@ -65,6 +71,9 @@ Future<ProviderContainer> pumpApp(
   FakeCommunity? community,
   CommunityRepository? communityRepository,
   FakeProgressRepository? progress,
+  FakeFriendsRepository? friends,
+  FakeDailyIdeaRepository? ideas,
+  MemoryDismissedIdeaStore? dismissedIdeas,
   Locale? locale,
   MemoryLocaleStore? localeStore,
 }) async {
@@ -75,12 +84,20 @@ Future<ProviderContainer> pumpApp(
   final fakeVoice = voice ?? FakeVoice();
   final fakeScrapbook = scrapbook ?? FakeScrapbook();
   final fakeCommunity = community ?? FakeCommunity();
+  final fakeBoards = boards ?? FakeBoardsRepository();
   final container = ProviderContainer(
     overrides: [
       authRepositoryProvider.overrideWithValue(repository),
       localeStoreProvider.overrideWithValue(localeStore ?? MemoryLocaleStore()),
-      boardsRepositoryProvider.overrideWithValue(
-        boards ?? FakeBoardsRepository(),
+      boardsRepositoryProvider.overrideWithValue(fakeBoards),
+      friendsRepositoryProvider.overrideWithValue(
+        (friends ?? FakeFriendsRepository())..boards = fakeBoards,
+      ),
+      dailyIdeaRepositoryProvider.overrideWithValue(
+        (ideas ?? FakeDailyIdeaRepository())..boards = fakeBoards,
+      ),
+      dismissedIdeaStoreProvider.overrideWithValue(
+        dismissedIdeas ?? MemoryDismissedIdeaStore(),
       ),
       strokesRepositoryProvider.overrideWithValue(
         strokes ?? FakeStrokesRepository(),

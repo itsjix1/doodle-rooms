@@ -1,0 +1,58 @@
+{
+  "current": {
+    "event": {
+      "week": "2026-12-21",
+      "ends_at": "2026-12-28T00:00:00+00:00",
+      "text_ar": "نافذة على مكان آخر",
+      "text_en": "A window to somewhere else",
+      "starts_at": "2026-12-21T00:00:00+00:00"
+    },
+    "server_now": "2026-12-22T13:38:03.032+00:00"
+  },
+  "posts": {
+    "posts": [
+      {
+        "id": "810b2d01-d236-462f-82a0-85229c1afd61",
+        "idea": null,
+        "kind": "board",
+        "status": "published",
+        "credits": [
+          {
+            "me": false,
+            "name": "sara",
+            "avatar": "7dddc92896f3ec7d648b2b5126fe5512c2dd808a5ae6b5b8ebf75d1de2ada4d0"
+          }
+        ],
+        "reactions": {
+          "cute": 0,
+          "love": 0,
+          "funny": 0,
+          "creative": 0
+        },
+        "created_at": "2026-12-22T13:38:03.084+00:00",
+        "name_shown": null,
+        "my_reactions": [],
+        "reaction_count": 0
+      }
+    ],
+    "avatars": {
+      "7dddc92896f3ec7d648b2b5126fe5512c2dd808a5ae6b5b8ebf75d1de2ada4d0": {
+        "avatar_kind": "none",
+        "avatar_color": "#B9AEF5",
+        "avatar_preset": null,
+        "avatar_strokes": null,
+        "equipped_frame": null,
+        "equipped_title": null
+      }
+    }
+  },
+  "past": [
+    {
+      "week": "2026-12-14",
+      "ends_at": "2026-12-21T00:00:00+00:00",
+      "text_ar": "نافذة على مكان آخر",
+      "text_en": "A window to somewhere else",
+      "starts_at": "2026-12-14T00:00:00+00:00"
+    }
+  ]
+}

@@ -1843,5 +1843,323 @@
   "titleInk": "Whisper of ink",
   "@titleInk": {
     "description": "A title users can wear next to their name. Same text as in the database."
+  },
+  "dailyIdeaTitle": "Idea of the day",
+  "@dailyIdeaTitle": {
+    "description": "Title of the card on Home with the same drawing idea for everyone."
+  },
+  "dailyIdeaAlone": "Draw it alone",
+  "@dailyIdeaAlone": {
+    "description": "Opens a private board with the idea of the day."
+  },
+  "dailyIdeaTogether": "Draw it with others",
+  "@dailyIdeaTogether": {
+    "description": "Opens the form for a new board with the idea of the day."
+  },
+  "dailyIdeaDismiss": "Hide this idea",
+  "@dailyIdeaDismiss": {
+    "description": "Button that takes the idea of the day off Home."
+  },
+  "boardIdeaLabel": "Idea: {text}",
+  "@boardIdeaLabel": {
+    "description": "The idea a board was opened with, shown above the canvas.",
+    "placeholders": { "text": { "type": "String" } }
+  },
+  "createIdeaSubtitle": "A free canvas with the idea of the day.",
+  "@createIdeaSubtitle": {
+    "description": "Under the title of the form for a board with the idea of the day."
+  },
+  "ideaErrorNotAvailable": "This idea is from an earlier day. Go back home for a newer one.",
+  "@ideaErrorNotAvailable": {
+    "description": "The idea of the day is too old to open a board with."
+  },
+  "eventTab": "Weekly event",
+  "@eventTab": {
+    "description": "Tab of the community with the event of the week. Keep it short."
+  },
+  "eventThemeLabel": "This week's theme",
+  "@eventThemeLabel": {
+    "description": "Above the theme of the weekly event."
+  },
+  "eventDaysLeft": "{days, plural, =1{1 day left} other{{days} days left}}",
+  "@eventDaysLeft": {
+    "description": "Until the weekly event ends.",
+    "placeholders": { "days": { "type": "int" } }
+  },
+  "eventHoursLeft": "{hours, plural, =1{1 hour left} other{{hours} hours left}}",
+  "@eventHoursLeft": {
+    "description": "Until the weekly event ends, on its last day.",
+    "placeholders": { "hours": { "type": "int" } }
+  },
+  "eventLastHour": "Less than an hour left",
+  "@eventLastHour": {
+    "description": "Until the weekly event ends."
+  },
+  "eventHowTo": "Draw it on any board, then add it to the event when you publish.",
+  "@eventHowTo": {
+    "description": "How to take part in the weekly event."
+  },
+  "eventEmpty": "No drawings yet",
+  "@eventEmpty": {
+    "description": "The weekly event has no posts."
+  },
+  "eventEmptyMessage": "Drawings people add to the event show up here.",
+  "@eventEmptyMessage": {
+    "description": "The weekly event has no posts."
+  },
+  "eventNone": "No event right now",
+  "@eventNone": {
+    "description": "There is no weekly event."
+  },
+  "eventNoneMessage": "Come back later for a new theme.",
+  "@eventNoneMessage": {
+    "description": "There is no weekly event."
+  },
+  "eventError": "Couldn't load the event",
+  "@eventError": {
+    "description": "Loading the weekly event failed."
+  },
+  "eventPast": "Past events",
+  "@eventPast": {
+    "description": "Button and title of the list of earlier weekly events."
+  },
+  "eventPastEmpty": "No past events yet",
+  "@eventPastEmpty": {
+    "description": "The list of earlier weekly events is empty."
+  },
+  "eventPastEmptyMessage": "An event shows up here when its week is over.",
+  "@eventPastEmptyMessage": {
+    "description": "The list of earlier weekly events is empty."
+  },
+  "eventPastError": "Couldn't load the past events",
+  "@eventPastError": {
+    "description": "Loading the earlier weekly events failed."
+  },
+  "eventPastMore": "Show older ones",
+  "@eventPastMore": {
+    "description": "Loads more past events."
+  },
+  "eventWeeksAgo": "{weeks, plural, =1{Last week} other{{weeks} weeks ago}}",
+  "@eventWeeksAgo": {
+    "description": "When a past weekly event was.",
+    "placeholders": { "weeks": { "type": "int" } }
+  },
+  "eventPublishSwitch": "Add it to this week's event",
+  "@eventPublishSwitch": {
+    "description": "Switch when publishing a drawing. The theme is shown under it."
+  },
+  "eventErrorOver": "This event is over. You can still publish without it.",
+  "@eventErrorOver": {
+    "description": "The week of the event ended."
+  },
+  "friendsTitle": "Friends",
+  "@friendsTitle": {
+    "description": "Title of the screen with friends, requests and invites."
+  },
+  "friendsWaitingLabel": "{count, plural, =1{Friends, 1 waiting for an answer} other{Friends, {count} waiting for an answer}}",
+  "@friendsWaitingLabel": {
+    "description": "Read by screen readers for the friends button with a badge: requests and invites.",
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "friendsError": "Couldn't load your friends",
+  "@friendsError": {
+    "description": "Loading the friends failed."
+  },
+  "friendsEmpty": "No friends yet",
+  "@friendsEmpty": {
+    "description": "The list of friends is empty."
+  },
+  "friendsEmptyMessage": "Add someone by their exact username, or open their profile on a board you share.",
+  "@friendsEmptyMessage": {
+    "description": "The list of friends is empty."
+  },
+  "friendAddLabel": "Add by username",
+  "@friendAddLabel": {
+    "description": "Label of the field for the username of a new friend."
+  },
+  "friendAddHint": "The exact username",
+  "@friendAddHint": {
+    "description": "Hint in the field for the username of a new friend."
+  },
+  "friendAdd": "Add friend",
+  "@friendAdd": {
+    "description": "Asks somebody to be friends."
+  },
+  "friendRequestSent": "Request sent.",
+  "@friendRequestSent": {
+    "description": "After asking somebody to be friends."
+  },
+  "friendsNow": "You're friends now.",
+  "@friendsNow": {
+    "description": "They had asked too, or their request was accepted."
+  },
+  "friendSectionInvites": "Board invites",
+  "@friendSectionInvites": {
+    "description": "Section of the friends screen."
+  },
+  "friendSectionReceived": "Requests",
+  "@friendSectionReceived": {
+    "description": "Section of the friends screen: people who asked this user."
+  },
+  "friendSectionSent": "Waiting for an answer",
+  "@friendSectionSent": {
+    "description": "Section of the friends screen: people this user asked."
+  },
+  "friendSectionBlocked": "Blocked",
+  "@friendSectionBlocked": {
+    "description": "Section of the friends screen."
+  },
+  "friendAccept": "Accept",
+  "@friendAccept": {
+    "description": "Accepts a friend request."
+  },
+  "friendDecline": "Decline",
+  "@friendDecline": {
+    "description": "Declines a friend request or an invite. The other one is not told."
+  },
+  "friendCancelRequest": "Cancel request",
+  "@friendCancelRequest": {
+    "description": "Takes back a friend request."
+  },
+  "friendRemove": "Remove friend",
+  "@friendRemove": {
+    "description": "Ends a friendship."
+  },
+  "friendRemoveTitle": "Remove {name} from your friends?",
+  "@friendRemoveTitle": {
+    "description": "Confirmation title.",
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "friendRemoveMessage": "They aren't told. You can send a new request later.",
+  "@friendRemoveMessage": {
+    "description": "Confirmation of ending a friendship."
+  },
+  "friendRemoveConfirm": "Remove",
+  "@friendRemoveConfirm": {
+    "description": "Confirms ending a friendship."
+  },
+  "friendBlock": "Block",
+  "@friendBlock": {
+    "description": "Blocks somebody."
+  },
+  "friendBlockTitle": "Block {name}?",
+  "@friendBlockTitle": {
+    "description": "Confirmation title.",
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "friendBlockMessage": "You stop being friends, and neither of you can send the other requests or invites. Random join won't bring you together. They aren't told. Boards you already share stay as they are.",
+  "@friendBlockMessage": {
+    "description": "What blocking somebody does."
+  },
+  "friendUnblock": "Unblock",
+  "@friendUnblock": {
+    "description": "Ends blocking somebody."
+  },
+  "friendBlocked": "{name} is blocked.",
+  "@friendBlocked": {
+    "description": "After blocking somebody.",
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "friendIsFriend": "You're friends",
+  "@friendIsFriend": {
+    "description": "On the profile of a friend."
+  },
+  "friendMenuLabel": "Actions for {name}",
+  "@friendMenuLabel": {
+    "description": "Tooltip of the menu of a friend.",
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "inviteFriends": "Invite friends",
+  "@inviteFriends": {
+    "description": "Menu item of a private room and title of its sheet."
+  },
+  "inviteSend": "Invite",
+  "@inviteSend": {
+    "description": "Invites a friend to a board."
+  },
+  "inviteSent": "Invited",
+  "@inviteSent": {
+    "description": "A friend was already invited to this board."
+  },
+  "inviteInRoom": "On this board",
+  "@inviteInRoom": {
+    "description": "A friend who is a member of this board."
+  },
+  "inviteNoFriends": "Friends you add show up here, so you can invite them in one tap.",
+  "@inviteNoFriends": {
+    "description": "The sheet for inviting friends is empty."
+  },
+  "inviteSheetNote": "{days, plural, =1{An invite ends after 1 day, or with the board.} other{An invite ends after {days} days, or with the board.}}",
+  "@inviteSheetNote": {
+    "description": "Under the title of the sheet for inviting friends.",
+    "placeholders": { "days": { "type": "int" } }
+  },
+  "inviteFrom": "From {name}",
+  "@inviteFrom": {
+    "description": "Who sent an invite to a board.",
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "inviteJoin": "Join",
+  "@inviteJoin": {
+    "description": "Accepts an invite to a board."
+  },
+  "friendErrorUnavailable": "This user isn't available. Check the username.",
+  "@friendErrorUnavailable": {
+    "description": "Nobody has this username, or they cannot be asked. Must not say which."
+  },
+  "friendErrorLookups": "Too many names that were not found. Try again in {minutes, plural, =1{1 minute} other{{minutes} minutes}}.",
+  "@friendErrorLookups": {
+    "description": "Limit on looking up usernames.",
+    "placeholders": { "minutes": { "type": "int" } }
+  },
+  "friendErrorRequestLimit": "You can send {max} requests a day. Try again in {hours, plural, =1{1 hour} other{{hours} hours}}.",
+  "@friendErrorRequestLimit": {
+    "description": "Limit on friend requests.",
+    "placeholders": { "max": { "type": "int" }, "hours": { "type": "int" } }
+  },
+  "friendErrorSelf": "This is your own username.",
+  "@friendErrorSelf": {
+    "description": "The user tried to add themselves."
+  },
+  "friendErrorAlready": "You're already friends.",
+  "@friendErrorAlready": {
+    "description": "Asking somebody who is a friend."
+  },
+  "friendErrorBlocked": "You blocked this user. Unblock them first.",
+  "@friendErrorBlocked": {
+    "description": "Asking somebody this user blocked."
+  },
+  "friendErrorLimit": "You have {max} friends, which is the most possible.",
+  "@friendErrorLimit": {
+    "description": "Limit on friends.",
+    "placeholders": { "max": { "type": "int" } }
+  },
+  "friendErrorLimitOther": "They can't add more friends.",
+  "@friendErrorLimitOther": {
+    "description": "The other user has as many friends as possible."
+  },
+  "friendErrorRequestGone": "This request is no longer there.",
+  "@friendErrorRequestGone": {
+    "description": "The friend request was cancelled or answered already."
+  },
+  "friendErrorNotFriends": "You can only invite friends.",
+  "@friendErrorNotFriends": {
+    "description": "Inviting somebody who is no friend."
+  },
+  "inviteErrorMember": "Already on this board.",
+  "@inviteErrorMember": {
+    "description": "Inviting a member of the board."
+  },
+  "inviteErrorRemoved": "An admin removed them from this board. Only an admin can invite them.",
+  "@inviteErrorRemoved": {
+    "description": "Inviting somebody who was removed from the board."
+  },
+  "inviteErrorGone": "This invite has ended.",
+  "@inviteErrorGone": {
+    "description": "Accepting an invite that is no longer valid."
+  },
+  "titleWeeks": "Guest of the weeks",
+  "@titleWeeks": {
+    "description": "A title users can wear next to their name. Same text as in the database."
   }
 }

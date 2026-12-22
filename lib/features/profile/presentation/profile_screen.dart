@@ -6,11 +6,13 @@ import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/floating_nav_bar.dart';
+import '../../../core/widgets/pill_label.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../auth/presentation/auth_messages.dart';
 import '../../boards/application/boards_providers.dart';
 import '../../community/application/community_providers.dart';
+import '../../friends/application/friends_providers.dart';
 import '../../progress/application/progress_providers.dart';
 import '../../progress/presentation/widgets/progress_widgets.dart';
 import '../../scrapbook/application/scrapbook_providers.dart';
@@ -60,6 +62,7 @@ class ProfileScreen extends ConsumerWidget {
           try {
             ref
               ..invalidate(progressProvider)
+              ..invalidate(waitingCountProvider)
               ..invalidate(finishedBoardsProvider);
             await ref.read(finishedBoardsProvider.future);
           } catch (_) {
@@ -88,6 +91,8 @@ class ProfileScreen extends ConsumerWidget {
               const ProfileHeader(),
               const SizedBox(height: 20),
               const ProgressCard(),
+              const SizedBox(height: 12),
+              const FriendsTile(),
               const SizedBox(height: 28),
               const FinishedBoardsSection(),
               const SizedBox(height: 36),
@@ -96,6 +101,41 @@ class ProfileScreen extends ConsumerWidget {
               const Center(child: DeleteAccountButton()),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Opens the friends, with how many requests and invites wait.
+class FriendsTile extends ConsumerWidget {
+  const FriendsTile({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final waiting = ref.watch(waitingCountProvider).value ?? 0;
+    return Semantics(
+      container: true,
+      button: true,
+      label: waiting > 0 ? l10n.friendsWaitingLabel(waiting) : null,
+      excludeSemantics: waiting > 0,
+      onTap: () => context.push(AppRoutes.friends),
+      child: Material(
+        color: AppColors.surface,
+        shape: const RoundedRectangleBorder(
+          borderRadius: AppRadius.mdAll,
+          side: BorderSide(color: AppColors.outline),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: ListTile(
+          contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+          leading: const Icon(Icons.group_outlined, color: AppColors.ink),
+          title: Text(l10n.friendsTitle),
+          trailing: waiting > 0
+              ? PillLabel(text: '$waiting', backgroundColor: AppColors.pink)
+              : null,
+          onTap: () => context.push(AppRoutes.friends),
         ),
       ),
     );

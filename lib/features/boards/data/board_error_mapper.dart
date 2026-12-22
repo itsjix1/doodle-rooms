@@ -9,8 +9,9 @@ import '../domain/board_failure.dart';
 /// message. See `supabase/migrations/*_create_boards.sql` and
 /// `*_create_board_strokes.sql`, `*_join_attempt_limit.sql`,
 /// `*_board_items.sql`, `*_challenge_*.sql`, `*_community_*.sql`,
-/// `*_board_deletion.sql`, `*_hide_boards.sql`, `*_brushes.sql`
-/// and `*_achievements_rewards.sql`.
+/// `*_board_deletion.sql`, `*_hide_boards.sql`, `*_brushes.sql`,
+/// `*_achievements_rewards.sql`, `*_daily_idea.sql`, `*_weekly_events.sql`,
+/// `*_friends.sql` and `*_board_invites.sql`.
 const Map<String, BoardFailure> boardRpcErrorCodes = {
   'not_authenticated': BoardFailure.notSignedIn,
   'profile_required': BoardFailure.profileRequired,
@@ -95,6 +96,23 @@ const Map<String, BoardFailure> boardRpcErrorCodes = {
   'achievement_locked': BoardFailure.rewardLocked,
   'showcase_limit': BoardFailure.showcaseLimit,
   'showcase_not_visible': BoardFailure.memberNotFound,
+  'idea_not_available': BoardFailure.ideaNotAvailable,
+  'event_over': BoardFailure.eventOver,
+  'event_not_found': BoardFailure.eventOver,
+  'user_unavailable': BoardFailure.userUnavailable,
+  'too_many_lookups': BoardFailure.tooManyLookups,
+  'request_limit': BoardFailure.requestLimit,
+  'cannot_add_self': BoardFailure.cannotAddSelf,
+  'already_friends': BoardFailure.alreadyFriends,
+  'user_blocked': BoardFailure.userBlocked,
+  'friend_limit': BoardFailure.friendLimit,
+  'friend_limit_other': BoardFailure.friendLimitOther,
+  'request_not_found': BoardFailure.requestNotFound,
+  'not_friends': BoardFailure.notFriends,
+  'invite_private_only': BoardFailure.invalidSettings,
+  'already_member': BoardFailure.alreadyMember,
+  'removed_by_admin': BoardFailure.removedByAdmin,
+  'invite_not_found': BoardFailure.inviteNotFound,
 };
 
 /// Maps any error thrown while talking to the board RPCs to a
@@ -130,6 +148,8 @@ Duration? boardRetryAfter(Object error) {
     BoardFailure.publishLimit,
     BoardFailure.publishBanned,
     BoardFailure.reportLimit,
+    BoardFailure.tooManyLookups,
+    BoardFailure.requestLimit,
   }.contains(boardRpcErrorCodes[error.message])) {
     return null;
   }

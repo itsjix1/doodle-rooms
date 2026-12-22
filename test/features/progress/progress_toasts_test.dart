@@ -100,8 +100,8 @@ void main() {
     await start(tester);
     await tester.tap(find.text('Achievement unlocked: Out in the open'));
     await tester.pumpAndSettle();
-    expect(find.text('3 of 16 unlocked'), findsNothing);
-    expect(find.text('4 of 16 unlocked'), findsOneWidget);
+    expect(find.text('3 of 19 unlocked'), findsNothing);
+    expect(find.text('4 of 19 unlocked'), findsOneWidget);
     expect(find.textContaining('Achievement unlocked:'), findsNothing);
   });
 

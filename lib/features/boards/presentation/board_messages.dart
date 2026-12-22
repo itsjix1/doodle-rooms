@@ -6,6 +6,8 @@ import '../../challenge/domain/challenge.dart'
     show kIdeaMaxLength, kMaxChallengeCandidates, kMaxChallengeRounds;
 import '../../community/domain/post.dart'
     show kPublishLimitPerDay, kReportLimitPerDay;
+import '../../friends/domain/friends.dart'
+    show kFriendRequestsPerDay, kLookupWindow, kMaxFriends;
 import '../../progress/domain/progress.dart' show kMaxShowcase;
 import '../../scrapbook/domain/board_item.dart'
     show kMaxBoardImages, kMaxBoardItems;
@@ -90,6 +92,26 @@ extension BoardMessages on AppLocalizations {
         ),
         BoardFailure.rewardLocked => rewardErrorLocked,
         BoardFailure.showcaseLimit => showcaseFull(kMaxShowcase),
+        BoardFailure.ideaNotAvailable => ideaErrorNotAvailable,
+        BoardFailure.eventOver => eventErrorOver,
+        BoardFailure.userUnavailable => friendErrorUnavailable,
+        BoardFailure.tooManyLookups => friendErrorLookups(
+          ((retryAfter ?? kLookupWindow).inSeconds / 60).ceil(),
+        ),
+        BoardFailure.requestLimit => friendErrorRequestLimit(
+          kFriendRequestsPerDay,
+          _hours(retryAfter),
+        ),
+        BoardFailure.cannotAddSelf => friendErrorSelf,
+        BoardFailure.alreadyFriends => friendErrorAlready,
+        BoardFailure.userBlocked => friendErrorBlocked,
+        BoardFailure.friendLimit => friendErrorLimit(kMaxFriends),
+        BoardFailure.friendLimitOther => friendErrorLimitOther,
+        BoardFailure.requestNotFound => friendErrorRequestGone,
+        BoardFailure.notFriends => friendErrorNotFriends,
+        BoardFailure.alreadyMember => inviteErrorMember,
+        BoardFailure.removedByAdmin => inviteErrorRemoved,
+        BoardFailure.inviteNotFound => inviteErrorGone,
         BoardFailure.network => authErrorNetwork,
         BoardFailure.unknown => authErrorUnknown,
       };

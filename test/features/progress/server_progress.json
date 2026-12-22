@@ -78,6 +78,15 @@
         "achievement_id": null
       },
       {
+        "id": "frame_bunting",
+        "kind": "frame",
+        "name_ar": "أعلام الزينة",
+        "name_en": "Bunting",
+        "unlocked": false,
+        "unlock_level": null,
+        "achievement_id": "events_15"
+      },
+      {
         "id": "title_company",
         "kind": "title",
         "name_ar": "رفقة اللوحة",
@@ -148,6 +157,15 @@
         "unlocked": false,
         "unlock_level": 15,
         "achievement_id": null
+      },
+      {
+        "id": "title_weeks",
+        "kind": "title",
+        "name_ar": "ضيف الأسابيع",
+        "name_en": "Guest of the weeks",
+        "unlocked": false,
+        "unlock_level": null,
+        "achievement_id": "events_5"
       },
       {
         "id": "brush_dashes",
@@ -408,6 +426,45 @@
         "unlocked_at": null,
         "description_ar": "صِل إلى المستوى 10",
         "description_en": "Reach level 10"
+      },
+      {
+        "id": "events_1",
+        "new": false,
+        "icon": "event",
+        "progress": 0,
+        "title_ar": "أول فعالية",
+        "title_en": "First event",
+        "reward_id": null,
+        "threshold": 1,
+        "unlocked_at": null,
+        "description_ar": "أضف رسمة إلى فعالية الأسبوع",
+        "description_en": "Add a drawing to a weekly event"
+      },
+      {
+        "id": "events_5",
+        "new": false,
+        "icon": "event",
+        "progress": 0,
+        "title_ar": "خمس فعاليات",
+        "title_en": "Five events",
+        "reward_id": "title_weeks",
+        "threshold": 5,
+        "unlocked_at": null,
+        "description_ar": "شارك في 5 فعاليات أسبوعية",
+        "description_en": "Take part in 5 weekly events"
+      },
+      {
+        "id": "events_15",
+        "new": false,
+        "icon": "event",
+        "progress": 0,
+        "title_ar": "صديق الفعاليات",
+        "title_en": "Friend of the events",
+        "reward_id": "frame_bunting",
+        "threshold": 15,
+        "unlocked_at": null,
+        "description_ar": "شارك في 15 فعالية أسبوعية",
+        "description_en": "Take part in 15 weekly events"
       }
     ],
     "next_level_xp": 260

@@ -27,9 +27,9 @@ void main() {
     expect(progress.showcase, ['boards_1']);
     expect(progress.newLevel, isNull);
     expect(progress.newAchievements, isEmpty);
-    expect(progress.achievements, hasLength(16));
+    expect(progress.achievements, hasLength(19));
     expect(progress.unlockedCount, 3);
-    expect(progress.rewards, hasLength(21));
+    expect(progress.rewards, hasLength(23));
     final ten = progress.achievement('boards_10')!;
     expect([ten.progress, ten.threshold, ten.unlocked], [4, 10, false]);
 
@@ -85,7 +85,7 @@ void main() {
         },
       ],
     });
-    expect(progress.rewards, hasLength(21));
+    expect(progress.rewards, hasLength(23));
     expect(AvatarFrame.byId('frame_of_tomorrow'), isNull);
     expect(AppLocalizationsEn().wornTitle('title_of_tomorrow'), isNull);
   });

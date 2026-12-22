@@ -16,6 +16,7 @@ extension ProgressMessages on AppLocalizations {
     'title_memories' => titleMemories,
     'title_team' => titleTeam,
     'title_ink' => titleInk,
+    'title_weeks' => titleWeeks,
     _ => null,
   };
 
@@ -40,5 +41,6 @@ IconData achievementIcon(String name) => switch (name) {
   'reaction' => Icons.favorite_rounded,
   'photo' => Icons.photo_library_rounded,
   'level' => Icons.trending_up_rounded,
+  'event' => Icons.event_rounded,
   _ => Icons.star_rounded,
 };

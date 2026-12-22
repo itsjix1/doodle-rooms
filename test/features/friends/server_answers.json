@@ -1,0 +1,89 @@
+{
+  "requested": {
+    "state": "requested"
+  },
+  "friends": {
+    "sent": [
+      {
+        "id": "f879b8a0-33f2-450f-81f0-dd7f4574ef0a",
+        "user_id": "9f6b9e17-feac-44f1-8beb-133525690e7e",
+        "username": "nora"
+      }
+    ],
+    "blocked": [
+      {
+        "user_id": "de755553-a0a0-4494-aa49-531c5ea36b30",
+        "username": "ziad",
+        "display_name": "ziad"
+      }
+    ],
+    "friends": [
+      {
+        "user_id": "18e5e5cc-396d-4037-a21d-47f03112aef1",
+        "username": "laila",
+        "avatar_kind": "none",
+        "avatar_color": "#B9AEF5",
+        "display_name": "ليلى",
+        "avatar_preset": null,
+        "avatar_strokes": null,
+        "equipped_frame": null,
+        "equipped_title": "title_ink"
+      }
+    ],
+    "received": [
+      {
+        "id": "0471426d-f846-4d43-b229-17b350a42142",
+        "user_id": "596a9017-ad8f-46f3-bc40-32cf381adbe0",
+        "username": "omar",
+        "avatar_kind": "none",
+        "avatar_color": "#B9AEF5",
+        "display_name": "omar",
+        "avatar_preset": null,
+        "avatar_strokes": null,
+        "equipped_frame": null,
+        "equipped_title": null
+      }
+    ]
+  },
+  "counts": {
+    "invites": 1,
+    "requests": 1
+  },
+  "invites": [
+    {
+      "id": "e51c23cc-6a32-477a-b561-03902c0ed847",
+      "from": {
+        "user_id": "18e5e5cc-396d-4037-a21d-47f03112aef1",
+        "username": "laila",
+        "avatar_kind": "none",
+        "avatar_color": "#B9AEF5",
+        "display_name": "ليلى",
+        "avatar_preset": null,
+        "avatar_strokes": null,
+        "equipped_frame": null,
+        "equipped_title": "title_ink"
+      },
+      "type": "free",
+      "title": "Board",
+      "max_players": 4,
+      "member_count": 1
+    }
+  ],
+  "invitedTo": [
+    "ddb324ee-f1e8-4f29-80fe-92ee2f1dd853"
+  ],
+  "accepted": {
+    "id": "e631589f-0811-4696-871e-0218d128bc09",
+    "code": "SMANKF6P",
+    "type": "free",
+    "title": "Board",
+    "status": "active",
+    "owner_id": "18e5e5cc-396d-4037-a21d-47f03112aef1",
+    "created_at": "2026-12-22T13:38:02.916+00:00",
+    "visibility": "private",
+    "finished_at": null,
+    "max_players": 4,
+    "stroke_count": 0,
+    "last_activity_at": "2026-12-22T13:38:02.972+00:00"
+  }
+}

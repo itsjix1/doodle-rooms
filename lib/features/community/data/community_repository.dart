@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../boards/data/board_error_mapper.dart';
@@ -5,22 +6,48 @@ import '../../boards/domain/board_failure.dart';
 import '../../canvas/data/strokes_repository.dart' show kStrokesPageSize;
 import '../../canvas/domain/stroke.dart';
 import '../domain/post.dart';
+import '../domain/weekly_event.dart';
 import 'avatar_book.dart';
 
 /// The lists of posts the app shows.
-enum PostList {
+@immutable
+class PostList {
+  const PostList._(this.name, [this.week]);
+
+  /// The posts of the event of [week], newest first.
+  const PostList.event(String week) : this._('event', week);
+
   /// Every post, newest first.
-  newest,
+  static const PostList newest = PostList._('newest');
 
   /// Posts of the last 7 days with the most reactions.
-  top,
+  static const PostList top = PostList._('top');
 
   /// The posts this user has a part in, newest first.
-  mine,
+  static const PostList mine = PostList._('mine');
+
+  final String name;
+
+  /// See [WeeklyEvent.week]; null for the lists that are no event.
+  final String? week;
+
+  @override
+  bool operator ==(Object other) =>
+      other is PostList && other.name == name && other.week == week;
+
+  @override
+  int get hashCode => Object.hash(name, week);
+
+  @override
+  String toString() => week == null ? name : '$name $week';
 }
 
-/// The community gallery. Guests can read [PostList.newest] and
-/// [PostList.top] and [postStrokes]; everything else needs an account.
+/// Past events loaded at a time.
+const int kPastEventsPageSize = 20;
+
+/// The community gallery. Guests can read [PostList.newest], [PostList.top],
+/// the current event with its posts, and [postStrokes]; everything else needs
+/// an account.
 ///
 /// Every method throws [BoardFailureException] on failure.
 abstract interface class CommunityRepository {
@@ -35,8 +62,20 @@ abstract interface class CommunityRepository {
   /// The whole drawing of a post.
   Future<List<Stroke>> postStrokes(String postId);
 
-  /// Publishes [work]. [showName] is about this user's own name only.
-  Future<void> publish(WorkRef work, {required bool showName});
+  /// Publishes [work]. [showName] is about this user's own name only. With
+  /// [eventWeek] it takes part in that event, which has to be the current one.
+  Future<void> publish(
+    WorkRef work, {
+    required bool showName,
+    String? eventWeek,
+  });
+
+  /// The event of this week; null when there is none.
+  Future<CurrentEvent?> currentEvent();
+
+  /// The events before this week that have posts, newest first, those before
+  /// [after]. A page shorter than [kPastEventsPageSize] is the last one.
+  Future<List<WeeklyEvent>> pastEvents({WeeklyEvent? after});
 
   /// Takes a post back, for good.
   Future<void> withdraw(String postId);
@@ -111,17 +150,29 @@ class SupabaseCommunityRepository implements CommunityRepository {
     PostList list, {
     Post? after,
     int limit = kPostsPageSize,
-  }) => _rpc(list == PostList.mine ? 'my_posts' : 'get_community_feed', {
-    if (list != PostList.mine) 'p_feed': list.name,
-    'p_limit': limit,
-    // Without it the server answers as older apps expect.
-    'p_avatars': true,
-    if (after != null) ...{
-      'p_before_created_at': after.createdAt.toUtc().toIso8601String(),
-      'p_before_id': after.id,
-      if (list == PostList.top) 'p_before_reactions': after.reactionCount,
+  }) => _rpc(
+    switch (list) {
+      PostList(week: String()) => 'get_event_posts',
+      PostList.mine => 'my_posts',
+      _ => 'get_community_feed',
     },
-  }, (result) => _withAvatars(result, 'posts', Post.fromJson));
+    {
+      if (list.week case final week?)
+        'p_week': week
+      else ...{
+        if (list != PostList.mine) 'p_feed': list.name,
+        // Without it the server answers as older apps expect.
+        'p_avatars': true,
+      },
+      'p_limit': limit,
+      if (after != null) ...{
+        'p_before_created_at': after.createdAt.toUtc().toIso8601String(),
+        'p_before_id': after.id,
+        if (list == PostList.top) 'p_before_reactions': after.reactionCount,
+      },
+    },
+    (result) => _withAvatars(result, 'posts', Post.fromJson),
+  );
 
   @override
   Future<List<Stroke>> postStrokes(String postId) async {
@@ -138,13 +189,34 @@ class SupabaseCommunityRepository implements CommunityRepository {
   }
 
   @override
-  Future<void> publish(WorkRef work, {required bool showName}) =>
-      _rpc('publish_work', {
-        'p_board_id': work.boardId,
-        'p_round_id': work.roundId,
-        'p_drawing_id': work.drawingId,
-        'p_show_name': showName,
-      }, (_) {});
+  Future<void> publish(
+    WorkRef work, {
+    required bool showName,
+    String? eventWeek,
+  }) => _rpc('publish_work', {
+    'p_board_id': work.boardId,
+    'p_round_id': work.roundId,
+    'p_drawing_id': work.drawingId,
+    'p_show_name': showName,
+    'p_event_week': ?eventWeek,
+  }, (_) {});
+
+  @override
+  Future<CurrentEvent?> currentEvent() => _rpc(
+    'get_weekly_event',
+    null,
+    (result) => CurrentEvent.fromJson(
+      Map<String, dynamic>.from(result as Map),
+      now: DateTime.now(),
+    ),
+  );
+
+  @override
+  Future<List<WeeklyEvent>> pastEvents({WeeklyEvent? after}) => _rpc(
+    'get_past_events',
+    {'p_limit': kPastEventsPageSize, 'p_before': ?after?.week},
+    (result) => [for (final row in _rows(result)) WeeklyEvent.fromJson(row)],
+  );
 
   @override
   Future<void> withdraw(String postId) =>

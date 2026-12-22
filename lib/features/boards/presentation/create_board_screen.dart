@@ -13,6 +13,9 @@ import '../../auth/presentation/widgets/form_error_banner.dart';
 import '../../auth/presentation/widgets/loading_button.dart';
 import '../../challenge/domain/challenge.dart';
 import '../../challenge/presentation/challenge_widgets.dart';
+import '../../ideas/application/daily_idea_providers.dart';
+import '../../ideas/domain/daily_idea.dart';
+import '../../ideas/presentation/idea_widgets.dart';
 import '../application/boards_providers.dart';
 import '../domain/board.dart';
 import '../domain/board_failure.dart';
@@ -26,15 +29,20 @@ String normalizeBoardTitle(String title) =>
     title.trim().replaceAll(RegExp(r'\s+'), ' ');
 
 /// Form for a new board: type, title, player count and visibility, and for a
-/// challenge how its first round is played.
+/// challenge how its first round is played. A board with the idea of the day is
+/// always a free one.
 class CreateBoardScreen extends ConsumerStatefulWidget {
   const CreateBoardScreen({
     super.key,
     this.initialVisibility = BoardVisibility.private,
+    this.withIdea = false,
     this.random,
   });
 
   final BoardVisibility initialVisibility;
+
+  /// Opens the board with the idea of the day, if there is one.
+  final bool withIdea;
 
   /// Picks the suggested titles; replaced in tests.
   final Random? random;
@@ -49,6 +57,11 @@ class _CreateBoardScreenState extends ConsumerState<CreateBoardScreen> {
   late final Random _random = widget.random ?? Random();
   late BoardVisibility _visibility = widget.initialVisibility;
 
+  /// The idea stays the one the user chose, also after midnight.
+  late final DailyIdea? _idea = widget.withIdea
+      ? ref.read(dailyIdeaProvider).value
+      : null;
+
   BoardType _type = BoardType.free;
   int _maxPlayers = kBoardMaxPlayers;
   ChallengeOptions _challenge = const ChallengeOptions();
@@ -59,7 +72,13 @@ class _CreateBoardScreenState extends ConsumerState<CreateBoardScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_titleIdea < 0) _suggestTitle();
+    if (_titleIdea >= 0) return;
+    _suggestTitle();
+    if (_idea case final idea?) {
+      _titleController.text = idea.boardTitle(
+        AppLocalizations.of(context).localeName,
+      );
+    }
   }
 
   @override
@@ -92,17 +111,30 @@ class _CreateBoardScreenState extends ConsumerState<CreateBoardScreen> {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _loading = true);
     try {
-      final board = await ref
-          .read(boardsRepositoryProvider)
-          .createBoard(
-            type: _type,
-            title: normalizeBoardTitle(_titleController.text),
-            maxPlayers: _maxPlayers,
-            visibility: _type.isAlwaysPrivate
-                ? BoardVisibility.private
-                : _visibility,
-            challenge: _type == BoardType.challenge ? _challenge : null,
-          );
+      final title = normalizeBoardTitle(_titleController.text);
+      final board = switch (_idea) {
+        final idea? =>
+          await ref
+              .read(dailyIdeaRepositoryProvider)
+              .createBoard(
+                idea: idea,
+                title: title,
+                maxPlayers: _maxPlayers,
+                visibility: _visibility,
+              ),
+        null =>
+          await ref
+              .read(boardsRepositoryProvider)
+              .createBoard(
+                type: _type,
+                title: title,
+                maxPlayers: _maxPlayers,
+                visibility: _type.isAlwaysPrivate
+                    ? BoardVisibility.private
+                    : _visibility,
+                challenge: _type == BoardType.challenge ? _challenge : null,
+              ),
+      };
       ref.invalidate(myBoardsProvider);
       if (!mounted) return;
       // The room takes this screen's place: back from it returns to where
@@ -110,6 +142,9 @@ class _CreateBoardScreenState extends ConsumerState<CreateBoardScreen> {
       context.pushReplacement(AppRoutes.boardPath(board.id));
     } catch (error) {
       if (!mounted) return;
+      if (boardFailureOf(error) == BoardFailure.ideaNotAvailable) {
+        ref.invalidate(dailyIdeaProvider);
+      }
       setState(() {
         _loading = false;
         _failure = boardFailureOf(error);
@@ -150,22 +185,38 @@ class _CreateBoardScreenState extends ConsumerState<CreateBoardScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                l10n.createBoardSubtitle,
+                _idea == null
+                    ? l10n.createBoardSubtitle
+                    : l10n.createIdeaSubtitle,
                 style: textTheme.bodyMedium?.copyWith(
                   color: AppColors.mutedText,
                 ),
               ),
               const SizedBox(height: 20),
-              _SectionLabel(l10n.boardTypeLabel),
-              for (final type in BoardType.values) ...[
-                _BoardTypeCard(
-                  type: type,
-                  selected: type == _type,
-                  onSelected: _loading
-                      ? null
-                      : () => setState(() => _type = type),
+              if (_idea case final idea?) ...[
+                _SectionLabel(l10n.dailyIdeaTitle),
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    borderRadius: AppRadius.mdAll,
+                    border: Border.all(color: AppColors.outline),
+                  ),
+                  child: IdeaText(idea: idea),
                 ),
                 const SizedBox(height: 10),
+              ] else ...[
+                _SectionLabel(l10n.boardTypeLabel),
+                for (final type in BoardType.values) ...[
+                  _BoardTypeCard(
+                    type: type,
+                    selected: type == _type,
+                    onSelected: _loading
+                        ? null
+                        : () => setState(() => _type = type),
+                  ),
+                  const SizedBox(height: 10),
+                ],
               ],
               if (_type == BoardType.challenge) ...[
                 const SizedBox(height: 14),

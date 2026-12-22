@@ -2678,4 +2678,331 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get titleInk => 'همسة حبر';
+
+  @override
+  String get dailyIdeaTitle => 'فكرة اليوم';
+
+  @override
+  String get dailyIdeaAlone => 'ارسمها وحدك';
+
+  @override
+  String get dailyIdeaTogether => 'ارسمها مع غيرك';
+
+  @override
+  String get dailyIdeaDismiss => 'إخفاء هذه الفكرة';
+
+  @override
+  String boardIdeaLabel(String text) {
+    return 'الفكرة: $text';
+  }
+
+  @override
+  String get createIdeaSubtitle => 'لوحة حرة مع فكرة اليوم.';
+
+  @override
+  String get ideaErrorNotAvailable =>
+      'هذه الفكرة من يوم سابق. عد إلى الرئيسية لترى فكرة أحدث.';
+
+  @override
+  String get eventTab => 'فعالية الأسبوع';
+
+  @override
+  String get eventThemeLabel => 'موضوع هذا الأسبوع';
+
+  @override
+  String eventDaysLeft(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'بقي $days يوم',
+      many: 'بقي $days يومًا',
+      few: 'بقيت $days أيام',
+      two: 'بقي يومان',
+      one: 'بقي يوم',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String eventHoursLeft(int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: 'بقيت $hours ساعة',
+      many: 'بقيت $hours ساعة',
+      few: 'بقيت $hours ساعات',
+      two: 'بقيت ساعتان',
+      one: 'بقيت ساعة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get eventLastHour => 'بقي أقل من ساعة';
+
+  @override
+  String get eventHowTo => 'ارسمه على أي لوحة، ثم أضفه إلى الفعالية عند النشر.';
+
+  @override
+  String get eventEmpty => 'لا رسومات بعد';
+
+  @override
+  String get eventEmptyMessage => 'تظهر هنا الرسومات التي تُضاف إلى الفعالية.';
+
+  @override
+  String get eventNone => 'لا فعالية الآن';
+
+  @override
+  String get eventNoneMessage => 'عد لاحقًا لترى موضوعًا جديدًا.';
+
+  @override
+  String get eventError => 'تعذّر تحميل الفعالية';
+
+  @override
+  String get eventPast => 'فعاليات سابقة';
+
+  @override
+  String get eventPastEmpty => 'لا فعاليات سابقة بعد';
+
+  @override
+  String get eventPastEmptyMessage => 'تظهر الفعالية هنا بعد انتهاء أسبوعها.';
+
+  @override
+  String get eventPastError => 'تعذّر تحميل الفعاليات السابقة';
+
+  @override
+  String get eventPastMore => 'عرض الأقدم';
+
+  @override
+  String eventWeeksAgo(int weeks) {
+    String _temp0 = intl.Intl.pluralLogic(
+      weeks,
+      locale: localeName,
+      other: 'قبل $weeks أسبوع',
+      many: 'قبل $weeks أسبوعًا',
+      few: 'قبل $weeks أسابيع',
+      two: 'قبل أسبوعين',
+      one: 'الأسبوع الماضي',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get eventPublishSwitch => 'أضفها إلى فعالية الأسبوع';
+
+  @override
+  String get eventErrorOver =>
+      'انتهت هذه الفعالية، وما زال بإمكانك النشر من دونها.';
+
+  @override
+  String get friendsTitle => 'الأصدقاء';
+
+  @override
+  String friendsWaitingLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'الأصدقاء، $count تنتظر الرد',
+      many: 'الأصدقاء، $count تنتظر الرد',
+      few: 'الأصدقاء، $count تنتظر الرد',
+      two: 'الأصدقاء، اثنان ينتظران الرد',
+      one: 'الأصدقاء، واحد ينتظر الرد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get friendsError => 'تعذّر تحميل الأصدقاء';
+
+  @override
+  String get friendsEmpty => 'لا أصدقاء بعد';
+
+  @override
+  String get friendsEmptyMessage =>
+      'أضف شخصًا باسم المستخدم الكامل، أو من ملفه في لوحة تجمعكما.';
+
+  @override
+  String get friendAddLabel => 'إضافة باسم المستخدم';
+
+  @override
+  String get friendAddHint => 'اسم المستخدم كاملًا';
+
+  @override
+  String get friendAdd => 'إضافة صديق';
+
+  @override
+  String get friendRequestSent => 'أُرسل الطلب.';
+
+  @override
+  String get friendsNow => 'أصبحتما صديقين.';
+
+  @override
+  String get friendSectionInvites => 'دعوات إلى لوحات';
+
+  @override
+  String get friendSectionReceived => 'الطلبات';
+
+  @override
+  String get friendSectionSent => 'بانتظار الرد';
+
+  @override
+  String get friendSectionBlocked => 'المحظورون';
+
+  @override
+  String get friendAccept => 'قبول';
+
+  @override
+  String get friendDecline => 'رفض';
+
+  @override
+  String get friendCancelRequest => 'إلغاء الطلب';
+
+  @override
+  String get friendRemove => 'إزالة من الأصدقاء';
+
+  @override
+  String friendRemoveTitle(String name) {
+    return 'إزالة $name من أصدقائك؟';
+  }
+
+  @override
+  String get friendRemoveMessage =>
+      'لن يصل إشعار بذلك، ويمكنك إرسال طلب جديد لاحقًا.';
+
+  @override
+  String get friendRemoveConfirm => 'إزالة';
+
+  @override
+  String get friendBlock => 'حظر';
+
+  @override
+  String friendBlockTitle(String name) {
+    return 'حظر $name؟';
+  }
+
+  @override
+  String get friendBlockMessage =>
+      'تنتهي صداقتكما، ولن يتمكن أي منكما من إرسال طلب أو دعوة إلى الآخر، ولن يجمعكما الانضمام العشوائي. لن يصل إشعار بذلك، وتبقى اللوحات المشتركة بينكما كما هي.';
+
+  @override
+  String get friendUnblock => 'إلغاء الحظر';
+
+  @override
+  String friendBlocked(String name) {
+    return 'تم حظر $name.';
+  }
+
+  @override
+  String get friendIsFriend => 'أنتما صديقان';
+
+  @override
+  String friendMenuLabel(String name) {
+    return 'إجراءات $name';
+  }
+
+  @override
+  String get inviteFriends => 'دعوة الأصدقاء';
+
+  @override
+  String get inviteSend => 'دعوة';
+
+  @override
+  String get inviteSent => 'تمت الدعوة';
+
+  @override
+  String get inviteInRoom => 'في اللوحة';
+
+  @override
+  String get inviteNoFriends =>
+      'يظهر هنا الأصدقاء الذين تضيفهم لتدعوهم بلمسة واحدة.';
+
+  @override
+  String inviteSheetNote(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'تنتهي الدعوة بعد $days يوم أو بانتهاء اللوحة.',
+      many: 'تنتهي الدعوة بعد $days يومًا أو بانتهاء اللوحة.',
+      few: 'تنتهي الدعوة بعد $days أيام أو بانتهاء اللوحة.',
+      two: 'تنتهي الدعوة بعد يومين أو بانتهاء اللوحة.',
+      one: 'تنتهي الدعوة بعد يوم أو بانتهاء اللوحة.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String inviteFrom(String name) {
+    return 'من $name';
+  }
+
+  @override
+  String get inviteJoin => 'انضمام';
+
+  @override
+  String get friendErrorUnavailable =>
+      'هذا المستخدم غير متاح. تحقق من اسم المستخدم.';
+
+  @override
+  String friendErrorLookups(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes دقيقة',
+      few: '$minutes دقائق',
+      two: 'دقيقتين',
+      one: 'دقيقة واحدة',
+    );
+    return 'أسماء كثيرة غير موجودة. حاول مرة أخرى بعد $_temp0.';
+  }
+
+  @override
+  String friendErrorRequestLimit(int max, int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: '$hours ساعة',
+      many: '$hours ساعة',
+      few: '$hours ساعات',
+      two: 'ساعتين',
+      one: 'ساعة',
+    );
+    return 'يمكنك إرسال $max طلبًا في اليوم. حاول بعد $_temp0.';
+  }
+
+  @override
+  String get friendErrorSelf => 'هذا اسم المستخدم الخاص بك.';
+
+  @override
+  String get friendErrorAlready => 'أنتما صديقان بالفعل.';
+
+  @override
+  String get friendErrorBlocked => 'لقد حظرت هذا المستخدم. ألغِ الحظر أولًا.';
+
+  @override
+  String friendErrorLimit(int max) {
+    return 'لديك $max صديق، وهو الحد الأقصى.';
+  }
+
+  @override
+  String get friendErrorLimitOther =>
+      'لا يمكن لهذا المستخدم إضافة المزيد من الأصدقاء.';
+
+  @override
+  String get friendErrorRequestGone => 'لم يعد هذا الطلب موجودًا.';
+
+  @override
+  String get friendErrorNotFriends => 'يمكنك دعوة أصدقائك فقط.';
+
+  @override
+  String get inviteErrorMember => 'موجود في اللوحة بالفعل.';
+
+  @override
+  String get inviteErrorRemoved =>
+      'أزاله أحد المشرفين من هذه اللوحة، ولا يمكن دعوته إلا من مشرف.';
+
+  @override
+  String get inviteErrorGone => 'انتهت هذه الدعوة.';
+
+  @override
+  String get titleWeeks => 'ضيف الأسابيع';
 }

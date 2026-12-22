@@ -14,6 +14,8 @@ class HomeHeader extends StatelessWidget {
     this.avatar = Avatar.none,
     this.avatarColor = AppColors.lavender,
     this.frame,
+    this.waitingCount = 0,
+    this.onFriendsPressed,
     this.unreadNotifications = 0,
     required this.onNotificationsPressed,
   });
@@ -28,6 +30,12 @@ class HomeHeader extends StatelessWidget {
 
   /// Id of the frame the user wears.
   final String? frame;
+
+  /// Friend requests and invites that wait for an answer.
+  final int waitingCount;
+
+  /// Null for guests, who get no button.
+  final VoidCallback? onFriendsPressed;
   final int unreadNotifications;
   final VoidCallback onNotificationsPressed;
 
@@ -87,6 +95,17 @@ class HomeHeader extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 12),
+        if (onFriendsPressed != null) ...[
+          CircleIconButton(
+            icon: Icons.group_outlined,
+            semanticLabel: waitingCount > 0
+                ? l10n.friendsWaitingLabel(waitingCount)
+                : l10n.friendsTitle,
+            badgeCount: waitingCount,
+            onPressed: onFriendsPressed,
+          ),
+          const SizedBox(width: 8),
+        ],
         CircleIconButton(
           icon: Icons.notifications_none_rounded,
           semanticLabel: unreadNotifications > 0

@@ -35,6 +35,15 @@ abstract final class AppRoutes {
   /// Frames and titles to wear, and the brushes.
   static const String rewards = '/rewards';
 
+  /// Friends, requests, invites and blocked people.
+  static const String friends = '/friends';
+
+  /// The weekly events before the current one.
+  static const String pastEvents = '/past-events';
+
+  /// Query parameter of [create]: with the idea of the day.
+  static const String ideaParam = 'idea';
+
   /// Query parameter of [create] preselecting the visibility (`public`).
   static const String visibilityParam = 'visibility';
 
@@ -76,6 +85,8 @@ abstract final class AppRoutes {
     account,
     achievements,
     rewards,
+    friends,
+    pastEvents,
   };
 
   /// Query parameter carrying an email address between auth screens.
@@ -104,11 +115,15 @@ abstract final class AppRoutes {
   static String boardPath(String boardId) =>
       '$board/${Uri.encodeComponent(boardId)}';
 
-  static String createWith({BoardVisibility? visibility}) => visibility == null
+  static String createWith({BoardVisibility? visibility, bool idea = false}) =>
+      visibility == null && !idea
       ? create
       : Uri(
           path: create,
-          queryParameters: {visibilityParam: visibility.name},
+          queryParameters: {
+            visibilityParam: ?visibility?.name,
+            if (idea) ideaParam: 'today',
+          },
         ).toString();
 
   /// [authRoute] with a return path for after signing in or signing up.

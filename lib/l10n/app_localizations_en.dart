@@ -2646,4 +2646,313 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get titleInk => 'Whisper of ink';
+
+  @override
+  String get dailyIdeaTitle => 'Idea of the day';
+
+  @override
+  String get dailyIdeaAlone => 'Draw it alone';
+
+  @override
+  String get dailyIdeaTogether => 'Draw it with others';
+
+  @override
+  String get dailyIdeaDismiss => 'Hide this idea';
+
+  @override
+  String boardIdeaLabel(String text) {
+    return 'Idea: $text';
+  }
+
+  @override
+  String get createIdeaSubtitle => 'A free canvas with the idea of the day.';
+
+  @override
+  String get ideaErrorNotAvailable =>
+      'This idea is from an earlier day. Go back home for a newer one.';
+
+  @override
+  String get eventTab => 'Weekly event';
+
+  @override
+  String get eventThemeLabel => 'This week\'s theme';
+
+  @override
+  String eventDaysLeft(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days left',
+      one: '1 day left',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String eventHoursLeft(int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: '$hours hours left',
+      one: '1 hour left',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get eventLastHour => 'Less than an hour left';
+
+  @override
+  String get eventHowTo =>
+      'Draw it on any board, then add it to the event when you publish.';
+
+  @override
+  String get eventEmpty => 'No drawings yet';
+
+  @override
+  String get eventEmptyMessage =>
+      'Drawings people add to the event show up here.';
+
+  @override
+  String get eventNone => 'No event right now';
+
+  @override
+  String get eventNoneMessage => 'Come back later for a new theme.';
+
+  @override
+  String get eventError => 'Couldn\'t load the event';
+
+  @override
+  String get eventPast => 'Past events';
+
+  @override
+  String get eventPastEmpty => 'No past events yet';
+
+  @override
+  String get eventPastEmptyMessage =>
+      'An event shows up here when its week is over.';
+
+  @override
+  String get eventPastError => 'Couldn\'t load the past events';
+
+  @override
+  String get eventPastMore => 'Show older ones';
+
+  @override
+  String eventWeeksAgo(int weeks) {
+    String _temp0 = intl.Intl.pluralLogic(
+      weeks,
+      locale: localeName,
+      other: '$weeks weeks ago',
+      one: 'Last week',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get eventPublishSwitch => 'Add it to this week\'s event';
+
+  @override
+  String get eventErrorOver =>
+      'This event is over. You can still publish without it.';
+
+  @override
+  String get friendsTitle => 'Friends';
+
+  @override
+  String friendsWaitingLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Friends, $count waiting for an answer',
+      one: 'Friends, 1 waiting for an answer',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get friendsError => 'Couldn\'t load your friends';
+
+  @override
+  String get friendsEmpty => 'No friends yet';
+
+  @override
+  String get friendsEmptyMessage =>
+      'Add someone by their exact username, or open their profile on a board you share.';
+
+  @override
+  String get friendAddLabel => 'Add by username';
+
+  @override
+  String get friendAddHint => 'The exact username';
+
+  @override
+  String get friendAdd => 'Add friend';
+
+  @override
+  String get friendRequestSent => 'Request sent.';
+
+  @override
+  String get friendsNow => 'You\'re friends now.';
+
+  @override
+  String get friendSectionInvites => 'Board invites';
+
+  @override
+  String get friendSectionReceived => 'Requests';
+
+  @override
+  String get friendSectionSent => 'Waiting for an answer';
+
+  @override
+  String get friendSectionBlocked => 'Blocked';
+
+  @override
+  String get friendAccept => 'Accept';
+
+  @override
+  String get friendDecline => 'Decline';
+
+  @override
+  String get friendCancelRequest => 'Cancel request';
+
+  @override
+  String get friendRemove => 'Remove friend';
+
+  @override
+  String friendRemoveTitle(String name) {
+    return 'Remove $name from your friends?';
+  }
+
+  @override
+  String get friendRemoveMessage =>
+      'They aren\'t told. You can send a new request later.';
+
+  @override
+  String get friendRemoveConfirm => 'Remove';
+
+  @override
+  String get friendBlock => 'Block';
+
+  @override
+  String friendBlockTitle(String name) {
+    return 'Block $name?';
+  }
+
+  @override
+  String get friendBlockMessage =>
+      'You stop being friends, and neither of you can send the other requests or invites. Random join won\'t bring you together. They aren\'t told. Boards you already share stay as they are.';
+
+  @override
+  String get friendUnblock => 'Unblock';
+
+  @override
+  String friendBlocked(String name) {
+    return '$name is blocked.';
+  }
+
+  @override
+  String get friendIsFriend => 'You\'re friends';
+
+  @override
+  String friendMenuLabel(String name) {
+    return 'Actions for $name';
+  }
+
+  @override
+  String get inviteFriends => 'Invite friends';
+
+  @override
+  String get inviteSend => 'Invite';
+
+  @override
+  String get inviteSent => 'Invited';
+
+  @override
+  String get inviteInRoom => 'On this board';
+
+  @override
+  String get inviteNoFriends =>
+      'Friends you add show up here, so you can invite them in one tap.';
+
+  @override
+  String inviteSheetNote(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'An invite ends after $days days, or with the board.',
+      one: 'An invite ends after 1 day, or with the board.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String inviteFrom(String name) {
+    return 'From $name';
+  }
+
+  @override
+  String get inviteJoin => 'Join';
+
+  @override
+  String get friendErrorUnavailable =>
+      'This user isn\'t available. Check the username.';
+
+  @override
+  String friendErrorLookups(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes minutes',
+      one: '1 minute',
+    );
+    return 'Too many names that were not found. Try again in $_temp0.';
+  }
+
+  @override
+  String friendErrorRequestLimit(int max, int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: '$hours hours',
+      one: '1 hour',
+    );
+    return 'You can send $max requests a day. Try again in $_temp0.';
+  }
+
+  @override
+  String get friendErrorSelf => 'This is your own username.';
+
+  @override
+  String get friendErrorAlready => 'You\'re already friends.';
+
+  @override
+  String get friendErrorBlocked => 'You blocked this user. Unblock them first.';
+
+  @override
+  String friendErrorLimit(int max) {
+    return 'You have $max friends, which is the most possible.';
+  }
+
+  @override
+  String get friendErrorLimitOther => 'They can\'t add more friends.';
+
+  @override
+  String get friendErrorRequestGone => 'This request is no longer there.';
+
+  @override
+  String get friendErrorNotFriends => 'You can only invite friends.';
+
+  @override
+  String get inviteErrorMember => 'Already on this board.';
+
+  @override
+  String get inviteErrorRemoved =>
+      'An admin removed them from this board. Only an admin can invite them.';
+
+  @override
+  String get inviteErrorGone => 'This invite has ended.';
+
+  @override
+  String get titleWeeks => 'Guest of the weeks';
 }
