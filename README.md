@@ -70,13 +70,16 @@ The app in Arabic, its default language. It is also available in English.
 - **Scrapbook boards**: photos from the gallery or camera and text notes above the drawing. Everyone can move, scale and rotate them live, and a finished scrapbook can be shared as an image. Always private.
 - **Challenge boards**: one drawing idea against the clock, in rounds of 5, 10 or 15 minutes. As a team on one canvas, or versus: everyone draws alone, then the drawings are revealed side by side and members give each other badges. No ranking.
 - **Community gallery**: publish finished drawings for everyone to see and react to. Names are hidden unless each artist shows their own, and any of them can withdraw the drawing at any time. No comments.
+- **Weekly event**: one theme a week that everyone can draw and publish to. No winners, no rankings.
+- **Idea of the day**: the same drawing idea for everyone, to draw alone or with others. No streaks and no reminders.
+- **Friends**: added by exact username or from a shared board, and invited to private boards. With silent blocking, and without online status, messages or contact access.
 - **Public boards** found through quick match.
 - **Finish by vote**: a board is finished when more than half of its members agree, and stays in their profiles.
 - **Drafts**: unsaved strokes survive closing the app or losing the connection.
 - **Guest mode** with a practice canvas, no account needed.
 - **Accounts** with email and a 6-digit code, or native Google sign-in. Names, email and password can be changed, and accounts deleted, in the app.
 - **Avatars**: one of 24 pictures, or one drawn in the app. No photo uploads.
-- **Levels, achievements and rewards**: finishing boards together, challenge rounds and published drawings give XP. They unlock avatar frames, titles and pen brushes, which only change how things look. Members of a shared board can see each other's level. No rankings, no streaks.
+- **Levels, achievements and rewards**: finishing boards together, challenge rounds and published drawings give XP. They unlock avatar frames, titles and pen brushes, which only change how things look. Friends and members of a shared board can see each other's level. No rankings, no streaks.
 - **Arabic and English**, with full right-to-left layout.
 
 ## Download
@@ -120,7 +123,9 @@ lib/
     scrapbook/     Photos and notes: editing, upload, cache, live sync, export
     challenge/     Rounds: ideas and votes, the shared clock, reveal, badges
     voice/         LiveKit room, microphone permission, voice controls
-    community/     Gallery: feeds, publishing, reactions, reports, the inbox
+    community/     Gallery: feeds, weekly event, publishing, reactions, reports, the inbox
+    ideas/         The idea of the day
+    friends/       Friends, requests, blocks, board invites
     progress/      Levels, achievements, frames and titles, the toasts
     home/ profile/
   l10n/            ARB files and generated localizations
@@ -181,7 +186,7 @@ A user has a picture (`avatar_kind`: `none`, `preset` or `drawn`) on top of the 
 - **Ledger:** `xp_events` has one row per event, unique by user, kind and source, so a retry or the backfill cannot count twice. Triggers add the rows where the events happen. Clients cannot read or write the table.
 - **Tuning:** `xp_rules()` has the XP and the daily cap of each kind, and `xp_for_level()` the curve. The level is always computed and never stored.
 - **Catalog:** `achievements` and `rewards` hold the texts and conditions. The app draws the frames and brushes by their id, and shows nothing for one it does not know.
-- **Who sees what:** `my_progress()` is about the caller. `get_profile_showcase()` answers for members of a shared board only. In the community, the frame and title travel with the avatar, so they are sent only with a name.
+- **Who sees what:** `my_progress()` is about the caller. `get_profile_showcase()` answers for friends and members of a shared board only. In the community, the frame and title travel with the avatar, so they are sent only with a name.
 
 ### Deleting boards
 
@@ -277,6 +282,24 @@ Viewer: get_community_feed() ──▶ 10 posts a page ──▶ get_post_stroke
 
 Feeds are paged by key instead of by offset (`created_at, id`, and the number of reactions first for the top of the week), so new posts do not shift the pages. The [community rules](https://itsjix1.github.io/doodle-rooms/en/community-rules.html) are linked where people publish and report.
 
+### Idea of the day and weekly event
+
+Neither needs a scheduled job, and both use UTC, so everyone sees the same one.
+
+- **The idea** is drawn from `challenge_prompts` by the first request of the day and kept in `daily_ideas`. No idea comes again until all of them had their day. `create_idea_board()` makes a normal free board and links the idea in `board_ideas`. It also takes the idea of yesterday, for a screen that was open at midnight.
+- **The theme** follows from the date: the 26 rows of `event_themes` take turns. `weekly_events` keeps the text of a week from its first post on, so a later change of the themes does not rewrite past events.
+- **Taking part:** `publish_work()` has an optional `p_event_week`, and accepts only the current week. The post is an ordinary one, with the same limits, reports and moderation. The first one in a week gives its publisher 30 XP.
+- **Guests** can read the current event and its posts, as they can the rest of the community. Past events need an account.
+
+### Friends and blocks
+
+- **No access to the tables:** `friendships`, `friend_requests`, `user_blocks` and `board_invites` have no client privileges at all. Everything goes through functions that take the user from the JWT.
+- **Silent by design:** declining leaves the request open for its sender, and asking again within 30 days looks sent but does not arrive. A blocked person gets `user_unavailable`, the same answer as for a username that does not exist.
+- **Limits:** 20 requests a day, 30 usernames an hour that were not found, and 200 friends. They are counted under a lock, also when many requests arrive at once.
+- **Invites** are for live private boards and end after 7 days, with the board or with the friendship. `accept_board_invite()` joins through the same function as the code, so seats and state are checked once for both. Someone an admin removed can be invited back only by an admin.
+- **Quick match** skips boards with a member who blocked the user, or whom the user blocked.
+- **The badge** is a count that the app reads when it opens or comes back to the front (`friend_counts()`). There are no push notifications.
+
 ### Voice
 
 ```
@@ -328,7 +351,8 @@ What this does not cover:
 - **A modified app** can ignore the message and stay on the live channel until its JWT expires (one hour by default in Supabase). Until then it can follow the live drawing and who is present, and send live messages, even under another member's name. It cannot save anything to the board. A shorter JWT expiry in the Supabase Auth settings shortens this time.
 - **The voice kick is sent by the admin's app**, which tries four times. If it goes offline right after removing someone, only the removed member's own app ends their voice session.
 - **A self-hosted LiveKit server** does not revoke tokens, so a modified app could rejoin voice until its token expires, after at most one hour.
-- **There are no bans.** A removed member who still has the board code can join again.
+- **There are no bans from a board.** A removed member who still has the board code can join again. Only invites know about the removal: such a member can be invited back by an admin only.
+- **Whether a username exists** is not a secret: sign-up has to tell people that a name is taken. The limit on username searches covers friend requests only.
 
 Please report security problems to [jixcontact1@gmail.com](mailto:jixcontact1@gmail.com) instead of opening a public issue.
 
@@ -402,6 +426,10 @@ Run the files in `supabase/migrations` in file name order, in the SQL editor or 
 32. `achievements_rewards`
 33. `brushes`
 34. `show_frames_titles`
+35. `daily_idea`
+36. `weekly_events` (seeds the 26 themes)
+37. `friends`
+38. `board_invites`
 
 ### 3. Authentication
 

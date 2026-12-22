@@ -241,3 +241,64 @@ select public.reset_avatar('USER_ID');
 
 This does not stop them from choosing or drawing a new one. The app shows the
 change the next time it loads the profile.
+
+## 6. The weekly event
+
+Posts in the event are ordinary posts. They wait in the same queue, are hidden
+after the same 3 reports, and leave the event when you remove them. Posts of the
+event of this week, to look at them one by one:
+
+```sql
+select id, kind, status, created_at
+from public.posts
+where event_week = date_trunc('week', now() at time zone 'UTC')::date
+order by created_at desc;
+```
+
+The event needs no weekly work: the themes take turns by `position` and start
+over after the last one. A week starts on Monday at 00:00 UTC. The theme of this
+week and of the next three:
+
+```sql
+select w.week, e.text_ar, e.text_en
+from generate_series(0, 3) as n (weeks)
+cross join lateral (
+  select date_trunc('week', now() at time zone 'UTC')::date + 7 * n.weeks as week
+) as w
+cross join lateral public.event_of_week(w.week) as e
+order by w.week;
+```
+
+Reword a theme. A week that already has posts keeps the text it started with:
+
+```sql
+update public.event_themes
+set text_ar = 'هدية لصديق', text_en = 'A gift for a friend'
+where position = 26;
+```
+
+Add a theme at the end. Another number of themes also changes which theme comes
+in which week, the current one too unless it already has posts, so look at the
+next weeks again afterwards:
+
+```sql
+insert into public.event_themes (position, text_ar, text_en)
+select max(position) + 1, 'موضوع جديد', 'A new theme'
+from public.event_themes;
+```
+
+## 7. Friends and blocks
+
+Users block each other in the app, and there is nothing to approve. A block is
+between two people and does not hide posts, so a drawing that breaks the rules
+still needs a report. Never tell a user who blocked them: the app does not
+either.
+
+How many people blocked a user, when you decide about a ban. It proves nothing
+by itself:
+
+```sql
+select count(*) as blocked_by
+from public.user_blocks
+where blocked_id = 'USER_ID';
+```

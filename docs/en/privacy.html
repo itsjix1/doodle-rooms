@@ -47,6 +47,7 @@
     <li>Voice chat is live only. It is never recorded.</li>
     <li>Only the members of a scrapbook board can see its photos. Location and camera details are removed on your phone before the upload.</li>
     <li>A drawing becomes public only when someone who took part publishes it to the community. Your name shows with it only if you choose so, and you can withdraw it at any time.</li>
+    <li>Friends are added by their exact username or from a board you share. We never read your contacts, and nobody sees when you are online or were last active outside a board you share.</li>
     <li>You can <a href="delete-account.html">delete your account</a> in the app at any time.</li>
   </ul>
 </section>
@@ -59,7 +60,7 @@
   <dt>Password</dt>
   <dd>Only if you sign up with email. It is stored as a hash, so we cannot read it.</dd>
   <dt>Display name, username and avatar</dt>
-  <dd>Shown to the members of the boards you join. Your avatar is a colour with your initial, one of the app's own pictures, or a small drawing you make in the app; it is never a photo. It also appears on a community drawing when you show your name there, but not your username. You can change or remove the picture at any time, and we may remove one that breaks the <a href="community-rules.html">community rules</a>.</dd>
+  <dd>Shown to the members of the boards you join, to your friends, and to people you ask to be friends or who you invite to a board. Your avatar is a colour with your initial, one of the app's own pictures, or a small drawing you make in the app; it is never a photo. It also appears on a community drawing when you show your name there, but not your username. You can change or remove the picture at any time, and we may remove one that breaks the <a href="community-rules.html">community rules</a>.</dd>
   <dt>App language</dt>
   <dd>The language you choose in the app is saved with your account, so that it is the same on your other devices. Other users do not see it.</dd>
   <dt>Date of birth</dt>
@@ -67,15 +68,19 @@
   <dt>Google account details</dt>
   <dd>Only if you sign in with Google. Google sends us your email, name, account identifier and the link to your profile picture. We use the name to suggest a display name. The app does not use the picture.</dd>
   <dt>Boards and drawings</dt>
-  <dd>The boards you create or join, their titles and codes, your role, your votes to finish or delete a board, whether you removed a finished board from your list, and every line you save with its time and author. We keep the times of your recent failed attempts to join by code for about a day, only to prevent abuse.</dd>
+  <dd>The boards you create or join, their titles and codes, your role, your votes to finish or delete a board, whether you removed a finished board from your list, and every line you save with its time and author. If you start a board with the idea of the day, we store which idea it was. If an admin removes you from a board, we store that and when, so that only an admin can invite you back. We keep the times of your recent failed attempts to join by code for about a day, only to prevent abuse.</dd>
   <dt>Photos and notes on scrapbook boards</dt>
   <dd>The photos you choose or take, and the text notes you write, with their place on the board, the time and who added them. Before a photo leaves your phone, the app makes a smaller copy without its location, the camera's details and any other hidden data. Only that copy is uploaded. The app never sees the rest of your gallery: you pick each photo in your phone's photo picker.</dd>
   <dt>Challenge boards</dt>
   <dd>The drawing ideas you write yourself are stored with the board, and its members see them with your name. We also store which ideas you added or voted for, whether you are ready, your votes for more time, and the badges you give and get, each with the drawings of its round.</dd>
   <dt>Community</dt>
   <dd>The drawings you publish and when, whether you show your name on each drawing you have a part in, your reactions, the posts you hid, the notices about your drawings, and the reports you send with their reason. If moderation pauses publishing for your account, we store until when.</dd>
+  <dt>Weekly event</dt>
+  <dd>If you add a drawing to the event of the week when you publish it, we store which week it belongs to.</dd>
+  <dt>Friends, blocks and invites</dt>
+  <dd>Who your friends are, the friend requests you send and get with their time and whether they were declined or taken back, the people you blocked and when, and the board invites you send and get. When you search for a username that is not available, we keep the time, but not what you typed, only to prevent abuse.</dd>
   <dt>Levels and achievements</dt>
-  <dd>You get experience points (XP) when you finish a board with others, take part in a challenge round, publish a drawing, or someone reacts to a drawing you have a part in. For each of these we store what kind of event it was, an internal reference so that it counts only once, the points and the time. We count the photos you add and the badges you get in the same way, without points. We also store the achievements you unlock and when, the frame and title you wear, the achievements you show on your profile, and the last level we told you about. A brush you draw with is saved with the line. The time you spend in the app is not counted, and other people's reactions are stored here without who gave them.</dd>
+  <dd>You get experience points (XP) when you finish a board with others, take part in a challenge round, publish a drawing, add one to the weekly event for the first time that week, or someone reacts to a drawing you have a part in. For each of these we store what kind of event it was, an internal reference so that it counts only once, the points and the time. We count the photos you add and the badges you get in the same way, without points. We also store the achievements you unlock and when, the frame and title you wear, the achievements you show on your profile, and the last level we told you about. A brush you draw with is saved with the line. The time you spend in the app is not counted, and other people's reactions are stored here without who gave them.</dd>
   <dt>Camera</dt>
   <dd>The app asks for the camera only when you choose to take a photo for a scrapbook board. It does not use the camera at any other time.</dd>
   <dt>Voice</dt>
@@ -83,11 +88,11 @@
   <dt>Technical data</dt>
   <dd>Our providers process your IP address and basic device information in their connection and sign-in logs, to run and protect the service. We do not use them to build a profile of you.</dd>
 </dl>
-<p>Some things stay on your phone: your sign-in session, drafts of lines you have not saved yet, copies of scrapbook photos you have opened and small pictures of community drawings you have seen so they load faster, and whether you have seen the tips. These copies are removed when you sign out or delete your account. If backup is on in your phone's settings, Android may include app data in the backup to your own Google account.</p>
+<p>Some things stay on your phone: your sign-in session, drafts of lines you have not saved yet, copies of scrapbook photos you have opened and small pictures of community drawings you have seen so they load faster, whether you have seen the tips, and which idea of the day you closed. These copies are removed when you sign out or delete your account. If backup is on in your phone's settings, Android may include app data in the backup to your own Google account.</p>
 
 <h2>Who can see your drawings and photos</h2>
 <ul>
-  <li><strong>Private boards:</strong> the members, and anyone who joins with the board's code. Share the code only with people you trust.</li>
+  <li><strong>Private boards:</strong> the members, and anyone who joins with the board's code or with an invite. Any member can invite their own friends. Share the code only with people you trust.</li>
   <li><strong>Scrapbook boards</strong> are always private. Their photos are kept in private storage, and only the board's members can open them. Members can also take screenshots, and share a finished board as a picture.</li>
   <li><strong>Challenge boards:</strong> in a versus round, the other members cannot see what you draw until the time is over. They only see that you are drawing. From the reveal on, all members see every drawing, the ideas and the badges, and can share each drawing as a picture. You can write your own ideas on private boards only.</li>
   <li><strong>Public boards:</strong> any user with an account can be matched to a free seat, and then sees the board with everything drawn on it so far.</li>
@@ -95,9 +100,18 @@
 
 <h2 id="levels">Who can see your level and achievements</h2>
 <ul>
-  <li><strong>Members of boards you share</strong> can open your profile and see your level, your XP, the frame and title you wear, and up to three achievements you picked. They do not see your other achievements or what you got points for.</li>
+  <li><strong>Your friends and the members of boards you share</strong> can open your profile and see your level, your XP, the frame and title you wear, and up to three achievements you picked. They do not see your other achievements or what you got points for.</li>
   <li><strong>In the community</strong> only your frame and title appear, and only on drawings where you show your name. Your level and achievements are never shown there.</li>
   <li><strong>No rankings:</strong> the app has no leaderboard and does not compare you with others.</li>
+</ul>
+
+<h2 id="friends">Friends and blocking</h2>
+<ul>
+  <li><strong>Finding you:</strong> someone has to know your exact username or be on a board with you. There is no search by part of a name, there are no suggestions, and the app does not ask for your contacts.</li>
+  <li><strong>Requests:</strong> you become friends only when the other person accepts, or when you have both asked. Someone you ask sees your name, username and avatar. Until they accept, you see only their username in your list of requests. If you decline, the other person is not told.</li>
+  <li><strong>What friends see:</strong> your name, username, avatar, level, XP, frame, title and the achievements you picked. They do not see your boards, your other friends, or whether you are online.</li>
+  <li><strong>Invites:</strong> a friend can invite you to a private board. You then see its title, its kind, how many people are on it and who invited you. You join only if you accept. An invite ends after 7 days, or earlier with the board or the friendship.</li>
+  <li><strong>Blocking:</strong> ends the friendship and all requests and invites between you, and prevents new ones. Quick match does not put you on a board with that person. They are not told: they get the same answer as for a user who does not exist. Boards you already share stay as they are, so you still see each other there, and blocking does not hide each other's drawings in the community.</li>
 </ul>
 
 <h2 id="community">Publishing to the community</h2>
@@ -105,7 +119,7 @@
 <ul>
   <li><strong>What can be published:</strong> finished free boards, the team drawing of a challenge round that is over, and your own drawing from a versus round. Scrapbook boards can never be published, so no photos or notes from them get there.</li>
   <li><strong>Who publishes:</strong> any member can publish a free board or a team drawing right away, without waiting for the others to agree. Everyone who took part gets a notice in the app. A versus drawing can be published only by the person who drew it.</li>
-  <li><strong>What becomes public:</strong> the drawing itself, when it was published, its kind, the idea of the round if it is one of the app's, how many people took part, and the number of reactions. The board's title, its code and the ideas you wrote yourselves are not shown. Words and faces you draw are part of the drawing, so be careful with them.</li>
+  <li><strong>What becomes public:</strong> the drawing itself, when it was published, its kind, the idea of the round if it is one of the app's, how many people took part, the number of reactions, and the weekly event if it was added to one. The board's title, its code and the ideas you wrote yourselves are not shown. Words and faces you draw are part of the drawing, so be careful with them.</li>
   <li><strong>Your name:</strong> everyone who took part appears as “Another artist” unless they choose to show their own display name. Their avatar, with the frame and title they wear, then appears next to it, and never without it. Nobody can choose that for you. You can change it at any time from the notifications, from My posts or on the drawing itself. Your username is never shown.</li>
   <li><strong>Withdrawing:</strong> anyone who took part can withdraw a drawing at any time. The app asks once, because it is permanent. The drawing disappears from the community for everybody, and nobody can publish it again. A small copy may stay in the cache of a phone that showed it, and we cannot remove screenshots that others took.</li>
   <li><strong>Reactions:</strong> others see how many there are, not who gave them.</li>
@@ -134,6 +148,9 @@
 <ul>
   <li><strong>Account data:</strong> until you delete your account.</li>
   <li><strong>XP and achievements:</strong> until you delete your account. They stay when a board is deleted or a drawing is withdrawn.</li>
+  <li><strong>Friends and blocks:</strong> until you remove or unblock the person, or one of you deletes the account.</li>
+  <li><strong>Friend requests:</strong> while they are open, and for about a day after they were accepted or taken back. A declined request is kept for at least 30 days, so that the same person cannot ask you again during that time, and until they take it back.</li>
+  <li><strong>Board invites:</strong> at most 7 days. Times of username searches without a result: about a day.</li>
   <li><strong>Inactive boards:</strong> a board with no activity for 7 days expires. It closes and no longer appears in the app. Its drawings, notes and photos are not erased at that moment; you can ask us to erase them by email.</li>
   <li><strong>Finished boards:</strong> stay available to their members, until all of them agree to <a href="#deleting-boards">delete the board</a>.</li>
   <li><strong>Requests to delete a board:</strong> who asked and who agreed is kept while the request is open, and for about a day after that, so that nobody asks again and again.</li>
@@ -144,7 +161,7 @@
 </ul>
 
 <h2>Deleting your account</h2>
-<p>Deleting your account removes your email, name, username, avatar, saved language, date of birth, XP, achievements, memberships and votes, and the boards where you are the only member. All photos you added are deleted too, on every board, and their files are gone from our storage within about an hour. Boards you share with others stay for them, with your lines, text notes, drawing ideas and the badges you gave, but without your name or any link to you. Drawings you published are withdrawn from the community, and your name is removed from those that others published. The <a href="delete-account.html">account deletion page</a> explains the steps, and how to ask by email.</p>
+<p>Deleting your account removes your email, name, username, avatar, saved language, date of birth, XP, achievements, memberships and votes, your friends, friend requests, blocks and board invites, and the boards where you are the only member. All photos you added are deleted too, on every board, and their files are gone from our storage within about an hour. Boards you share with others stay for them, with your lines, text notes, drawing ideas and the badges you gave, but without your name or any link to you. Drawings you published are withdrawn from the community, and your name is removed from those that others published. The <a href="delete-account.html">account deletion page</a> explains the steps, and how to ask by email.</p>
 
 <h2>Children</h2>
 <p>Doodle Rooms is for people aged 13 and over. We do not create accounts for anyone younger. If someone under 13 starts signing in with Google, the account is deleted once they enter their date of birth. If you believe a child under 13 has an account, write to us and we will delete it.</p>
