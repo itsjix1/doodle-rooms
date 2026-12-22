@@ -136,16 +136,30 @@ export const imageItem = (board, { payload, ...item } = {}, path) => {
 
 export class TestDatabase {
   #db;
+  #pending = [];
 
-  static async create() {
+  /**
+   * With every migration applied; or only those before [before] (the start of
+   * a file name), to fill the database like an older version did. The others
+   * follow with migrate().
+   */
+  static async create({ before } = {}) {
     const database = new TestDatabase();
     database.#db = await PGlite.create();
     await database.#db.exec(supabaseStub);
-    for (const file of readdirSync(migrationsDir).sort()) {
-      if (!file.endsWith('.sql') || skipped.test(file)) continue;
-      await database.#db.exec(readFileSync(migrationsDir + file, 'utf8'));
-    }
+    database.#pending = readdirSync(migrationsDir)
+      .filter((file) => file.endsWith('.sql') && !skipped.test(file))
+      .sort();
+    await database.migrate({ before });
     return database;
+  }
+
+  async migrate({ before } = {}) {
+    while (this.#pending.length > 0) {
+      if (before && this.#pending[0] >= before) return;
+      const file = this.#pending.shift();
+      await this.#db.exec(readFileSync(migrationsDir + file, 'utf8'));
+    }
   }
 
   close() {
