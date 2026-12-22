@@ -598,6 +598,7 @@ test('internal functions are not part of the API', async () => {
   assert.deepEqual(names, [
     'get_board_posts',
     'get_community_feed',
+    'get_event_posts',
     'get_post_strokes',
     'mark_post_notices_seen',
     'my_post_notices',

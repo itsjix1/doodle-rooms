@@ -51,7 +51,7 @@ const unlockedIds = (mine) =>
 
 test('every achievement and reward has both languages and a way to unlock it', async () => {
   const mine = await progress(await newUser());
-  assert.equal(mine.achievements.length, 16);
+  assert.equal(mine.achievements.length, 19);
   for (const a of mine.achievements) {
     for (const field of ['title_ar', 'title_en', 'description_ar', 'description_en', 'icon']) {
       assert.ok(a[field].length > 0, `${a.id} ${field}`);
@@ -61,7 +61,7 @@ test('every achievement and reward has both languages and a way to unlock it', a
   }
   assert.deepEqual(
     ['frame', 'title', 'brush'].map((k) => mine.rewards.filter((r) => r.kind === k).length),
-    [8, 8, 5],
+    [9, 9, 5],
   );
   for (const r of mine.rewards) {
     assert.ok((r.unlock_level === null) !== (r.achievement_id === null), r.id);
@@ -95,6 +95,7 @@ test('each kind of event unlocks its own', async () => {
     ['post_published', 5, ['posts_1', 'posts_5']],
     ['reaction_received', 100, ['reactions_10', 'reactions_100']],
     ['photo_added', 25, ['photos_5', 'photos_25']],
+    ['event_joined', 15, ['events_1', 'events_5', 'events_15']],
   ]) {
     const sara = await newUser();
     await events(sara, kind, count - 1);
@@ -242,6 +243,12 @@ test('it is for the user and those who share a board with them', async () => {
   await fails(showcase(omar, crypto.randomUUID()), 'showcase_not_visible');
   await fails(showcase(omar, null), 'showcase_not_visible');
   await db.as(sara, 'select public.leave_board($1)', [board.id]);
+  await fails(showcase(omar, sara), 'showcase_not_visible');
+
+  // Friends need no board in common.
+  await db.befriend(omar, sara);
+  assert.deepEqual(await showcase(omar, sara), shown);
+  await db.call(sara, 'remove_friend', omar);
   await fails(showcase(omar, sara), 'showcase_not_visible');
 });
 

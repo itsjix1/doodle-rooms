@@ -311,11 +311,15 @@ export class TestDatabase {
   }
 
   /** Publishes a work and returns the id of the post. */
-  async publish(userId, board, { round, drawing, showName = false } = {}) {
+  async publish(userId, board, { round, drawing, showName = false, event = null } = {}) {
     const [row] = await this.as(
       userId,
-      'select public.publish_work($1, $2, $3, $4) as id',
-      [board.id, round?.id ?? null, drawing?.id ?? null, showName],
+      // Without an event the call of older apps, also for older databases.
+      `select public.publish_work($1, $2, $3, $4${event ? ', $5::date' : ''}) as id`,
+      [
+        board.id, round?.id ?? null, drawing?.id ?? null, showName,
+        ...(event ? [event] : []),
+      ],
     );
     return row.id;
   }
@@ -338,6 +342,27 @@ export class TestDatabase {
 
   report(userId, postId, reason = 'spam') {
     return this.as(userId, 'select public.report_post($1, $2)', [postId, reason]);
+  }
+
+  // --- Friends --------------------------------------------------------------
+
+  /** Calls a function with [params] and returns its (single) answer. */
+  async call(userId, name, ...params) {
+    const list = params.map((_, i) => `$${i + 1}`).join(', ');
+    const text = `select public.${name}(${list}) as answer`;
+    const [row] = userId
+      ? await this.as(userId, text, params)
+      : await this.asGuest(text, params);
+    return row.answer;
+  }
+
+  friendsOf(userId) {
+    return this.call(userId, 'my_friends');
+  }
+
+  /** Two users who are friends, without a request. */
+  async befriend(a, b) {
+    await this.sql('select public.add_friendship($1, $2)', [a, b]);
   }
 
   // --- What the Storage API does for a signed-in user ----------------------

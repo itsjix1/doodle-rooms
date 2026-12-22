@@ -203,7 +203,7 @@ test('the same event never counts twice', async () => {
 
 test('each kind has a daily cap', async () => {
   const rules = await db.sql('select * from public.xp_rules()');
-  assert.equal(rules.length, 6);
+  assert.equal(rules.length, 7);
   for (const { kind, amount, daily_cap: cap } of rules) {
     const sara = await newUser();
     const events = amount === 0 ? 3 : Math.ceil(cap / amount) + 2;
