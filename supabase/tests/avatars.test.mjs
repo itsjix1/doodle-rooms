@@ -338,6 +338,8 @@ test('a credit refers to its avatar only together with the name', async () => {
     assert.match(shown.name, /^artist_/);
     assert.deepEqual(avatars[shown.avatar], {
       ...noAvatar,
+      equipped_frame: null,
+      equipped_title: null,
       avatar_kind: 'preset',
       avatar_preset: 'animal_owl',
     });
