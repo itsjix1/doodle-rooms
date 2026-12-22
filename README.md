@@ -76,6 +76,7 @@ The app in Arabic, its default language. It is also available in English.
 - **Guest mode** with a practice canvas, no account needed.
 - **Accounts** with email and a 6-digit code, or native Google sign-in. Names, email and password can be changed, and accounts deleted, in the app.
 - **Avatars**: one of 24 pictures, or one drawn in the app. No photo uploads.
+- **Levels, achievements and rewards**: finishing boards together, challenge rounds and published drawings give XP. They unlock avatar frames, titles and pen brushes, which only change how things look. Members of a shared board can see each other's level. No rankings, no streaks.
 - **Arabic and English**, with full right-to-left layout.
 
 ## Download
@@ -120,6 +121,7 @@ lib/
     challenge/     Rounds: ideas and votes, the shared clock, reveal, badges
     voice/         LiveKit room, microphone permission, voice controls
     community/     Gallery: feeds, publishing, reactions, reports, the inbox
+    progress/      Levels, achievements, frames and titles, the toasts
     home/ profile/
   l10n/            ARB files and generated localizations
 ```
@@ -140,6 +142,8 @@ go_router has one redirect function that depends only on the auth state. It send
 ### Strokes
 
 A drawing is an append-only log of vector strokes, not an image. Points are stored in logical units on a 1080 x 1440 canvas, so a board looks the same on every screen. The client generates the stroke IDs and the server assigns the order (`seq`). Saved strokes never change, so loading is a paged read by `seq`.
+
+A pen stroke can have a `brush`, such as dashes or stars. It is an extra key next to `tool: "pen"`, so versions that do not know it draw a plain pen line. The server refuses a brush its author has not unlocked.
 
 ### Realtime protocol
 
@@ -171,6 +175,13 @@ A user has a picture (`avatar_kind`: `none`, `preset` or `drawn`) on top of the 
 - **Drawn avatars** are strokes on a 1080 x 1080 canvas, made with the drawing engine of the boards. They are simplified before saving, and `set_avatar` checks their shape and limits: 200 strokes, 2000 points and 24 KiB.
 - **Fallback:** without an avatar, or with one that the app does not know, the coloured circle with the initial is shown.
 - **Community:** the avatar of an artist is sent and shown only together with their name. A response has each avatar once, in an `avatars` map keyed by a SHA-256 of its content, and the credits refer to the key. The app keeps avatars by it. Without `p_avatars` the functions answer with plain lists, as apps up to 1.3.1 expect.
+
+### Levels and rewards
+
+- **Ledger:** `xp_events` has one row per event, unique by user, kind and source, so a retry or the backfill cannot count twice. Triggers add the rows where the events happen. Clients cannot read or write the table.
+- **Tuning:** `xp_rules()` has the XP and the daily cap of each kind, and `xp_for_level()` the curve. The level is always computed and never stored.
+- **Catalog:** `achievements` and `rewards` hold the texts and conditions. The app draws the frames and brushes by their id, and shows nothing for one it does not know.
+- **Who sees what:** `my_progress()` is about the caller. `get_profile_showcase()` answers for members of a shared board only. In the community, the frame and title travel with the avatar, so they are sent only with a name.
 
 ### Deleting boards
 
@@ -325,8 +336,8 @@ Please report security problems to [jixcontact1@gmail.com](mailto:jixcontact1@gm
 
 | Suite | Tests | Covers |
 | --- | ---: | --- |
-| Flutter | 789 | Domain rules, repositories, avatars, account editing, photo processing, live, scrapbook, challenge and voice sessions, publishing, reactions and reports (with randomized games of several members on bad connections), and whole-app widget flows with fake backends |
-| Migrations ([PGlite](https://pglite.dev)) | 303 | Applies the real migrations to an in-process Postgres with stubbed `auth` and `storage` schemas, and tests board codes, scrapbook items and limits, every phase of a challenge round, the privacy of versus drawings, badges, what can be published and by whom, anonymity, withdrawals, feeds, reports and moderation, avatars, username changes, the storage policies, media cleanup, account deletion, hiding boards, the vote to delete a board and what goes with it, the join limit, who gets voice, and the voice kick checks |
+| Flutter | 834 | Domain rules, repositories, avatars, levels and rewards, account editing, photo processing, live, scrapbook, challenge and voice sessions, publishing, reactions and reports (with randomized games of several members on bad connections), and whole-app widget flows with fake backends |
+| Migrations ([PGlite](https://pglite.dev)) | 344 | Applies the real migrations to an in-process Postgres with stubbed `auth` and `storage` schemas, and tests board codes, scrapbook items and limits, every phase of a challenge round, the privacy of versus drawings, badges, what can be published and by whom, anonymity, withdrawals, feeds, reports and moderation, avatars, username changes, the storage policies, media cleanup, account deletion, hiding boards, the vote to delete a board and what goes with it, the join limit, XP and its daily caps, achievements, rewards and brushes, who gets voice, and the voice kick checks |
 | Edge Functions (Deno) | 30 | `voice-token`: request checks, error mapping, the permissions inside the token, and removing people from voice. `media-cleanup`: the secret, batches and failures |
 
 ```bash
@@ -387,6 +398,10 @@ Run the files in `supabase/migrations` in file name order, in the SQL editor or 
 28. `board_deletion`
 29. `hide_boards` (needs step 28)
 30. `community_avatar_map`
+31. `xp_ledger` (also counts past activity)
+32. `achievements_rewards`
+33. `brushes`
+34. `show_frames_titles`
 
 ### 3. Authentication
 
