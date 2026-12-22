@@ -57,6 +57,9 @@ enum BoardFailure {
   /// something the user can fix).
   invalidDrawing,
 
+  /// A stroke has a brush the user has not unlocked.
+  brushLocked,
+
   /// A scrapbook holds no more items, or no more images.
   itemLimit,
   imageLimit,
@@ -132,6 +135,14 @@ enum BoardFailure {
 
   /// As many reports as a day allows; see [BoardFailureException.retryAfter].
   reportLimit,
+
+  // Achievements and rewards:
+
+  /// The user has not unlocked it.
+  rewardLocked,
+
+  /// The profile shows as many achievements as it can.
+  showcaseLimit,
 
   network,
   unknown,

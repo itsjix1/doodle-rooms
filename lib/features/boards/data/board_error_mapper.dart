@@ -9,7 +9,8 @@ import '../domain/board_failure.dart';
 /// message. See `supabase/migrations/*_create_boards.sql` and
 /// `*_create_board_strokes.sql`, `*_join_attempt_limit.sql`,
 /// `*_board_items.sql`, `*_challenge_*.sql`, `*_community_*.sql`,
-/// `*_board_deletion.sql` and `*_hide_boards.sql`.
+/// `*_board_deletion.sql`, `*_hide_boards.sql`, `*_brushes.sql`
+/// and `*_achievements_rewards.sql`.
 const Map<String, BoardFailure> boardRpcErrorCodes = {
   'not_authenticated': BoardFailure.notSignedIn,
   'profile_required': BoardFailure.profileRequired,
@@ -35,6 +36,7 @@ const Map<String, BoardFailure> boardRpcErrorCodes = {
   'member_not_found': BoardFailure.memberNotFound,
   'cannot_remove_self': BoardFailure.cannotRemoveSelf,
   'board_stroke_limit': BoardFailure.strokeLimit,
+  'brush_locked': BoardFailure.brushLocked,
   'invalid_stroke': BoardFailure.invalidDrawing,
   'too_many_strokes': BoardFailure.invalidDrawing,
   'payload_too_large': BoardFailure.invalidDrawing,
@@ -87,6 +89,12 @@ const Map<String, BoardFailure> boardRpcErrorCodes = {
   'own_post': BoardFailure.ownPost,
   'already_reported': BoardFailure.alreadyReported,
   'report_limit': BoardFailure.reportLimit,
+  'invalid_reward_kind': BoardFailure.invalidSettings,
+  'reward_not_found': BoardFailure.invalidSettings,
+  'reward_locked': BoardFailure.rewardLocked,
+  'achievement_locked': BoardFailure.rewardLocked,
+  'showcase_limit': BoardFailure.showcaseLimit,
+  'showcase_not_visible': BoardFailure.memberNotFound,
 };
 
 /// Maps any error thrown while talking to the board RPCs to a

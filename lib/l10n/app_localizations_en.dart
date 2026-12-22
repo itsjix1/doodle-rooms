@@ -2469,4 +2469,181 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get boardErrorDeletionNotPending =>
       'The request was cancelled or has expired.';
+
+  @override
+  String get boardErrorBrushLocked =>
+      'A line was drawn with a brush you haven\'t unlocked yet. Undo it to save the rest.';
+
+  @override
+  String get rewardErrorLocked => 'You haven\'t unlocked this yet.';
+
+  @override
+  String showcaseFull(int max) {
+    return 'Your profile can show $max achievements. Take one off first.';
+  }
+
+  @override
+  String get brushesTitle => 'Brushes';
+
+  @override
+  String get brushPlain => 'Plain line';
+
+  @override
+  String toolPenWithBrush(String brush) {
+    return 'Pen, $brush';
+  }
+
+  @override
+  String rewardLockedLabel(String name, String how) {
+    return '$name, locked. $how';
+  }
+
+  @override
+  String unlockAtLevel(int level) {
+    return 'Reach level $level';
+  }
+
+  @override
+  String unlockByAchievement(String title) {
+    return 'Achievement: $title';
+  }
+
+  @override
+  String progressLevel(int level) {
+    return 'Level $level';
+  }
+
+  @override
+  String progressXp(int xp, int next) {
+    return '$xp / $next XP';
+  }
+
+  @override
+  String progressXpMissing(int count, int level) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count XP',
+      one: '1 XP',
+    );
+    return '$_temp0 to level $level';
+  }
+
+  @override
+  String get progressHow =>
+      'You get points for finishing boards together, playing challenge rounds, publishing, and the reactions you receive. Each has a daily limit. Time spent in the app never counts.';
+
+  @override
+  String get progressError => 'Couldn\'t load your progress';
+
+  @override
+  String get achievementsTitle => 'Achievements';
+
+  @override
+  String achievementsCount(int unlocked, int total) {
+    return '$unlocked of $total unlocked';
+  }
+
+  @override
+  String achievementProgress(int progress, int threshold) {
+    return '$progress / $threshold';
+  }
+
+  @override
+  String get achievementUnlocked => 'Unlocked';
+
+  @override
+  String achievementReward(String name) {
+    return 'Reward: $name';
+  }
+
+  @override
+  String showcaseHint(int max) {
+    return 'Tap the pin to show up to $max achievements on your profile.';
+  }
+
+  @override
+  String showcaseAdd(String title) {
+    return 'Show $title on your profile';
+  }
+
+  @override
+  String showcaseRemove(String title) {
+    return 'Take $title off your profile';
+  }
+
+  @override
+  String get rewardsTitle => 'Rewards';
+
+  @override
+  String get rewardsHint => 'They change how things look and nothing else.';
+
+  @override
+  String get rewardFrames => 'Picture frames';
+
+  @override
+  String get rewardTitles => 'Titles';
+
+  @override
+  String get rewardNoFrame => 'No frame';
+
+  @override
+  String get rewardNoTitle => 'No title';
+
+  @override
+  String get rewardBrushesHint =>
+      'To choose a brush while drawing, tap the pen again.';
+
+  @override
+  String toastLevelUp(int level) {
+    return 'You reached level $level!';
+  }
+
+  @override
+  String toastAchievement(String title) {
+    return 'Achievement unlocked: $title';
+  }
+
+  @override
+  String toastAchievements(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count achievements unlocked',
+      one: '1 achievement unlocked',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get memberProfileError => 'Couldn\'t load this profile';
+
+  @override
+  String titleAfterName(String name, String title) {
+    return '$name: $title';
+  }
+
+  @override
+  String get titleCompany => 'Good company';
+
+  @override
+  String get titleMargins => 'Quill of the margins';
+
+  @override
+  String get titleStar => 'Star of the round';
+
+  @override
+  String get titleColours => 'Pulse of colour';
+
+  @override
+  String get titleGallery => 'Gallery corner';
+
+  @override
+  String get titleMemories => 'Box of memories';
+
+  @override
+  String get titleTeam => 'Team spirit';
+
+  @override
+  String get titleInk => 'Whisper of ink';
 }

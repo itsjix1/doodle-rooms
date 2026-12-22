@@ -477,7 +477,9 @@ class ChallengeSession extends ChangeNotifier
         _onCanvasChanged();
       case BoardFailure.network || BoardFailure.unknown:
         _autosaveTimer ??= Timer(retryDelay, () => unawaited(_autosave()));
-      case BoardFailure.strokeLimit || BoardFailure.invalidDrawing:
+      case BoardFailure.strokeLimit ||
+          BoardFailure.invalidDrawing ||
+          BoardFailure.brushLocked:
         _saveRefused = true;
         onFailure?.call(failure);
       case _:

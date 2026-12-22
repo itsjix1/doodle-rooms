@@ -2,6 +2,8 @@ import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
 
+import 'stroke_brush.dart';
+
 enum StrokeTool {
   pen,
   marker,
@@ -23,6 +25,7 @@ class Stroke {
     required Color color,
     required this.width,
     required List<double> points,
+    String? brush,
     this.seq,
   }) : assert(points.length >= 2 && points.length.isEven),
        // The eraser has no colour; keep one value so equal strokes compare
@@ -30,6 +33,7 @@ class Stroke {
        color = tool == StrokeTool.eraser
            ? const Color(0xFF000000)
            : color.withAlpha(0xFF),
+       brush = tool == StrokeTool.pen ? brush : null,
        points = List.unmodifiable(points);
 
   factory Stroke.fromJson(Map<String, dynamic> json) {
@@ -44,6 +48,7 @@ class Stroke {
         for (final value in json['points'] as List<dynamic>)
           (value as num).toDouble(),
       ],
+      brush: parseBrushId(json['brush']),
       seq: (json['seq'] as num?)?.toInt(),
     );
   }
@@ -60,6 +65,10 @@ class Stroke {
   /// Flat list [x1, y1, x2, y2, ...]; a single point is a dot.
   final List<double> points;
 
+  /// Id of the brush of a pen stroke; null for a plain line. It may be one
+  /// this version does not know, see [StrokeBrush.byId].
+  final String? brush;
+
   final int? seq;
 
   bool get isSaved => seq != null;
@@ -74,6 +83,7 @@ class Stroke {
     color: color,
     width: width,
     points: points,
+    brush: brush,
     seq: seq,
   );
 
@@ -85,6 +95,8 @@ class Stroke {
     if (tool != StrokeTool.eraser) 'color': colorToHex(color),
     'width': width,
     'points': points,
+    // Left out of a plain stroke. Versions without brushes ignore it.
+    'brush': ?brush,
     if (includeSeq && seq != null) 'seq': seq,
   };
 
@@ -95,11 +107,13 @@ class Stroke {
       other.tool == tool &&
       other.color == color &&
       other.width == width &&
+      other.brush == brush &&
       other.seq == seq &&
       listEquals(other.points, points);
 
   @override
-  int get hashCode => Object.hash(id, tool, color, width, seq, points.length);
+  int get hashCode =>
+      Object.hash(id, tool, color, width, brush, seq, points.length);
 
   @override
   String toString() =>

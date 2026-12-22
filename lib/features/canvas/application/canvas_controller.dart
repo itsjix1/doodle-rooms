@@ -28,6 +28,7 @@ class ActiveStroke {
     required this.color,
     required this.width,
     required this.points,
+    this.brush,
   });
 
   final String id;
@@ -35,6 +36,9 @@ class ActiveStroke {
   final Color color;
   final double width;
   final List<double> points;
+
+  /// Id of the brush of a pen stroke; null for a plain line.
+  final String? brush;
 }
 
 /// Told about the stroke being drawn on this device, to stream it to the
@@ -107,6 +111,11 @@ class CanvasController extends ChangeNotifier implements CanvasGestureTarget {
 
   StrokeTool get tool => _tool;
   Color get color => _color;
+
+  /// Id of the brush the pen draws with; null for a plain line. The other
+  /// tools have none.
+  String? get brush => _brush;
+  String? _brush;
   double get width => _widths[_tool]!;
   double widthOf(StrokeTool tool) => _widths[tool]!;
 
@@ -161,6 +170,7 @@ class CanvasController extends ChangeNotifier implements CanvasGestureTarget {
       color: _color,
       width: width,
       points: points,
+      brush: _tool == StrokeTool.pen ? _brush : null,
     );
   }
 
@@ -180,6 +190,14 @@ class CanvasController extends ChangeNotifier implements CanvasGestureTarget {
   void setTool(StrokeTool tool) {
     if (tool == _tool) return;
     _tool = tool;
+    notifyListeners();
+  }
+
+  /// Picks the brush of the pen, and the pen with it.
+  void setBrush(String? brush) {
+    if (brush == _brush && _tool == StrokeTool.pen) return;
+    _brush = brush;
+    _tool = StrokeTool.pen;
     notifyListeners();
   }
 
@@ -291,6 +309,7 @@ class CanvasController extends ChangeNotifier implements CanvasGestureTarget {
       color: _color,
       width: width,
       points: points,
+      brush: ended.brush,
       newId: _newId,
       canvas: canvasSize,
     );

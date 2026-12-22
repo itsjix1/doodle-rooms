@@ -158,6 +158,7 @@ List<Stroke> strokesFromPoints({
   required double width,
   required List<double> points,
   required String Function() newId,
+  String? brush,
   Size canvas = CanvasSpace.size,
 }) {
   final normalized = normalizeStrokeWidth(width);
@@ -170,6 +171,7 @@ List<Stroke> strokesFromPoints({
         color: color,
         width: normalized,
         points: pieces[i],
+        brush: brush,
       ),
   ];
 }

@@ -318,5 +318,6 @@ class DrawingDocument {
     color: s.color,
     width: s.width,
     points: s.points,
+    brush: s.brush,
   );
 }

@@ -1567,5 +1567,281 @@
   "boardErrorDeletionCooldown": "You asked a short while ago. You can ask again in {hours, plural, =1{1 hour} other{{hours} hours}}.",
   "@boardErrorDeletionCooldown": {"description": "Board error: asking to delete a board again too soon.", "placeholders": {"hours": {"type": "int"}}},
   "boardErrorDeletionNotPending": "The request was cancelled or has expired.",
-  "@boardErrorDeletionNotPending": {"description": "Board error: voting on a request that is not open any more."}
+  "@boardErrorDeletionNotPending": {"description": "Board error: voting on a request that is not open any more."},
+  "boardErrorBrushLocked": "A line was drawn with a brush you haven't unlocked yet. Undo it to save the rest.",
+  "@boardErrorBrushLocked": {
+    "description": "Board error: a stroke has a locked brush."
+  },
+  "rewardErrorLocked": "You haven't unlocked this yet.",
+  "@rewardErrorLocked": {
+    "description": "Error: wearing or showing something that is locked."
+  },
+  "showcaseFull": "Your profile can show {max} achievements. Take one off first.",
+  "@showcaseFull": {
+    "description": "Error: too many achievements on the profile.",
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "brushesTitle": "Brushes",
+  "@brushesTitle": {
+    "description": "Title of the brush picker, and of the brushes on the rewards screen."
+  },
+  "brushPlain": "Plain line",
+  "@brushPlain": {
+    "description": "The pen without a brush."
+  },
+  "toolPenWithBrush": "Pen, {brush}",
+  "@toolPenWithBrush": {
+    "description": "Label of the pen button while a brush is chosen.",
+    "placeholders": {
+      "brush": {
+        "type": "String"
+      }
+    }
+  },
+  "rewardLockedLabel": "{name}, locked. {how}",
+  "@rewardLockedLabel": {
+    "description": "Screen reader label of a locked brush, frame or title.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "how": {
+        "type": "String"
+      }
+    }
+  },
+  "unlockAtLevel": "Reach level {level}",
+  "@unlockAtLevel": {
+    "description": "How to unlock a reward.",
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "unlockByAchievement": "Achievement: {title}",
+  "@unlockByAchievement": {
+    "description": "How to unlock a reward.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "progressLevel": "Level {level}",
+  "@progressLevel": {
+    "description": "A user's level.",
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "progressXp": "{xp} / {next} XP",
+  "@progressXp": {
+    "description": "Experience points so far, and those the next level starts at.",
+    "placeholders": {
+      "xp": {
+        "type": "int"
+      },
+      "next": {
+        "type": "int"
+      }
+    }
+  },
+  "progressXpMissing": "{count, plural, =1{1 XP} other{{count} XP}} to level {level}",
+  "@progressXpMissing": {
+    "description": "How far the next level is.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "progressHow": "You get points for finishing boards together, playing challenge rounds, publishing, and the reactions you receive. Each has a daily limit. Time spent in the app never counts.",
+  "@progressHow": {
+    "description": "Explains experience points on the achievements screen."
+  },
+  "progressError": "Couldn't load your progress",
+  "@progressError": {
+    "description": "Title when the level and achievements could not be loaded."
+  },
+  "achievementsTitle": "Achievements",
+  "@achievementsTitle": {
+    "description": "Title of the achievements screen, and the button to it."
+  },
+  "achievementsCount": "{unlocked} of {total} unlocked",
+  "@achievementsCount": {
+    "description": "How many achievements are unlocked.",
+    "placeholders": {
+      "unlocked": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "achievementProgress": "{progress} / {threshold}",
+  "@achievementProgress": {
+    "description": "Progress towards an achievement.",
+    "placeholders": {
+      "progress": {
+        "type": "int"
+      },
+      "threshold": {
+        "type": "int"
+      }
+    }
+  },
+  "achievementUnlocked": "Unlocked",
+  "@achievementUnlocked": {
+    "description": "State of an achievement."
+  },
+  "achievementReward": "Reward: {name}",
+  "@achievementReward": {
+    "description": "What an achievement unlocks.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "showcaseHint": "Tap the pin to show up to {max} achievements on your profile.",
+  "@showcaseHint": {
+    "description": "Explains the pins on the achievements screen.",
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "showcaseAdd": "Show {title} on your profile",
+  "@showcaseAdd": {
+    "description": "Pin button of an achievement.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "showcaseRemove": "Take {title} off your profile",
+  "@showcaseRemove": {
+    "description": "Pin button of an achievement that is shown.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "rewardsTitle": "Rewards",
+  "@rewardsTitle": {
+    "description": "Title of the rewards screen, and the button to it."
+  },
+  "rewardsHint": "They change how things look and nothing else.",
+  "@rewardsHint": {
+    "description": "Under the title of the rewards screen."
+  },
+  "rewardFrames": "Picture frames",
+  "@rewardFrames": {
+    "description": "Section of the rewards screen."
+  },
+  "rewardTitles": "Titles",
+  "@rewardTitles": {
+    "description": "Section of the rewards screen."
+  },
+  "rewardNoFrame": "No frame",
+  "@rewardNoFrame": {
+    "description": "Choice on the rewards screen."
+  },
+  "rewardNoTitle": "No title",
+  "@rewardNoTitle": {
+    "description": "Choice on the rewards screen."
+  },
+  "rewardBrushesHint": "To choose a brush while drawing, tap the pen again.",
+  "@rewardBrushesHint": {
+    "description": "Explains where brushes are chosen."
+  },
+  "toastLevelUp": "You reached level {level}!",
+  "@toastLevelUp": {
+    "description": "Message after reaching a level.",
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "toastAchievement": "Achievement unlocked: {title}",
+  "@toastAchievement": {
+    "description": "Message after unlocking an achievement.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "toastAchievements": "{count, plural, =1{1 achievement unlocked} other{{count} achievements unlocked}}",
+  "@toastAchievements": {
+    "description": "Message after unlocking several achievements at once.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "memberProfileError": "Couldn't load this profile",
+  "@memberProfileError": {
+    "description": "Shown in the profile of a board member."
+  },
+  "titleAfterName": "{name}: {title}",
+  "@titleAfterName": {
+    "description": "Which of several artists has a title.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "titleCompany": "Good company",
+  "@titleCompany": {
+    "description": "A title users can wear next to their name. Same text as in the database."
+  },
+  "titleMargins": "Quill of the margins",
+  "@titleMargins": {
+    "description": "A title users can wear next to their name. Same text as in the database."
+  },
+  "titleStar": "Star of the round",
+  "@titleStar": {
+    "description": "A title users can wear next to their name. Same text as in the database."
+  },
+  "titleColours": "Pulse of colour",
+  "@titleColours": {
+    "description": "A title users can wear next to their name. Same text as in the database."
+  },
+  "titleGallery": "Gallery corner",
+  "@titleGallery": {
+    "description": "A title users can wear next to their name. Same text as in the database."
+  },
+  "titleMemories": "Box of memories",
+  "@titleMemories": {
+    "description": "A title users can wear next to their name. Same text as in the database."
+  },
+  "titleTeam": "Team spirit",
+  "@titleTeam": {
+    "description": "A title users can wear next to their name. Same text as in the database."
+  },
+  "titleInk": "Whisper of ink",
+  "@titleInk": {
+    "description": "A title users can wear next to their name. Same text as in the database."
+  }
 }

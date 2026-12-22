@@ -2495,4 +2495,187 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get boardErrorDeletionNotPending => 'أُلغي الطلب أو انتهت مدته.';
+
+  @override
+  String get boardErrorBrushLocked =>
+      'رُسم خط بفرشاة لم تفتحها بعد. تراجع عنه لحفظ الباقي.';
+
+  @override
+  String get rewardErrorLocked => 'لم تفتح هذا بعد.';
+
+  @override
+  String showcaseFull(int max) {
+    return 'يعرض ملفك $max إنجازات كحد أقصى. أزل واحدًا أولًا.';
+  }
+
+  @override
+  String get brushesTitle => 'الفُرش';
+
+  @override
+  String get brushPlain => 'خط عادي';
+
+  @override
+  String toolPenWithBrush(String brush) {
+    return 'قلم، $brush';
+  }
+
+  @override
+  String rewardLockedLabel(String name, String how) {
+    return '$name، مقفل. $how';
+  }
+
+  @override
+  String unlockAtLevel(int level) {
+    return 'صِل إلى المستوى $level';
+  }
+
+  @override
+  String unlockByAchievement(String title) {
+    return 'إنجاز: $title';
+  }
+
+  @override
+  String progressLevel(int level) {
+    return 'المستوى $level';
+  }
+
+  @override
+  String progressXp(int xp, int next) {
+    return '$xp / $next نقطة';
+  }
+
+  @override
+  String progressXpMissing(int count, int level) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count نقطة',
+      many: '$count نقطة',
+      few: '$count نقاط',
+      two: 'نقطتان',
+      one: 'نقطة واحدة',
+    );
+    return '$_temp0 حتى المستوى $level';
+  }
+
+  @override
+  String get progressHow =>
+      'تحصل على النقاط من إنهاء اللوحات معاً ولعب جولات التحدي والنشر والتفاعلات التي تصلك، ولكلٍّ منها حد يومي. لا يُحسب الوقت الذي تقضيه في التطبيق أبدًا.';
+
+  @override
+  String get progressError => 'تعذّر تحميل تقدّمك';
+
+  @override
+  String get achievementsTitle => 'الإنجازات';
+
+  @override
+  String achievementsCount(int unlocked, int total) {
+    return 'فُتح $unlocked من $total';
+  }
+
+  @override
+  String achievementProgress(int progress, int threshold) {
+    return '$progress / $threshold';
+  }
+
+  @override
+  String get achievementUnlocked => 'مفتوح';
+
+  @override
+  String achievementReward(String name) {
+    return 'المكافأة: $name';
+  }
+
+  @override
+  String showcaseHint(int max) {
+    return 'اضغط الدبوس لعرض $max إنجازات كحد أقصى في ملفك.';
+  }
+
+  @override
+  String showcaseAdd(String title) {
+    return 'اعرض «$title» في ملفك';
+  }
+
+  @override
+  String showcaseRemove(String title) {
+    return 'أزل «$title» من ملفك';
+  }
+
+  @override
+  String get rewardsTitle => 'المكافآت';
+
+  @override
+  String get rewardsHint => 'تغيّر الشكل فقط، لا أكثر.';
+
+  @override
+  String get rewardFrames => 'إطارات الصورة';
+
+  @override
+  String get rewardTitles => 'الألقاب';
+
+  @override
+  String get rewardNoFrame => 'بلا إطار';
+
+  @override
+  String get rewardNoTitle => 'بلا لقب';
+
+  @override
+  String get rewardBrushesHint =>
+      'لاختيار فرشاة أثناء الرسم، اضغط القلم مرة أخرى.';
+
+  @override
+  String toastLevelUp(int level) {
+    return 'وصلت إلى المستوى $level!';
+  }
+
+  @override
+  String toastAchievement(String title) {
+    return 'إنجاز جديد: $title';
+  }
+
+  @override
+  String toastAchievements(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count إنجاز جديد',
+      many: '$count إنجازًا جديدًا',
+      few: '$count إنجازات جديدة',
+      two: 'إنجازان جديدان',
+      one: 'إنجاز جديد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get memberProfileError => 'تعذّر تحميل هذا الملف';
+
+  @override
+  String titleAfterName(String name, String title) {
+    return '$name: $title';
+  }
+
+  @override
+  String get titleCompany => 'رفقة اللوحة';
+
+  @override
+  String get titleMargins => 'ريشة الهوامش';
+
+  @override
+  String get titleStar => 'نجمة الجولة';
+
+  @override
+  String get titleColours => 'نبض الألوان';
+
+  @override
+  String get titleGallery => 'ركن المعرض';
+
+  @override
+  String get titleMemories => 'صندوق الذكريات';
+
+  @override
+  String get titleTeam => 'روح الفريق';
+
+  @override
+  String get titleInk => 'همسة حبر';
 }

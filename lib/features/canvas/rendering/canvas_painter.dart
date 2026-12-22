@@ -66,13 +66,23 @@ class CanvasPainter extends CustomPainter {
         ..scale(viewport.scale);
       for (final stroke in remote) {
         canvas.drawPath(
-          cache.liveOutline(stroke.id, stroke.points, stroke.width),
+          cache.liveOutline(
+            stroke.id,
+            stroke.points,
+            stroke.width,
+            brush: stroke.brush,
+          ),
           strokePaint(stroke.tool, stroke.color),
         );
       }
       if (active != null) {
         canvas.drawPath(
-          strokeOutlinePath(active.points, active.width, complete: false),
+          inkPath(
+            active.points,
+            active.width,
+            brush: active.brush,
+            complete: false,
+          ),
           strokePaint(active.tool, active.color),
         );
       }

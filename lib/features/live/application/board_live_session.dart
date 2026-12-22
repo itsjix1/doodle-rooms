@@ -594,6 +594,7 @@ class BoardLiveSession extends ChangeNotifier
         tool: stroke.tool,
         color: stroke.color,
         width: stroke.width,
+        brush: stroke.brush,
       ),
     );
     _activeSent = 0;
@@ -807,6 +808,7 @@ class BoardLiveSession extends ChangeNotifier
             color: s.color,
             width: s.width,
             points: s.points,
+            brush: s.brush,
           ),
     ]);
   }
@@ -849,6 +851,7 @@ class BoardLiveSession extends ChangeNotifier
             tool: active.tool,
             color: active.color,
             width: active.width,
+            brush: active.brush,
           ),
         );
         for (var i = 0; i < sent; i += LiveLimits.maxPointsPerMessage) {

@@ -6,6 +6,7 @@ import '../../challenge/domain/challenge.dart'
     show kIdeaMaxLength, kMaxChallengeCandidates, kMaxChallengeRounds;
 import '../../community/domain/post.dart'
     show kPublishLimitPerDay, kReportLimitPerDay;
+import '../../progress/domain/progress.dart' show kMaxShowcase;
 import '../../scrapbook/domain/board_item.dart'
     show kMaxBoardImages, kMaxBoardItems;
 import '../domain/board.dart';
@@ -51,6 +52,7 @@ extension BoardMessages on AppLocalizations {
         BoardFailure.cannotRemoveSelf => boardErrorCannotRemoveSelf,
         BoardFailure.strokeLimit => boardErrorStrokeLimit,
         BoardFailure.invalidDrawing => boardErrorInvalidDrawing,
+        BoardFailure.brushLocked => boardErrorBrushLocked,
         BoardFailure.itemLimit => boardErrorItemLimit(kMaxBoardItems),
         BoardFailure.imageLimit => boardErrorImageLimit(kMaxBoardImages),
         BoardFailure.invalidItem => boardErrorInvalidItem,
@@ -86,6 +88,8 @@ extension BoardMessages on AppLocalizations {
           kReportLimitPerDay,
           _hours(retryAfter),
         ),
+        BoardFailure.rewardLocked => rewardErrorLocked,
+        BoardFailure.showcaseLimit => showcaseFull(kMaxShowcase),
         BoardFailure.network => authErrorNetwork,
         BoardFailure.unknown => authErrorUnknown,
       };

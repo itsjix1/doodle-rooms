@@ -4165,6 +4165,258 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The request was cancelled or has expired.'**
   String get boardErrorDeletionNotPending;
+
+  /// Board error: a stroke has a locked brush.
+  ///
+  /// In en, this message translates to:
+  /// **'A line was drawn with a brush you haven\'t unlocked yet. Undo it to save the rest.'**
+  String get boardErrorBrushLocked;
+
+  /// Error: wearing or showing something that is locked.
+  ///
+  /// In en, this message translates to:
+  /// **'You haven\'t unlocked this yet.'**
+  String get rewardErrorLocked;
+
+  /// Error: too many achievements on the profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Your profile can show {max} achievements. Take one off first.'**
+  String showcaseFull(int max);
+
+  /// Title of the brush picker, and of the brushes on the rewards screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Brushes'**
+  String get brushesTitle;
+
+  /// The pen without a brush.
+  ///
+  /// In en, this message translates to:
+  /// **'Plain line'**
+  String get brushPlain;
+
+  /// Label of the pen button while a brush is chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'Pen, {brush}'**
+  String toolPenWithBrush(String brush);
+
+  /// Screen reader label of a locked brush, frame or title.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, locked. {how}'**
+  String rewardLockedLabel(String name, String how);
+
+  /// How to unlock a reward.
+  ///
+  /// In en, this message translates to:
+  /// **'Reach level {level}'**
+  String unlockAtLevel(int level);
+
+  /// How to unlock a reward.
+  ///
+  /// In en, this message translates to:
+  /// **'Achievement: {title}'**
+  String unlockByAchievement(String title);
+
+  /// A user's level.
+  ///
+  /// In en, this message translates to:
+  /// **'Level {level}'**
+  String progressLevel(int level);
+
+  /// Experience points so far, and those the next level starts at.
+  ///
+  /// In en, this message translates to:
+  /// **'{xp} / {next} XP'**
+  String progressXp(int xp, int next);
+
+  /// How far the next level is.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 XP} other{{count} XP}} to level {level}'**
+  String progressXpMissing(int count, int level);
+
+  /// Explains experience points on the achievements screen.
+  ///
+  /// In en, this message translates to:
+  /// **'You get points for finishing boards together, playing challenge rounds, publishing, and the reactions you receive. Each has a daily limit. Time spent in the app never counts.'**
+  String get progressHow;
+
+  /// Title when the level and achievements could not be loaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load your progress'**
+  String get progressError;
+
+  /// Title of the achievements screen, and the button to it.
+  ///
+  /// In en, this message translates to:
+  /// **'Achievements'**
+  String get achievementsTitle;
+
+  /// How many achievements are unlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'{unlocked} of {total} unlocked'**
+  String achievementsCount(int unlocked, int total);
+
+  /// Progress towards an achievement.
+  ///
+  /// In en, this message translates to:
+  /// **'{progress} / {threshold}'**
+  String achievementProgress(int progress, int threshold);
+
+  /// State of an achievement.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlocked'**
+  String get achievementUnlocked;
+
+  /// What an achievement unlocks.
+  ///
+  /// In en, this message translates to:
+  /// **'Reward: {name}'**
+  String achievementReward(String name);
+
+  /// Explains the pins on the achievements screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the pin to show up to {max} achievements on your profile.'**
+  String showcaseHint(int max);
+
+  /// Pin button of an achievement.
+  ///
+  /// In en, this message translates to:
+  /// **'Show {title} on your profile'**
+  String showcaseAdd(String title);
+
+  /// Pin button of an achievement that is shown.
+  ///
+  /// In en, this message translates to:
+  /// **'Take {title} off your profile'**
+  String showcaseRemove(String title);
+
+  /// Title of the rewards screen, and the button to it.
+  ///
+  /// In en, this message translates to:
+  /// **'Rewards'**
+  String get rewardsTitle;
+
+  /// Under the title of the rewards screen.
+  ///
+  /// In en, this message translates to:
+  /// **'They change how things look and nothing else.'**
+  String get rewardsHint;
+
+  /// Section of the rewards screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Picture frames'**
+  String get rewardFrames;
+
+  /// Section of the rewards screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Titles'**
+  String get rewardTitles;
+
+  /// Choice on the rewards screen.
+  ///
+  /// In en, this message translates to:
+  /// **'No frame'**
+  String get rewardNoFrame;
+
+  /// Choice on the rewards screen.
+  ///
+  /// In en, this message translates to:
+  /// **'No title'**
+  String get rewardNoTitle;
+
+  /// Explains where brushes are chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'To choose a brush while drawing, tap the pen again.'**
+  String get rewardBrushesHint;
+
+  /// Message after reaching a level.
+  ///
+  /// In en, this message translates to:
+  /// **'You reached level {level}!'**
+  String toastLevelUp(int level);
+
+  /// Message after unlocking an achievement.
+  ///
+  /// In en, this message translates to:
+  /// **'Achievement unlocked: {title}'**
+  String toastAchievement(String title);
+
+  /// Message after unlocking several achievements at once.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 achievement unlocked} other{{count} achievements unlocked}}'**
+  String toastAchievements(int count);
+
+  /// Shown in the profile of a board member.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load this profile'**
+  String get memberProfileError;
+
+  /// Which of several artists has a title.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: {title}'**
+  String titleAfterName(String name, String title);
+
+  /// A title users can wear next to their name. Same text as in the database.
+  ///
+  /// In en, this message translates to:
+  /// **'Good company'**
+  String get titleCompany;
+
+  /// A title users can wear next to their name. Same text as in the database.
+  ///
+  /// In en, this message translates to:
+  /// **'Quill of the margins'**
+  String get titleMargins;
+
+  /// A title users can wear next to their name. Same text as in the database.
+  ///
+  /// In en, this message translates to:
+  /// **'Star of the round'**
+  String get titleStar;
+
+  /// A title users can wear next to their name. Same text as in the database.
+  ///
+  /// In en, this message translates to:
+  /// **'Pulse of colour'**
+  String get titleColours;
+
+  /// A title users can wear next to their name. Same text as in the database.
+  ///
+  /// In en, this message translates to:
+  /// **'Gallery corner'**
+  String get titleGallery;
+
+  /// A title users can wear next to their name. Same text as in the database.
+  ///
+  /// In en, this message translates to:
+  /// **'Box of memories'**
+  String get titleMemories;
+
+  /// A title users can wear next to their name. Same text as in the database.
+  ///
+  /// In en, this message translates to:
+  /// **'Team spirit'**
+  String get titleTeam;
+
+  /// A title users can wear next to their name. Same text as in the database.
+  ///
+  /// In en, this message translates to:
+  /// **'Whisper of ink'**
+  String get titleInk;
 }
 
 class _AppLocalizationsDelegate

@@ -3,6 +3,7 @@ import 'dart:ui';
 import '../../canvas/domain/canvas_space.dart';
 import '../../canvas/domain/save_batches.dart';
 import '../../canvas/domain/stroke.dart';
+import '../../canvas/domain/stroke_brush.dart';
 import '../../challenge/domain/challenge.dart' show kMaxChallengeRounds;
 import '../../scrapbook/domain/board_item.dart';
 
@@ -114,12 +115,16 @@ class StrokeBeginMessage extends LiveMessage {
     required this.tool,
     required this.color,
     required this.width,
+    this.brush,
   });
 
   final String id;
   final StrokeTool tool;
   final Color color;
   final double width;
+
+  /// Id of the brush of a pen stroke. Versions without brushes ignore it.
+  final String? brush;
 
   @override
   String get event => LiveEvent.strokeBegin;
@@ -130,6 +135,7 @@ class StrokeBeginMessage extends LiveMessage {
     'tool': tool.name,
     if (tool != StrokeTool.eraser) 'color': colorToHex(color),
     'width': width,
+    'brush': ?brush,
   };
 }
 
@@ -452,6 +458,7 @@ LiveMessage? _decodeMessage(String event, Map<dynamic, dynamic> p) {
         tool: style.$1,
         color: style.$2,
         width: style.$3,
+        brush: _brush(style.$1, p['brush']),
       );
     case LiveEvent.strokePoints:
       final id = _objectId(p['id']);
@@ -613,6 +620,11 @@ List<String>? _ids(Object? value) {
   return (parsed, c, w);
 }
 
+/// Nothing but looks: a brush that makes no sense is ignored, not the stroke.
+/// Whether its author unlocked it is up to the server, when it is saved.
+String? _brush(StrokeTool tool, Object? value) =>
+    tool == StrokeTool.pen ? parseBrushId(value) : null;
+
 bool _inX(double x) =>
     x.isFinite &&
     x >= -CanvasSpace.margin &&
@@ -666,6 +678,7 @@ Stroke? decodeLiveStroke(Object? value) {
     color: style.$2,
     width: style.$3,
     points: points,
+    brush: _brush(style.$1, value['brush']),
   );
 }
 

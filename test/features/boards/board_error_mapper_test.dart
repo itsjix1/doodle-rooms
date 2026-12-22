@@ -45,6 +45,7 @@ void main() {
         'too_many_strokes': BoardFailure.invalidDrawing,
         'payload_too_large': BoardFailure.invalidDrawing,
         'stroke_id_conflict': BoardFailure.invalidDrawing,
+        'brush_locked': BoardFailure.brushLocked,
         'board_item_limit': BoardFailure.itemLimit,
         'board_image_limit': BoardFailure.imageLimit,
         'invalid_item': BoardFailure.invalidItem,
@@ -93,6 +94,12 @@ void main() {
         'own_post': BoardFailure.ownPost,
         'already_reported': BoardFailure.alreadyReported,
         'report_limit': BoardFailure.reportLimit,
+        'invalid_reward_kind': BoardFailure.invalidSettings,
+        'reward_not_found': BoardFailure.invalidSettings,
+        'reward_locked': BoardFailure.rewardLocked,
+        'achievement_locked': BoardFailure.rewardLocked,
+        'showcase_limit': BoardFailure.showcaseLimit,
+        'showcase_not_visible': BoardFailure.memberNotFound,
       };
       expect(boardRpcErrorCodes, expected);
       expected.forEach((code, failure) {

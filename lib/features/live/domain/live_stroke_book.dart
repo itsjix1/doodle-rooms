@@ -12,6 +12,7 @@ class RemoteLiveStroke {
     required this.tool,
     required this.color,
     required this.width,
+    this.brush,
   });
 
   final String id;
@@ -19,6 +20,7 @@ class RemoteLiveStroke {
   final StrokeTool tool;
   final Color color;
   final double width;
+  final String? brush;
 
   /// Flat [x, y, ...] in logical units, as received so far.
   final List<double> points = [];
@@ -67,6 +69,7 @@ class LiveStrokeBook {
       tool: message.tool,
       color: message.color,
       width: message.width,
+      brush: message.brush,
     );
     return true;
   }
@@ -106,6 +109,7 @@ class LiveStrokeBook {
       color: stroke.color,
       width: stroke.width,
       points: stroke.points,
+      brush: stroke.brush,
       newId: () {
         if (next < message.pieceIds.length) return message.pieceIds[next++];
         tooMany = true;

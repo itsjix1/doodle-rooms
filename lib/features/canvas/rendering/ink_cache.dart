@@ -53,10 +53,15 @@ class InkCache {
 
   /// The outline of a stroke still being drawn by another member, reused
   /// until it gets more points.
-  ui.Path liveOutline(String id, List<double> points, double width) {
+  ui.Path liveOutline(
+    String id,
+    List<double> points,
+    double width, {
+    String? brush,
+  }) {
     final cached = _livePaths[id];
     if (cached != null && cached.$1 == points.length) return cached.$2;
-    final path = strokeOutlinePath(points, width, complete: false);
+    final path = inkPath(points, width, brush: brush, complete: false);
     _livePaths[id] = (points.length, path);
     return path;
   }
