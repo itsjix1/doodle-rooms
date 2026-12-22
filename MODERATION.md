@@ -116,6 +116,18 @@ where r.post_id = 'POST_ID'
 order by r.created_at desc;
 ```
 
+Reports of posts that are gone, because the members deleted the board or its
+only member deleted their account. The drawing cannot be looked at any more,
+and there is nothing left to decide:
+
+```sql
+select r.post_id, r.reason, r.created_at, r.reviewed_at, f.username as reporter
+from public.post_reports r
+left join public.profiles f on f.id = r.reporter_id
+where not exists (select 1 from public.posts p where p.id = r.post_id)
+order by r.created_at desc;
+```
+
 ## 3. Decide
 
 Nothing wrong with it: show it again and close its reports. After that it takes
