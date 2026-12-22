@@ -66,18 +66,8 @@ class CommunityScreen extends ConsumerWidget {
               labelPadding: const EdgeInsets.symmetric(horizontal: 8),
               tabs: [
                 Tab(text: l10n.communityNewest),
-                Tab(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(l10n.communityTop),
-                  ),
-                ),
-                Tab(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(l10n.eventTab),
-                  ),
-                ),
+                _TabLabel(l10n.communityTop),
+                _TabLabel(l10n.eventTab),
               ],
             ),
             Expanded(
@@ -104,4 +94,26 @@ class CommunityScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// A label that takes two lines before it gets smaller.
+class _TabLabel extends StatelessWidget {
+  const _TabLabel(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Tab(
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 112),
+        child: Text(
+          text,
+          textAlign: TextAlign.center,
+          style: const TextStyle(height: 1.2),
+        ),
+      ),
+    ),
+  );
 }

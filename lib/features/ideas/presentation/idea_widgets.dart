@@ -32,6 +32,13 @@ class _DailyIdeaCardState extends ConsumerState<DailyIdeaCard> {
   bool _opening = false;
   BoardFailure? _failure;
 
+  static const ButtonStyle _narrow = ButtonStyle(
+    padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 10)),
+  );
+
+  static Widget _label(String text) =>
+      FittedBox(fit: BoxFit.scaleDown, child: Text(text, maxLines: 1));
+
   /// A private board with as few seats as there can be, open at once.
   Future<void> _drawAlone(DailyIdea idea) async {
     final languageCode = AppLocalizations.of(context).localeName;
@@ -128,22 +135,26 @@ class _DailyIdeaCardState extends ConsumerState<DailyIdeaCard> {
                       ),
                     ],
                     const SizedBox(height: 14),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
+                    Row(
                       children: [
-                        FilledButton(
-                          style: challengePrimaryStyle(),
-                          onPressed: _opening
-                              ? null
-                              : () => context.push(
-                                  AppRoutes.createWith(idea: true),
-                                ),
-                          child: Text(l10n.dailyIdeaTogether),
+                        Expanded(
+                          child: FilledButton(
+                            style: challengePrimaryStyle().merge(_narrow),
+                            onPressed: _opening
+                                ? null
+                                : () => context.push(
+                                    AppRoutes.createWith(idea: true),
+                                  ),
+                            child: _label(l10n.dailyIdeaTogether),
+                          ),
                         ),
-                        OutlinedButton(
-                          onPressed: _opening ? null : () => _drawAlone(idea),
-                          child: Text(l10n.dailyIdeaAlone),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: OutlinedButton(
+                            style: _narrow,
+                            onPressed: _opening ? null : () => _drawAlone(idea),
+                            child: _label(l10n.dailyIdeaAlone),
+                          ),
                         ),
                       ],
                     ),
