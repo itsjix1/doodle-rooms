@@ -278,6 +278,41 @@ test('or deletes their account, in the app or from the dashboard', async () => {
   assert.ok(await deletedAt(a));
 });
 
+test('also when that account had a part in everything on the board', async () => {
+  for (const remove of [
+    () => call(c, 'delete_my_account'),
+    () => db.sql('delete from auth.users where id = $1', [c]),
+  ]) {
+    c = await newUser();
+    const book = await db.createBoard(a, { type: 'scrapbook' });
+    const free = await db.createBoard(a);
+    for (const on of [book, free]) {
+      await db.join(b, on, { order: 1 });
+      await db.join(c, on, { order: 2 });
+      await db.saveStrokes(c, on, 3);
+    }
+    const image = await db.addImage(c, book);
+    await db.upsertItem(c, book, textItem());
+    await db.finish(free);
+    const post = await db.publish(c, free, { showName: true });
+    await db.report(a, post).catch(() => {});
+    for (const on of [book, free]) {
+      const { request } = await ask(a, on);
+      await vote(b, request);
+    }
+    await remove();
+    for (const on of [book, free]) {
+      assert.ok(!(await exists(on)));
+      assert.ok(await deletedAt(a, on));
+    }
+    assert.deepEqual(await db.sql('select 1 from public.posts where id = $1', [post]), []);
+    const files = await db.asService('select public.media_cleanup_batch() as name');
+    assert.ok(files.some((f) => f.name === image.payload.path));
+    // Nothing of the others was touched.
+    assert.equal((await db.sql('select 1 from public.profiles where id = $1', [a])).length, 1);
+  }
+});
+
 test('or was the owner, whose board had been handed over by then', async () => {
   const { request } = await ask(b);
   await vote(c, request);

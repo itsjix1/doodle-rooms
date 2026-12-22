@@ -113,7 +113,7 @@ lib/
     auth/          Sign-up, email codes, Google sign-in, account completion
     account/       Editing the names, email, password and language
     avatar/        Preset pictures drawn in code, and the avatar canvas
-    boards/        Create, join, quick match, members, finish votes
+    boards/        Create, join, quick match, members, finish votes, deletion
     canvas/        Drawing engine: model, gestures, rendering, saving, drafts
     live/          Realtime protocol, presence, remote strokes and pens
     scrapbook/     Photos and notes: editing, upload, cache, live sync, export
@@ -170,7 +170,14 @@ A user has a picture (`avatar_kind`: `none`, `preset` or `drawn`) on top of the 
 - **Presets** are 24 designs painted in code. The database only stores the id, and accepts the ids of `avatar_preset_ids()`.
 - **Drawn avatars** are strokes on a 1080 x 1080 canvas, made with the drawing engine of the boards. They are simplified before saving, and `set_avatar` checks their shape and limits: 200 strokes, 2000 points and 24 KiB.
 - **Fallback:** without an avatar, or with one that the app does not know, the coloured circle with the initial is shown.
-- **Community:** the avatar of an artist is sent and shown only together with their name.
+- **Community:** the avatar of an artist is sent and shown only together with their name. A response has each avatar once, in an `avatars` map keyed by a SHA-256 of its content, and the credits refer to the key. The app keeps avatars by it. Without `p_avatars` the functions answer with plain lists, as apps up to 1.3.1 expect.
+
+### Deleting boards
+
+- **Remove from my list** (`hide_board`, `unhide_board`) sets `hidden_at` on the user's own membership of a board that is over. Other members cannot read it.
+- **Delete for everyone** needs a yes from every current member (`request_board_deletion`, `vote_board_deletion`). The first no cancels the request, and so does someone who joins. It expires after 7 days, and whoever asked waits 24 hours before asking again. When a member leaves, the answers of the others decide. Someone alone deletes the board without a vote.
+- **What goes:** the row in `boards`, and with it by foreign key everything else, community posts included. The files are listed in `board_item_deletions` for the media cleanup. `deleted_boards` keeps the id, so that the app can say why the board is gone, and `post_reports` keep the id of their post.
+- **Live:** `vote_changed` tells the room to read the vote again. An open room also asks every 30 seconds, because a finished board that was opened later has no channel.
 
 ### Challenge rounds
 
@@ -318,8 +325,8 @@ Please report security problems to [jixcontact1@gmail.com](mailto:jixcontact1@gm
 
 | Suite | Tests | Covers |
 | --- | ---: | --- |
-| Flutter | 741 | Domain rules, repositories, avatars, account editing, photo processing, live, scrapbook, challenge and voice sessions, publishing, reactions and reports (with randomized games of several members on bad connections), and whole-app widget flows with fake backends |
-| Migrations ([PGlite](https://pglite.dev)) | 243 | Applies the real migrations to an in-process Postgres with stubbed `auth` and `storage` schemas, and tests board codes, scrapbook items and limits, every phase of a challenge round, the privacy of versus drawings, badges, what can be published and by whom, anonymity, withdrawals, feeds, reports and moderation, avatars, username changes, the storage policies, media cleanup, account deletion, the join limit, who gets voice, and the voice kick checks |
+| Flutter | 789 | Domain rules, repositories, avatars, account editing, photo processing, live, scrapbook, challenge and voice sessions, publishing, reactions and reports (with randomized games of several members on bad connections), and whole-app widget flows with fake backends |
+| Migrations ([PGlite](https://pglite.dev)) | 303 | Applies the real migrations to an in-process Postgres with stubbed `auth` and `storage` schemas, and tests board codes, scrapbook items and limits, every phase of a challenge round, the privacy of versus drawings, badges, what can be published and by whom, anonymity, withdrawals, feeds, reports and moderation, avatars, username changes, the storage policies, media cleanup, account deletion, hiding boards, the vote to delete a board and what goes with it, the join limit, who gets voice, and the voice kick checks |
 | Edge Functions (Deno) | 30 | `voice-token`: request checks, error mapping, the permissions inside the token, and removing people from voice. `media-cleanup`: the secret, batches and failures |
 
 ```bash
@@ -377,6 +384,9 @@ Run the files in `supabase/migrations` in file name order, in the SQL editor or 
 25. `voice_after_finish`
 26. `avatars` (needs step 25)
 27. `account_editing`
+28. `board_deletion`
+29. `hide_boards` (needs step 28)
+30. `community_avatar_map`
 
 ### 3. Authentication
 
