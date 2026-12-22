@@ -30,6 +30,11 @@ abstract final class AppRoutes {
   static const String accountEmail = '$account/email';
   static const String accountPassword = '$account/password';
 
+  static const String achievements = '/achievements';
+
+  /// Frames and titles to wear, and the brushes.
+  static const String rewards = '/rewards';
+
   /// Query parameter of [create] preselecting the visibility (`public`).
   static const String visibilityParam = 'visibility';
 
@@ -69,6 +74,8 @@ abstract final class AppRoutes {
     inbox,
     myPosts,
     account,
+    achievements,
+    rewards,
   };
 
   /// Query parameter carrying an email address between auth screens.

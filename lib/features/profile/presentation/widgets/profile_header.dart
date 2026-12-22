@@ -7,6 +7,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../auth/application/auth_providers.dart';
 import '../../../avatar/presentation/avatar_view.dart';
+import '../../../progress/presentation/widgets/progress_widgets.dart';
 
 /// The user's picture and names, and the way to change them.
 class ProfileHeader extends ConsumerWidget {
@@ -30,6 +31,7 @@ class ProfileHeader extends ConsumerWidget {
             color: profile.avatarColor,
             name: profile.displayName,
             size: 72,
+            frame: profile.frame,
             border: Border.all(color: AppColors.surface, width: 2),
           ),
         ),
@@ -44,6 +46,7 @@ class ProfileHeader extends ConsumerWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
+              WornTitle(profile.title),
               Text(
                 '@${profile.username}',
                 textDirection: TextDirection.ltr,

@@ -26,6 +26,8 @@ import '../../features/community/presentation/inbox_screen.dart';
 import '../../features/community/presentation/my_posts_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
+import '../../features/progress/presentation/achievements_screen.dart';
+import '../../features/progress/presentation/rewards_screen.dart';
 import 'app_routes.dart';
 import 'app_shell.dart';
 import 'auth_redirect.dart';
@@ -189,6 +191,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.myPosts,
         builder: (context, state) => const MyPostsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.achievements,
+        builder: (context, state) => const AchievementsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.rewards,
+        builder: (context, state) => const RewardsScreen(),
       ),
       GoRoute(
         path: AppRoutes.account,

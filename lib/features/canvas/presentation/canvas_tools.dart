@@ -1,22 +1,29 @@
 import 'dart:math' as math;
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../progress/application/progress_providers.dart';
+import '../../progress/presentation/progress_messages.dart';
 import '../application/canvas_controller.dart';
 import '../domain/canvas_space.dart';
 import '../domain/stroke.dart';
+import 'brush_preview.dart';
 import 'canvas_palette.dart';
 import 'color_picker_sheet.dart';
 
 /// The colour row and the dark tool bar under the canvas.
 class CanvasTools extends StatelessWidget {
-  const CanvasTools({super.key, required this.controller});
+  const CanvasTools({super.key, required this.controller, this.brushes = true});
 
   final CanvasController controller;
+
+  /// Whether the pen has brushes here. Drawn avatars have none.
+  final bool brushes;
 
   @override
   Widget build(BuildContext context) {
@@ -27,7 +34,7 @@ class CanvasTools extends StatelessWidget {
         children: [
           ColorRow(controller: controller),
           const SizedBox(height: 4),
-          DrawingToolbar(controller: controller),
+          DrawingToolbar(controller: controller, brushes: brushes),
         ],
       ),
     );
@@ -174,10 +181,18 @@ class _Swatch extends StatelessWidget {
 
 /// Dark pill with the tools (pen, marker, eraser), the brush size, undo
 /// and redo. Matches the floating navigation bar.
+///
+/// Tapping the pen while it is in use opens its brushes, once the user has an
+/// account.
 class DrawingToolbar extends StatelessWidget {
-  const DrawingToolbar({super.key, required this.controller});
+  const DrawingToolbar({
+    super.key,
+    required this.controller,
+    this.brushes = true,
+  });
 
   final CanvasController controller;
+  final bool brushes;
 
   @override
   Widget build(BuildContext context) {
@@ -199,12 +214,15 @@ class DrawingToolbar extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          _ToolButton(
-            controller: controller,
-            tool: StrokeTool.pen,
-            label: l10n.toolPen,
-            icon: const Icon(Icons.edit_rounded),
-          ),
+          if (brushes)
+            _PenButton(controller: controller)
+          else
+            _ToolButton(
+              controller: controller,
+              tool: StrokeTool.pen,
+              label: l10n.toolPen,
+              icon: const Icon(Icons.edit_rounded),
+            ),
           _ToolButton(
             controller: controller,
             tool: StrokeTool.marker,
@@ -322,6 +340,230 @@ class _ToolButton extends StatelessWidget {
     onPressed: () => controller.setTool(tool),
     child: icon,
   );
+}
+
+/// The pen, and a popover with its brushes above the bar.
+class _PenButton extends ConsumerStatefulWidget {
+  const _PenButton({required this.controller});
+
+  final CanvasController controller;
+
+  @override
+  ConsumerState<_PenButton> createState() => _PenButtonState();
+}
+
+class _PenButtonState extends ConsumerState<_PenButton> {
+  final OverlayPortalController _portal = OverlayPortalController();
+  final LayerLink _link = LayerLink();
+  final Object _tapGroup = Object();
+
+  void _hide() {
+    if (_portal.isShowing) setState(_portal.hide);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final controller = widget.controller;
+    final rewards = ref.watch(brushRewardsProvider);
+    final inUse = controller.tool == StrokeTool.pen;
+    final brush = rewards.where((r) => r.id == controller.brush).firstOrNull;
+
+    return CompositedTransformTarget(
+      link: _link,
+      child: OverlayPortal(
+        controller: _portal,
+        overlayChildBuilder: (context) => Align(
+          alignment: Alignment.topLeft,
+          child: CompositedTransformFollower(
+            link: _link,
+            targetAnchor: AlignmentDirectional.topStart.resolve(
+              Directionality.of(context),
+            ),
+            followerAnchor: AlignmentDirectional.bottomStart.resolve(
+              Directionality.of(context),
+            ),
+            offset: const Offset(0, -20),
+            child: TapRegion(
+              groupId: _tapGroup,
+              onTapOutside: (_) => _hide(),
+              child: BrushPanel(controller: controller, onPicked: _hide),
+            ),
+          ),
+        ),
+        child: TapRegion(
+          groupId: _tapGroup,
+          child: _BarButton(
+            label: brush == null
+                ? l10n.toolPen
+                : l10n.toolPenWithBrush(l10n.textOf(brush.name)),
+            selected: inUse,
+            onPressed: () {
+              if (inUse && rewards.isNotEmpty) {
+                setState(_portal.toggle);
+              } else {
+                controller.setTool(StrokeTool.pen);
+              }
+            },
+            child: Stack(
+              alignment: Alignment.center,
+              clipBehavior: Clip.none,
+              children: [
+                const Icon(Icons.edit_rounded),
+                if (inUse && rewards.isNotEmpty)
+                  const Positioned(
+                    top: -11,
+                    child: Icon(Icons.keyboard_arrow_up_rounded, size: 14),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The brushes of the pen. Those that are locked are greyed out and say how to
+/// unlock them.
+class BrushPanel extends ConsumerWidget {
+  const BrushPanel({
+    super.key,
+    required this.controller,
+    required this.onPicked,
+  });
+
+  final CanvasController controller;
+  final VoidCallback onPicked;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final progress = ref.watch(progressProvider).value;
+    final rewards = ref.watch(brushRewardsProvider);
+
+    void pick(String? brush) {
+      controller.setBrush(brush);
+      onPicked();
+    }
+
+    return Material(
+      color: AppColors.surface,
+      elevation: 6,
+      shadowColor: const Color(0x401E1E24),
+      shape: const RoundedRectangleBorder(borderRadius: AppRadius.mdAll),
+      clipBehavior: Clip.antiAlias,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: 272,
+          maxHeight: MediaQuery.sizeOf(context).height * 0.5,
+        ),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _BrushTile(
+                brush: null,
+                name: l10n.brushPlain,
+                selected: controller.brush == null,
+                onTap: () => pick(null),
+              ),
+              for (final reward in rewards)
+                _BrushTile(
+                  key: ValueKey(reward.id),
+                  brush: reward.id,
+                  name: l10n.textOf(reward.name),
+                  selected: controller.brush == reward.id,
+                  locked: reward.unlocked
+                      ? null
+                      : l10n.howToUnlock(reward, progress),
+                  onTap: reward.unlocked ? () => pick(reward.id) : null,
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _BrushTile extends StatelessWidget {
+  const _BrushTile({
+    super.key,
+    required this.brush,
+    required this.name,
+    required this.selected,
+    required this.onTap,
+    this.locked,
+  });
+
+  final String? brush;
+  final String name;
+  final bool selected;
+
+  /// How to unlock it; null when it is unlocked.
+  final String? locked;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final locked = this.locked;
+    return Semantics(
+      button: true,
+      selected: selected,
+      enabled: onTap != null,
+      label: locked == null ? name : l10n.rewardLockedLabel(name, locked),
+      excludeSemantics: true,
+      onTap: onTap,
+      child: InkWell(
+        onTap: onTap,
+        child: ColoredBox(
+          color: selected ? const Color(0x33F07C9B) : Colors.transparent,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            child: Row(
+              children: [
+                Opacity(
+                  opacity: locked == null ? 1 : 0.35,
+                  child: BrushPreview(brush: brush),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        name,
+                        style: textTheme.titleSmall?.copyWith(
+                          color: locked == null ? null : AppColors.mutedText,
+                        ),
+                      ),
+                      if (locked != null)
+                        Text(
+                          locked,
+                          style: textTheme.bodySmall?.copyWith(
+                            color: AppColors.mutedText,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                if (locked != null)
+                  const Icon(
+                    Icons.lock_rounded,
+                    size: 18,
+                    color: AppColors.mutedText,
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// Shows the current brush size as a dot; opens a small popover with a

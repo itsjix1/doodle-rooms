@@ -1,0 +1,44 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../../l10n/app_localizations.dart';
+import '../domain/progress.dart';
+
+/// Localized text for levels, achievements and rewards.
+extension ProgressMessages on AppLocalizations {
+  /// The title someone wears, by its id: others only get the id. Null for no
+  /// title, and for one of a newer version of the app.
+  String? wornTitle(String? id) => switch (id) {
+    'title_company' => titleCompany,
+    'title_margins' => titleMargins,
+    'title_star' => titleStar,
+    'title_colours' => titleColours,
+    'title_gallery' => titleGallery,
+    'title_memories' => titleMemories,
+    'title_team' => titleTeam,
+    'title_ink' => titleInk,
+    _ => null,
+  };
+
+  String textOf(Bilingual text) => text.of(localeName);
+
+  /// What to do for a locked reward.
+  String howToUnlock(Reward reward, Progress? progress) {
+    if (reward.unlockLevel case final level?) return unlockAtLevel(level);
+    final achievement = progress?.achievement(reward.achievementId);
+    return achievement == null
+        ? ''
+        : unlockByAchievement(textOf(achievement.achievement.title));
+  }
+}
+
+/// The symbol an achievement names in the catalog of the server.
+IconData achievementIcon(String name) => switch (name) {
+  'board' => Icons.gesture_rounded,
+  'challenge' => Icons.emoji_events_rounded,
+  'badge' => Icons.workspace_premium_rounded,
+  'community' => Icons.public_rounded,
+  'reaction' => Icons.favorite_rounded,
+  'photo' => Icons.photo_library_rounded,
+  'level' => Icons.trending_up_rounded,
+  _ => Icons.star_rounded,
+};

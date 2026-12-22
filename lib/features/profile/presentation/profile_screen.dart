@@ -11,13 +11,15 @@ import '../../auth/application/auth_providers.dart';
 import '../../auth/presentation/auth_messages.dart';
 import '../../boards/application/boards_providers.dart';
 import '../../community/application/community_providers.dart';
+import '../../progress/application/progress_providers.dart';
+import '../../progress/presentation/widgets/progress_widgets.dart';
 import '../../scrapbook/application/scrapbook_providers.dart';
 import 'widgets/delete_account_button.dart';
 import 'widgets/finished_boards_section.dart';
 import 'widgets/language_switch.dart';
 import 'widgets/profile_header.dart';
 
-/// Profile: who the user is, their finished boards, sign-out and account
+/// Profile: who the user is, their level, their finished boards, sign-out and account
 /// deletion; for guests, a card inviting them to create an account or sign in,
 /// and the language switch (users have it on the account screen).
 class ProfileScreen extends ConsumerWidget {
@@ -56,7 +58,9 @@ class ProfileScreen extends ConsumerWidget {
         color: AppColors.ink,
         onRefresh: () async {
           try {
-            ref.invalidate(finishedBoardsProvider);
+            ref
+              ..invalidate(progressProvider)
+              ..invalidate(finishedBoardsProvider);
             await ref.read(finishedBoardsProvider.future);
           } catch (_) {
             // The section shows the error with a retry button.
@@ -82,6 +86,8 @@ class ProfileScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 16),
               const ProfileHeader(),
+              const SizedBox(height: 20),
+              const ProgressCard(),
               const SizedBox(height: 28),
               const FinishedBoardsSection(),
               const SizedBox(height: 36),

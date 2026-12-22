@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../boards/domain/board_failure.dart';
 import '../../canvas/domain/stroke.dart';
+import '../../progress/application/progress_providers.dart';
 import '../../scrapbook/data/media_cache.dart';
 import '../data/community_repository.dart';
 import '../data/post_thumbnails.dart';
@@ -281,7 +282,8 @@ class CommunityActions {
         _ref
           ..invalidate(postListProvider(PostList.newest))
           ..invalidate(postListProvider(PostList.mine))
-          ..invalidate(boardPostsProvider(work.boardId));
+          ..invalidate(boardPostsProvider(work.boardId))
+          ..invalidate(progressProvider);
       case BoardFailure.alreadyPublished || BoardFailure.workWithdrawn:
         _ref.invalidate(boardPostsProvider(work.boardId));
       case _:

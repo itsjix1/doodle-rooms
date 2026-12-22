@@ -209,7 +209,7 @@ class _AvatarEditorScreenState extends ConsumerState<AvatarEditorScreen> {
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
-              child: CanvasTools(controller: _canvas),
+              child: CanvasTools(controller: _canvas, brushes: false),
             ),
           ],
         ),

@@ -195,6 +195,12 @@ class _Details extends StatelessWidget {
             ),
           ],
         ),
+        if (l10n.titlesOf(post) case final titles?)
+          Text(
+            titles,
+            textAlign: TextAlign.center,
+            style: textTheme.bodySmall?.copyWith(color: AppColors.teal),
+          ),
         const SizedBox(height: 2),
         Text(
           l10n.boardActiveAgo(post.createdAt),

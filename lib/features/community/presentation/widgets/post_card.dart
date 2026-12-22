@@ -74,6 +74,15 @@ class PostCard extends StatelessWidget {
                           ),
                         ],
                       ),
+                      if (l10n.titlesOf(post) case final titles?)
+                        Text(
+                          titles,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: textTheme.bodySmall?.copyWith(
+                            color: AppColors.teal,
+                          ),
+                        ),
                       const SizedBox(height: 2),
                       ReactionSummary(post: post),
                     ],

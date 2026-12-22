@@ -1,0 +1,446 @@
+{
+  "progress": {
+    "xp": 205,
+    "frame": null,
+    "level": 3,
+    "title": "title_company",
+    "rewards": [
+      {
+        "id": "frame_pencil",
+        "kind": "frame",
+        "name_ar": "خط الرصاص",
+        "name_en": "Pencil line",
+        "unlocked": false,
+        "unlock_level": 4,
+        "achievement_id": null
+      },
+      {
+        "id": "frame_dots",
+        "kind": "frame",
+        "name_ar": "عقد النقاط",
+        "name_en": "String of dots",
+        "unlocked": false,
+        "unlock_level": 6,
+        "achievement_id": null
+      },
+      {
+        "id": "frame_petals",
+        "kind": "frame",
+        "name_ar": "بتلات",
+        "name_en": "Petals",
+        "unlocked": false,
+        "unlock_level": null,
+        "achievement_id": "boards_10"
+      },
+      {
+        "id": "frame_sun",
+        "kind": "frame",
+        "name_ar": "أشعة الشمس",
+        "name_en": "Sunrays",
+        "unlocked": false,
+        "unlock_level": 10,
+        "achievement_id": null
+      },
+      {
+        "id": "frame_zigzag",
+        "kind": "frame",
+        "name_ar": "مسنّن",
+        "name_en": "Zigzag",
+        "unlocked": false,
+        "unlock_level": null,
+        "achievement_id": "rounds_30"
+      },
+      {
+        "id": "frame_scallop",
+        "kind": "frame",
+        "name_ar": "دانتيل",
+        "name_en": "Lace",
+        "unlocked": false,
+        "unlock_level": null,
+        "achievement_id": "badges_15"
+      },
+      {
+        "id": "frame_confetti",
+        "kind": "frame",
+        "name_ar": "قصاصات ملوّنة",
+        "name_en": "Confetti",
+        "unlocked": false,
+        "unlock_level": null,
+        "achievement_id": "reactions_100"
+      },
+      {
+        "id": "frame_aurora",
+        "kind": "frame",
+        "name_ar": "شفق",
+        "name_en": "Aurora",
+        "unlocked": false,
+        "unlock_level": 20,
+        "achievement_id": null
+      },
+      {
+        "id": "title_company",
+        "kind": "title",
+        "name_ar": "رفقة اللوحة",
+        "name_en": "Good company",
+        "unlocked": true,
+        "unlock_level": null,
+        "achievement_id": "boards_1"
+      },
+      {
+        "id": "title_margins",
+        "kind": "title",
+        "name_ar": "ريشة الهوامش",
+        "name_en": "Quill of the margins",
+        "unlocked": true,
+        "unlock_level": 3,
+        "achievement_id": null
+      },
+      {
+        "id": "title_star",
+        "kind": "title",
+        "name_ar": "نجمة الجولة",
+        "name_en": "Star of the round",
+        "unlocked": false,
+        "unlock_level": null,
+        "achievement_id": "badges_1"
+      },
+      {
+        "id": "title_colours",
+        "kind": "title",
+        "name_ar": "نبض الألوان",
+        "name_en": "Pulse of colour",
+        "unlocked": false,
+        "unlock_level": 7,
+        "achievement_id": null
+      },
+      {
+        "id": "title_gallery",
+        "kind": "title",
+        "name_ar": "ركن المعرض",
+        "name_en": "Gallery corner",
+        "unlocked": false,
+        "unlock_level": null,
+        "achievement_id": "posts_5"
+      },
+      {
+        "id": "title_memories",
+        "kind": "title",
+        "name_ar": "صندوق الذكريات",
+        "name_en": "Box of memories",
+        "unlocked": false,
+        "unlock_level": null,
+        "achievement_id": "photos_25"
+      },
+      {
+        "id": "title_team",
+        "kind": "title",
+        "name_ar": "روح الفريق",
+        "name_en": "Team spirit",
+        "unlocked": false,
+        "unlock_level": null,
+        "achievement_id": "boards_30"
+      },
+      {
+        "id": "title_ink",
+        "kind": "title",
+        "name_ar": "همسة حبر",
+        "name_en": "Whisper of ink",
+        "unlocked": false,
+        "unlock_level": 15,
+        "achievement_id": null
+      },
+      {
+        "id": "brush_dashes",
+        "kind": "brush",
+        "name_ar": "متقطّع",
+        "name_en": "Dashes",
+        "unlocked": true,
+        "unlock_level": 2,
+        "achievement_id": null
+      },
+      {
+        "id": "brush_beads",
+        "kind": "brush",
+        "name_ar": "خرز",
+        "name_en": "Beads",
+        "unlocked": false,
+        "unlock_level": 5,
+        "achievement_id": null
+      },
+      {
+        "id": "brush_ribbon",
+        "kind": "brush",
+        "name_ar": "شريط",
+        "name_en": "Ribbon",
+        "unlocked": false,
+        "unlock_level": null,
+        "achievement_id": "rounds_10"
+      },
+      {
+        "id": "brush_twin",
+        "kind": "brush",
+        "name_ar": "خط مزدوج",
+        "name_en": "Twin line",
+        "unlocked": false,
+        "unlock_level": 8,
+        "achievement_id": null
+      },
+      {
+        "id": "brush_stars",
+        "kind": "brush",
+        "name_ar": "نجوم",
+        "name_en": "Stars",
+        "unlocked": false,
+        "unlock_level": 12,
+        "achievement_id": null
+      }
+    ],
+    "level_xp": 141,
+    "showcase": [
+      "boards_1"
+    ],
+    "new_level": null,
+    "achievements": [
+      {
+        "id": "boards_1",
+        "new": false,
+        "icon": "board",
+        "progress": 1,
+        "title_ar": "أول لوحة معاً",
+        "title_en": "First board together",
+        "reward_id": "title_company",
+        "threshold": 1,
+        "unlocked_at": "2026-12-22T10:00:00+00:00",
+        "description_ar": "أنهِ لوحة مع شخص آخر",
+        "description_en": "Finish a board with someone else"
+      },
+      {
+        "id": "boards_10",
+        "new": false,
+        "icon": "board",
+        "progress": 4,
+        "title_ar": "عشر لوحات معاً",
+        "title_en": "Ten boards together",
+        "reward_id": "frame_petals",
+        "threshold": 10,
+        "unlocked_at": null,
+        "description_ar": "أنهِ 10 لوحات مع آخرين",
+        "description_en": "Finish 10 boards with others"
+      },
+      {
+        "id": "boards_30",
+        "new": false,
+        "icon": "board",
+        "progress": 4,
+        "title_ar": "مرسم الأصدقاء",
+        "title_en": "A studio of friends",
+        "reward_id": "title_team",
+        "threshold": 30,
+        "unlocked_at": null,
+        "description_ar": "أنهِ 30 لوحة مع آخرين",
+        "description_en": "Finish 30 boards with others"
+      },
+      {
+        "id": "rounds_1",
+        "new": false,
+        "icon": "challenge",
+        "progress": 1,
+        "title_ar": "التحدي الأول",
+        "title_en": "First challenge",
+        "reward_id": null,
+        "threshold": 1,
+        "unlocked_at": "2026-12-22T10:00:00+00:00",
+        "description_ar": "ارسم في جولة تحدٍّ",
+        "description_en": "Draw in a challenge round"
+      },
+      {
+        "id": "rounds_10",
+        "new": false,
+        "icon": "challenge",
+        "progress": 3,
+        "title_ar": "عشر جولات",
+        "title_en": "Ten rounds",
+        "reward_id": "brush_ribbon",
+        "threshold": 10,
+        "unlocked_at": null,
+        "description_ar": "ارسم في 10 جولات تحدٍّ",
+        "description_en": "Draw in 10 challenge rounds"
+      },
+      {
+        "id": "rounds_30",
+        "new": false,
+        "icon": "challenge",
+        "progress": 3,
+        "title_ar": "فكرة وراء فكرة",
+        "title_en": "Idea after idea",
+        "reward_id": "frame_zigzag",
+        "threshold": 30,
+        "unlocked_at": null,
+        "description_ar": "ارسم في 30 جولة تحدٍّ",
+        "description_en": "Draw in 30 challenge rounds"
+      },
+      {
+        "id": "badges_1",
+        "new": false,
+        "icon": "badge",
+        "progress": 0,
+        "title_ar": "أول وسام",
+        "title_en": "First badge",
+        "reward_id": "title_star",
+        "threshold": 1,
+        "unlocked_at": null,
+        "description_ar": "احصل على وسام لرسمتك في جولة مواجهة",
+        "description_en": "Get a badge for your drawing in a versus round"
+      },
+      {
+        "id": "badges_15",
+        "new": false,
+        "icon": "badge",
+        "progress": 0,
+        "title_ar": "رفّ الأوسمة",
+        "title_en": "A shelf of badges",
+        "reward_id": "frame_scallop",
+        "threshold": 15,
+        "unlocked_at": null,
+        "description_ar": "احصل على 15 وسامًا في جولات المواجهة",
+        "description_en": "Get 15 badges in versus rounds"
+      },
+      {
+        "id": "posts_1",
+        "new": false,
+        "icon": "community",
+        "progress": 0,
+        "title_ar": "إلى المجتمع",
+        "title_en": "Out in the open",
+        "reward_id": null,
+        "threshold": 1,
+        "unlocked_at": null,
+        "description_ar": "انشر رسمة في المجتمع",
+        "description_en": "Publish a drawing in the community"
+      },
+      {
+        "id": "posts_5",
+        "new": false,
+        "icon": "community",
+        "progress": 0,
+        "title_ar": "معرض صغير",
+        "title_en": "A small gallery",
+        "reward_id": "title_gallery",
+        "threshold": 5,
+        "unlocked_at": null,
+        "description_ar": "انشر 5 رسمات في المجتمع",
+        "description_en": "Publish 5 drawings in the community"
+      },
+      {
+        "id": "reactions_10",
+        "new": false,
+        "icon": "reaction",
+        "progress": 0,
+        "title_ar": "رسمة محبوبة",
+        "title_en": "Well liked",
+        "reward_id": null,
+        "threshold": 10,
+        "unlocked_at": null,
+        "description_ar": "احصل على 10 تفاعلات على منشوراتك",
+        "description_en": "Get 10 reactions on your posts"
+      },
+      {
+        "id": "reactions_100",
+        "new": false,
+        "icon": "reaction",
+        "progress": 0,
+        "title_ar": "مئة تفاعل",
+        "title_en": "A hundred reactions",
+        "reward_id": "frame_confetti",
+        "threshold": 100,
+        "unlocked_at": null,
+        "description_ar": "احصل على 100 تفاعل على منشوراتك",
+        "description_en": "Get 100 reactions on your posts"
+      },
+      {
+        "id": "photos_5",
+        "new": false,
+        "icon": "photo",
+        "progress": 5,
+        "title_ar": "أول الألبوم",
+        "title_en": "The first pages",
+        "reward_id": null,
+        "threshold": 5,
+        "unlocked_at": "2026-12-22T10:00:00+00:00",
+        "description_ar": "أضف 5 صور إلى لوحات الذكريات",
+        "description_en": "Add 5 photos to scrapbooks"
+      },
+      {
+        "id": "photos_25",
+        "new": false,
+        "icon": "photo",
+        "progress": 5,
+        "title_ar": "ألبوم ممتلئ",
+        "title_en": "A full album",
+        "reward_id": "title_memories",
+        "threshold": 25,
+        "unlocked_at": null,
+        "description_ar": "أضف 25 صورة إلى لوحات الذكريات",
+        "description_en": "Add 25 photos to scrapbooks"
+      },
+      {
+        "id": "level_5",
+        "new": false,
+        "icon": "level",
+        "progress": 3,
+        "title_ar": "المستوى الخامس",
+        "title_en": "Level five",
+        "reward_id": null,
+        "threshold": 5,
+        "unlocked_at": null,
+        "description_ar": "صِل إلى المستوى 5",
+        "description_en": "Reach level 5"
+      },
+      {
+        "id": "level_10",
+        "new": false,
+        "icon": "level",
+        "progress": 3,
+        "title_ar": "المستوى العاشر",
+        "title_en": "Level ten",
+        "reward_id": null,
+        "threshold": 10,
+        "unlocked_at": null,
+        "description_ar": "صِل إلى المستوى 10",
+        "description_en": "Reach level 10"
+      }
+    ],
+    "next_level_xp": 260
+  },
+  "showcase": {
+    "xp": 205,
+    "frame": null,
+    "level": 3,
+    "title": "title_company",
+    "level_xp": 141,
+    "achievements": [
+      {
+        "id": "boards_1",
+        "icon": "board",
+        "title_ar": "أول لوحة معاً",
+        "title_en": "First board together",
+        "description_ar": "أنهِ لوحة مع شخص آخر",
+        "description_en": "Finish a board with someone else"
+      }
+    ],
+    "next_level_xp": 260
+  },
+  "member": {
+    "user_id": "user-1",
+    "role": "admin",
+    "joined_at": "2026-12-22T10:00:00+00:00",
+    "username": "sara",
+    "display_name": "sara",
+    "avatar_color": "#B9AEF5",
+    "avatar_kind": "none",
+    "avatar_preset": null,
+    "avatar_strokes": null,
+    "equipped_frame": null,
+    "equipped_title": "title_company"
+  }
+}

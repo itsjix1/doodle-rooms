@@ -4,6 +4,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../boards/domain/board_failure.dart';
 import '../../boards/presentation/board_messages.dart';
+import '../../progress/presentation/progress_messages.dart';
 import '../domain/post.dart';
 
 /// Localized text for the community.
@@ -44,6 +45,21 @@ extension CommunityMessages on AppLocalizations {
       ...names,
       if (others > 0) communityOtherArtists(others),
     ].join(communityArtistSeparator);
+  }
+
+  /// The titles the artists wear who show their name; null when nobody does.
+  /// With several names, says whose each is.
+  String? titlesOf(Post post) {
+    final named = [
+      for (final credit in post.credits)
+        if (credit.name != null) credit,
+    ];
+    final titles = [
+      for (final credit in named)
+        if (wornTitle(credit.title) case final title?)
+          named.length == 1 ? title : titleAfterName(credit.name!, title),
+    ];
+    return titles.isEmpty ? null : titles.join(communityArtistSeparator);
   }
 
   String communityFailureMessage(BoardFailureException error) =>

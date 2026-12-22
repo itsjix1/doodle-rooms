@@ -9,6 +9,7 @@ import 'core/localization/locale_provider.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'features/auth/application/language_sync.dart';
+import 'features/progress/presentation/progress_toasts.dart';
 import 'l10n/app_localizations.dart';
 
 class DoodleRoomsApp extends ConsumerWidget {
@@ -38,6 +39,7 @@ class DoodleRoomsApp extends ConsumerWidget {
         GlobalWidgetsLocalizations.delegate,
       ],
       routerConfig: router,
+      builder: (context, child) => ProgressToasts(child: child!),
     );
   }
 }

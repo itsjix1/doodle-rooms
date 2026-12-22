@@ -1,9 +1,11 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../features/auth/presentation/account_gate.dart';
 import '../../l10n/app_localizations.dart';
 import 'app_routes.dart';
+import '../../features/progress/application/progress_providers.dart';
 import '../widgets/floating_nav_bar.dart';
 
 /// Scaffold shared by the bottom navigation tabs.
@@ -18,6 +20,8 @@ class AppShell extends StatelessWidget {
 
   /// Position of the create item in the bar.
   static const int _createItem = 2;
+
+  static const int _profileBranch = 2;
 
   /// Shell branch of a bar item (the create item has none).
   static int _branchOf(int item) => item > _createItem ? item - 1 : item;
@@ -35,6 +39,10 @@ class AppShell extends StatelessWidget {
       return;
     }
     final branch = _branchOf(item);
+    if (branch == _profileBranch) {
+      // Reactions and the like may have come in since.
+      ProviderScope.containerOf(context).invalidate(progressProvider);
+    }
     navigationShell.goBranch(
       branch,
       initialLocation: branch == navigationShell.currentIndex,

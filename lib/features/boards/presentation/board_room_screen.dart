@@ -35,6 +35,8 @@ import '../../live/application/live_diagnostics.dart';
 import '../../live/presentation/live_diagnostics_sheet.dart';
 import '../domain/room_people.dart';
 import '../../live/presentation/live_widgets.dart';
+import '../../progress/application/progress_providers.dart';
+import '../../progress/presentation/member_profile_sheet.dart';
 import '../../scrapbook/application/item_images.dart';
 import '../../scrapbook/application/scrapbook_providers.dart';
 import '../../scrapbook/application/scrapbook_session.dart';
@@ -141,6 +143,9 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
   /// The rounds; null when the board is not a challenge.
   ChallengeSession? _challenge;
   final _challengeTips = ChallengeTipTargets();
+
+  /// Where the round was when it last changed.
+  ChallengePhase? _phase;
 
   /// The last strokes of a round are being saved before leaving the room.
   bool _closing = false;
@@ -432,7 +437,8 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
         _celebrated = true;
         ref
           ..invalidate(myBoardsProvider)
-          ..invalidate(finishedBoardsProvider);
+          ..invalidate(finishedBoardsProvider)
+          ..invalidate(progressProvider);
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) showBoardFinishedDialog(context);
         });
@@ -594,7 +600,16 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
     final challenge = _challenge;
     if (!mounted || userId == null || challenge == null) return;
     if (challenge.readOnly) return;
-    if (challenge.round?.phase == ChallengePhase.picking) {
+    final phase = challenge.round?.phase;
+    if (phase != _phase) {
+      final before = _phase;
+      _phase = phase;
+      if (before != null && phase == ChallengePhase.reveal) {
+        // The round counts now that its drawings are saved.
+        ref.invalidate(progressProvider);
+      }
+    }
+    if (phase == ChallengePhase.picking) {
       _maybeShowTips(userId);
     } else if (_showingTips && _tipsOverPicking) {
       // The round started: there is drawing to do.
@@ -1021,8 +1036,11 @@ class _BoardRoomScreenState extends ConsumerState<BoardRoomScreen> {
 
   /// Back to wherever the room was opened from; home when it was opened
   /// directly (after creating a board, or from a link).
-  void _close() =>
-      context.canPop() ? context.pop() : context.go(AppRoutes.home);
+  void _close() {
+    // Photos and rounds may have unlocked something.
+    ref.invalidate(progressProvider);
+    context.canPop() ? context.pop() : context.go(AppRoutes.home);
+  }
 
   Future<void> _requestClose() async {
     if (_challenge case final challenge? when challenge.hasUnsaved) {
@@ -1839,6 +1857,7 @@ class _MembersStrip extends StatelessWidget {
                   size: 36,
                   online: online?.contains(member.userId),
                   speaking: speaking.contains(member.userId),
+                  onTap: () => showMemberProfile(context, member),
                 ),
               ),
             if (voice != null) ...[

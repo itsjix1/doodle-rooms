@@ -8,6 +8,8 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../auth/application/auth_providers.dart';
 import '../../../auth/presentation/widgets/form_error_banner.dart';
 import '../../application/boards_providers.dart';
+import '../../../progress/presentation/member_profile_sheet.dart';
+import '../../../progress/presentation/widgets/progress_widgets.dart';
 import '../../domain/board.dart';
 import '../../domain/board_failure.dart';
 import '../board_messages.dart';
@@ -231,7 +233,11 @@ class _MemberRow extends StatelessWidget {
 
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-      leading: MemberAvatar(member: member, size: 44),
+      leading: MemberAvatar(
+        member: member,
+        size: 44,
+        onTap: () => showMemberProfile(context, member),
+      ),
       title: Row(
         children: [
           Flexible(
@@ -251,13 +257,16 @@ class _MemberRow extends StatelessWidget {
           ],
         ],
       ),
-      subtitle: Text(
-        '@${member.username}',
-        textDirection: TextDirection.ltr,
-        textAlign: Directionality.of(context) == TextDirection.rtl
-            ? TextAlign.right
-            : TextAlign.left,
-        style: textTheme.bodySmall?.copyWith(color: AppColors.mutedText),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          WornTitle(member.title),
+          Text(
+            '@${member.username}',
+            textDirection: TextDirection.ltr,
+            style: textTheme.bodySmall?.copyWith(color: AppColors.mutedText),
+          ),
+        ],
       ),
       trailing: trailing,
     );

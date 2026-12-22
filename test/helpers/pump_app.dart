@@ -12,6 +12,7 @@ import 'package:doodle_rooms/features/community/application/community_providers.
 import 'package:doodle_rooms/features/community/data/community_repository.dart';
 import 'package:doodle_rooms/features/live/application/live_providers.dart';
 import 'package:doodle_rooms/features/live/data/board_channel.dart';
+import 'package:doodle_rooms/features/progress/application/progress_providers.dart';
 import 'package:doodle_rooms/features/scrapbook/application/scrapbook_providers.dart';
 import 'package:doodle_rooms/features/voice/application/voice_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -22,6 +23,7 @@ import 'fake_auth_repository.dart';
 import 'fake_boards_repository.dart';
 import 'fake_challenge.dart';
 import 'fake_community.dart';
+import 'fake_progress.dart';
 import 'fake_realtime.dart';
 import 'fake_scrapbook.dart';
 import 'fake_strokes_repository.dart';
@@ -41,7 +43,8 @@ typedef SharedTexts = List<String>;
 /// [tips]; by default every user has already seen them. Voice uses the
 /// fakes of [voice], scrapbooks those of [scrapbook], and the rounds of
 /// challenges are played on [challenge]. Posts are those of [community]
-/// (or [communityRepository]). The language is kept in [localeStore].
+/// (or [communityRepository]). Levels and rewards are those of [progress]. The
+/// language is kept in [localeStore].
 ///
 /// With [transport], rooms use the app's real live channel
 /// ([SupabaseBoardChannel]) and its diagnostics over that Realtime server
@@ -61,6 +64,7 @@ Future<ProviderContainer> pumpApp(
   FakeChallengeServer? challenge,
   FakeCommunity? community,
   CommunityRepository? communityRepository,
+  FakeProgressRepository? progress,
   Locale? locale,
   MemoryLocaleStore? localeStore,
 }) async {
@@ -116,6 +120,9 @@ Future<ProviderContainer> pumpApp(
       postThumbnailsProvider.overrideWith(
         (ref) =>
             fakeCommunity.thumbnails(ref.watch(communityRepositoryProvider)),
+      ),
+      progressRepositoryProvider.overrideWithValue(
+        progress ?? FakeProgressRepository(),
       ),
       openLinkProvider.overrideWithValue(fakeCommunity.open),
       photoSourceProvider.overrideWithValue(fakeScrapbook.photos),
