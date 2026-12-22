@@ -29,7 +29,8 @@ const withdraw = (userId, post) =>
   db.as(userId, 'select public.withdraw_post($1)', [post]);
 const showName = (userId, post, shown = true) =>
   db.as(userId, 'select public.set_post_name_shown($1, $2)', [post, shown]);
-const notices = (userId) => db.as(userId, 'select * from public.my_post_notices()');
+const notices = async (userId) =>
+  (await db.as(userId, 'select public.my_post_notices() as list'))[0].list;
 const boardPosts = (userId, board) =>
   db.as(userId, 'select * from public.get_board_posts($1)', [board.id]);
 const strokeIds = async (userId, post, after = 0, limit = 1000) => {
@@ -314,10 +315,7 @@ test('the publisher decides about their own name only', async () => {
     {
       name: `artist_${userCount - 1}`,
       me: false,
-      avatar_color: '#B9AEF5',
-      avatar_kind: 'none',
-      avatar_preset: null,
-      avatar_strokes: null,
+      avatar: shown.credits[0].avatar,
     },
     { name: null, me: true },
   ]);

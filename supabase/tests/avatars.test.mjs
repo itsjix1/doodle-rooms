@@ -308,33 +308,147 @@ test('voice access tells the avatar along with the name', async () => {
   await refused(db.asGuest(access, [board.id]));
 });
 
-test('a credit shows the avatar only together with the name', async () => {
+// --- The feed: each avatar once ---------------------------------------------
+
+const showName = 'select public.set_post_name_shown($1, $2)';
+/** What an app that knows avatars gets. */
+const withAvatars = async (viewer, call) => {
+  const text = `select public.${call} as answer`;
+  const [row] = viewer ? await db.as(viewer, text) : await db.asGuest(text);
+  return row.answer;
+};
+const feedCall = `get_community_feed('newest', 30, p_avatars => true)`;
+
+test('a credit refers to its avatar only together with the name', async () => {
   const other = await newUser();
   await setAvatar(user, 'preset', 'animal_owl');
   await draw(other, [pen()]);
   const board = await db.finishedBoard(user, other);
   const post = await db.publish(user, board, { showName: true });
-  const credits = async (viewer) =>
-    (await db.feed(viewer)).find((p) => p.id === post).credits;
+  const read = async (viewer) => {
+    const { posts, avatars } = await withAvatars(viewer, feedCall);
+    return { credits: posts.find((p) => p.id === post).credits, avatars };
+  };
+  const drawn = JSON.stringify(pen());
 
   for (const viewer of [null, user, other]) {
-    const [shown, hidden] = await credits(viewer);
+    const { credits, avatars } = await read(viewer);
+    const [shown, hidden] = credits;
+    assert.deepEqual(Object.keys(shown).sort(), ['avatar', 'me', 'name']);
     assert.match(shown.name, /^artist_/);
-    delete shown.name;
-    assert.deepEqual(shown, {
+    assert.deepEqual(avatars[shown.avatar], {
       ...noAvatar,
-      me: viewer === user,
       avatar_kind: 'preset',
       avatar_preset: 'animal_owl',
     });
-    // Not a trace of an avatar, not even for the artist themselves.
+    // Not a trace of the other avatar, not even for the artist themselves.
     assert.deepEqual(hidden, { name: null, me: viewer === other });
+    const strokes = Object.values(avatars).map((a) => a.avatar_strokes);
+    assert.ok(!strokes.some((s) => s && JSON.stringify(s).includes(drawn)));
   }
 
-  const show = 'select public.set_post_name_shown($1, $2)';
-  await db.as(other, show, [post, true]);
-  await db.as(user, show, [post, false]);
-  const [shown, hidden] = await credits(null);
-  assert.deepEqual(shown.avatar_strokes, [pen()]);
-  assert.deepEqual(hidden, { name: null, me: false });
+  await db.as(other, showName, [post, true]);
+  await db.as(user, showName, [post, false]);
+  const { credits, avatars } = await read(null);
+  assert.deepEqual(avatars[credits[0].avatar].avatar_strokes, [pen()]);
+  assert.deepEqual(credits[1], { name: null, me: false });
+});
+
+test('an avatar is sent once, whoever has it and however often', async () => {
+  await db.sql('delete from public.posts');
+  const twin = await newUser();
+  await draw(user, [pen(), eraser()]);
+  await draw(twin, [pen(), eraser()]);
+  for (let i = 0; i < 3; i++) {
+    await db.publish(user, await db.finishedBoard(user), { showName: true });
+  }
+  await db.publish(twin, await db.finishedBoard(twin), { showName: true });
+
+  const { posts, avatars } = await withAvatars(null, feedCall);
+  const keys = posts.flatMap((p) => p.credits.map((c) => c.avatar));
+  assert.equal(keys.length, 4);
+  assert.equal(new Set(keys).size, 1);
+  assert.deepEqual(Object.keys(avatars), [keys[0]]);
+  // A hash of the picture that does not give away the user.
+  assert.match(keys[0], /^[0-9a-f]{64}$/);
+
+  await draw(user, [pen()]);
+  const changed = await withAvatars(null, feedCall);
+  const now = new Set(changed.posts.flatMap((p) => p.credits.map((c) => c.avatar)));
+  assert.equal(now.size, 2);
+  assert.ok(now.has(keys[0]));
+  assert.deepEqual(Object.keys(changed.avatars).sort(), [...now].sort());
+
+  // Only what the page needs.
+  const page = await withAvatars(null, `get_community_feed('newest', 1, p_avatars => true)`);
+  assert.equal(page.posts.length, 1);
+  assert.deepEqual(Object.keys(page.avatars), [keys[0]]);
+});
+
+test('own posts, the top of the week and the inbox do the same', async () => {
+  await db.sql('delete from public.posts');
+  const other = await newUser();
+  await setAvatar(user, 'preset', 'shape_star');
+  const post = await db.publish(user, await db.finishedBoard(user, other), {
+    showName: true,
+  });
+  await db.as(other, `select public.set_post_reaction($1, 'love', true)`, [post]);
+
+  for (const [call, posts] of [
+    ['my_posts(p_avatars => true)', (a) => a.posts],
+    [`get_community_feed('top', p_avatars => true)`, (a) => a.posts],
+    ['my_post_notices(p_avatars => true)', (a) => a.notices.map((n) => n.post)],
+  ]) {
+    const answer = await withAvatars(other, call);
+    const [credit] = posts(answer)[0].credits;
+    assert.equal(answer.avatars[credit.avatar].avatar_preset, 'shape_star', call);
+  }
+});
+
+test('nothing to show is an empty page', async () => {
+  await db.sql('delete from public.posts');
+  const empty = { posts: [], avatars: {} };
+  assert.deepEqual(await withAvatars(null, feedCall), empty);
+  assert.deepEqual(await withAvatars(user, 'my_posts(p_avatars => true)'), empty);
+  assert.deepEqual(await withAvatars(user, 'my_post_notices(p_avatars => true)'), {
+    notices: [],
+    avatars: {},
+  });
+});
+
+test('apps up to 1.3.1 still get plain lists, without any avatar', async () => {
+  await db.sql('delete from public.posts');
+  const other = await newUser();
+  await draw(user, [pen()]);
+  await db.publish(user, await db.finishedBoard(user, other), { showName: true });
+
+  for (const call of ['get_community_feed()', 'my_posts()', 'my_post_notices()']) {
+    const answer = await withAvatars(other, call);
+    assert.ok(Array.isArray(answer), call);
+    assert.equal(answer.length, 1);
+    assert.ok(!JSON.stringify(answer).includes('avatar_'), call);
+    // Every field that version reads.
+    const post = answer[0].post ?? answer[0];
+    for (const field of [
+      'id', 'kind', 'status', 'created_at', 'reaction_count', 'idea',
+      'credits', 'name_shown', 'reactions', 'my_reactions',
+    ]) {
+      assert.ok(field in post, `${call} ${field}`);
+    }
+    assert.equal(typeof post.credits[0].name, 'string');
+    assert.equal(typeof post.credits[0].me, 'boolean');
+  }
+});
+
+test('the helpers behind it are not for users', async () => {
+  for (const call of [
+    `post_avatars_json('{}')`,
+    `avatar_key('{}')`,
+    `avatar_json(null)`,
+  ]) {
+    await refused(db.as(user, `select public.${call}`));
+    await refused(db.asGuest(`select public.${call}`));
+  }
+  await refused(db.asGuest('select public.my_posts(p_avatars => true)'));
+  await refused(db.asGuest('select public.my_post_notices(p_avatars => true)'));
 });
