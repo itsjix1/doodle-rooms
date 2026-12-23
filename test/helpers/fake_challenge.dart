@@ -9,6 +9,8 @@ import 'package:doodle_rooms/features/canvas/domain/stroke.dart';
 import 'package:doodle_rooms/features/challenge/data/challenge_repository.dart';
 import 'package:doodle_rooms/features/challenge/domain/challenge.dart';
 
+import 'fake_strokes_repository.dart' show saveLikeServer;
+
 class _Candidate {
   _Candidate(this.id, this.authorId, this.mood, this.text, {this.own = false});
 
@@ -190,7 +192,7 @@ class FakeChallengeBoard {
   void seedStrokes(String userId, List<Stroke> strokes) =>
       _save(_current, userId, strokes);
 
-  Map<String, int> _save(_Round round, String userId, List<Stroke> strokes) {
+  SavedStrokes _save(_Round round, String userId, List<Stroke> strokes) {
     String? drawingId;
     if (round.options.mode == ChallengeMode.versus) {
       var drawing = round.drawings
@@ -203,22 +205,19 @@ class FakeChallengeBoard {
       }
       drawingId = drawing.id;
     }
-    final result = <String, int>{};
-    for (final stroke in strokes) {
-      final existing = round.strokes
-          .where((s) => s.stroke.id == stroke.id)
-          .firstOrNull;
-      if (existing != null) {
-        result[stroke.id] = existing.stroke.seq!;
-        continue;
-      }
-      final saved = stroke.withSeq(_server._nextSeq++);
+    // Every drawing of a versus round has an order of its own.
+    final canvas = [
+      for (final s in round.strokes)
+        if (s.drawingId == drawingId) s.stroke,
+    ];
+    final before = canvas.length;
+    final result = saveLikeServer(canvas, strokes, () => _server._nextSeq++);
+    for (final stroke in canvas.skip(before)) {
       round.strokes.add((
         authorId: userId,
         drawingId: drawingId,
-        stroke: saved,
+        stroke: stroke,
       ));
-      result[stroke.id] = saved.seq!;
     }
     return result;
   }
@@ -513,18 +512,16 @@ class _FakeRepository implements ChallengeRepository {
   });
 
   @override
-  Future<Map<String, int>> saveRoundStrokes(
-    String roundId,
-    List<Stroke> strokes,
-  ) => _call('save', () {
-    final (board, round) = _find(roundId);
-    if (board.closed) _fail(BoardFailure.boardClosed);
-    if (round.startedAt == null) _fail(BoardFailure.roundMoved);
-    if (_server.now.isAfter(round.endsAt!.add(kChallengeSaveGrace))) {
-      _fail(BoardFailure.roundTimeOver);
-    }
-    return board._save(round, userId, strokes);
-  });
+  Future<SavedStrokes> saveRoundStrokes(String roundId, List<Stroke> strokes) =>
+      _call('save', () {
+        final (board, round) = _find(roundId);
+        if (board.closed) _fail(BoardFailure.boardClosed);
+        if (round.startedAt == null) _fail(BoardFailure.roundMoved);
+        if (_server.now.isAfter(round.endsAt!.add(kChallengeSaveGrace))) {
+          _fail(BoardFailure.roundTimeOver);
+        }
+        return board._save(round, userId, strokes);
+      });
 }
 
 /// A pen line with [points] points somewhere on the paper.

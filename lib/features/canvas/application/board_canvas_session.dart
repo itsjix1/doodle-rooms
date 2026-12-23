@@ -19,9 +19,9 @@ enum CanvasLoadState { loading, ready, failed }
 ///   from the last visit (strokes that were saved in the meantime are
 ///   skipped).
 /// - [save] sends the unsaved strokes in batches. Each confirmed batch
-///   becomes committed right away; on failure the rest stay unsaved and
-///   saving again is safe, since stroke ids are made on the device and the
-///   server skips ids it already has.
+///   becomes committed right away, which changes nothing in the drawing; on
+///   failure the rest stay unsaved and saving again is safe, since stroke ids
+///   are made on the device and the server skips ids it already has.
 /// - Unsaved strokes are written to the [DraftStore] shortly after every
 ///   change ([draftDelay]), and right away by [flushDraft].
 /// - A [readOnly] session (a finished board) only shows the saved strokes:
@@ -182,8 +182,11 @@ class BoardCanvasSession extends ChangeNotifier {
     notifyListeners();
     try {
       for (final batch in buildSaveBatches(unsaved.sublist(0, left))) {
-        final seqs = await _strokes.saveStrokes(boardId, batch);
-        canvas.document.markSaved(seqs);
+        final (:seqs, :paintOrders) = await _strokes.saveStrokes(
+          boardId,
+          batch,
+        );
+        canvas.document.markSaved(seqs, paintOrders: paintOrders);
         left -= batch.length;
         if (!_disposed) {
           if (keepLast > 0) canvas.undoFloor = left;

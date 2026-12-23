@@ -686,7 +686,10 @@ class ChallengeSession extends ChangeNotifier
         if (page.length < kStrokesPageSize) break;
         afterSeq = page.last.stroke.seq!;
       }
-      _art[round.id] = RoundArt.ready(strokes);
+      _art[round.id] = RoundArt.ready({
+        for (final MapEntry(:key, :value) in strokes.entries)
+          key: inPaintOrder(value),
+      });
       final unsaved = _unsavedAtEnd.remove(round.id);
       if (unsaved != null && !ids.containsAll(unsaved)) {
         onFailure?.call(BoardFailure.roundTimeOver);

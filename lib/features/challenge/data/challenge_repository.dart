@@ -75,10 +75,7 @@ abstract interface class ChallengeRepository {
 
   /// Like [StrokesRepository.saveStrokes], until shortly after the end of the
   /// round.
-  Future<Map<String, int>> saveRoundStrokes(
-    String roundId,
-    List<Stroke> strokes,
-  );
+  Future<SavedStrokes> saveRoundStrokes(String roundId, List<Stroke> strokes);
 }
 
 /// The strokes of one round, for a canvas.
@@ -103,7 +100,7 @@ class RoundStrokes implements StrokesRepository {
   ];
 
   @override
-  Future<Map<String, int>> saveStrokes(String boardId, List<Stroke> strokes) =>
+  Future<SavedStrokes> saveStrokes(String boardId, List<Stroke> strokes) =>
       _repository.saveRoundStrokes(roundId, strokes);
 }
 
@@ -231,17 +228,13 @@ class SupabaseChallengeRepository implements ChallengeRepository {
   }
 
   @override
-  Future<Map<String, int>> saveRoundStrokes(
+  Future<SavedStrokes> saveRoundStrokes(
     String roundId,
     List<Stroke> strokes,
-  ) async {
-    final rows = await _rpc<List<dynamic>>('save_round_strokes', {
+  ) async => savedStrokesFromRows(
+    await _rpc<List<dynamic>>('save_round_strokes', {
       'p_round_id': roundId,
       'p_strokes': [for (final stroke in strokes) stroke.toJson()],
-    });
-    return {
-      for (final row in rows.cast<Map<dynamic, dynamic>>())
-        row['id'] as String: (row['seq'] as num).toInt(),
-    };
-  }
+    }),
+  );
 }

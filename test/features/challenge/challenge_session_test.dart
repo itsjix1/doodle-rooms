@@ -889,16 +889,32 @@ void main() {
               game.goTo(1);
             }
           }
+          final onCanvas = [
+            for (final peer in peers)
+              [for (final s in peer.canvas.canvas.document.strokes) s.id],
+          ];
           game.goTo(-6);
 
-          // Everyone sees the same reveal, with everything that was drawn.
-          for (final peer in peers) {
+          // Everyone sees the same reveal, with everything that was drawn, in
+          // the order in which it was painted while they were drawing.
+          for (final (i, peer) in peers.indexed) {
             final reason = 'seed $seed, round $number, ${peer.userId}';
             final round = peer.round;
             expect(round.phase, ChallengePhase.reveal, reason: reason);
             expect(peer.failures, isEmpty, reason: reason);
             final art = peer.session.artOf(round.id)!;
             expect(art.ready, isTrue, reason: reason);
+            final revealed = [
+              for (final s in art.strokesOf(
+                round.isVersus ? round.drawingOf(peer.userId)?.id : null,
+              ))
+                s.id,
+            ];
+            expect(
+              revealed.where(onCanvas[i].contains),
+              onCanvas[i].where(revealed.contains),
+              reason: reason,
+            );
             if (round.isVersus) {
               for (final MapEntry(:key, :value) in drawn.entries) {
                 final drawing = round.drawingOf(key);

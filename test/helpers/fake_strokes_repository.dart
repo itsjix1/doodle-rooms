@@ -1,12 +1,45 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:doodle_rooms/features/boards/domain/board_failure.dart';
 import 'package:doodle_rooms/features/canvas/data/draft_store.dart';
 import 'package:doodle_rooms/features/canvas/data/strokes_repository.dart';
 import 'package:doodle_rooms/features/canvas/domain/stroke.dart';
 
+/// What `insert_board_strokes` does: adds [strokes] to [canvas], the saved ones
+/// in seq order, and returns what became of each. One that is there already
+/// stays as it is.
+SavedStrokes saveLikeServer(
+  List<Stroke> canvas,
+  List<Stroke> strokes,
+  int Function() nextSeq,
+) {
+  const mostAhead = 1000000;
+  final highest = canvas.fold(0, (most, s) => math.max(most, s.paintOrder!));
+  final result = (seqs: <String, int>{}, paintOrders: <String, int>{});
+  for (final (i, stroke) in strokes.indexed) {
+    var saved = canvas.where((s) => s.id == stroke.id).firstOrNull;
+    if (saved == null) {
+      final order = stroke.paintOrder;
+      saved = stroke
+          .withSeq(nextSeq())
+          .withPaintOrder(
+            order == null
+                ? highest + 1 + i
+                : order > highest + mostAhead
+                ? highest + mostAhead + 1 + i
+                : order,
+          );
+      canvas.add(saved);
+    }
+    result.seqs[stroke.id] = saved.seq!;
+    result.paintOrders[stroke.id] = saved.paintOrder!;
+  }
+  return result;
+}
+
 /// In-memory server for strokes: ids are unique per board, saving the same
-/// id again returns its existing seq, like `save_strokes`.
+/// id again returns what it was saved with, like `save_strokes`.
 class FakeStrokesRepository implements StrokesRepository {
   /// Saved strokes by board id, in seq order.
   final Map<String, List<Stroke>> boards = {};
@@ -31,12 +64,12 @@ class FakeStrokesRepository implements StrokesRepository {
 
   List<Stroke> saved(String boardId) => List.of(boards[boardId] ?? const []);
 
-  /// Adds already saved strokes to [boardId]; returns them with their seq.
+  /// Adds already saved strokes to [boardId]; returns them with their seq and
+  /// paint order.
   List<Stroke> seed(String boardId, List<Stroke> strokes) {
     final list = boards.putIfAbsent(boardId, () => []);
-    final added = [for (final s in strokes) s.withSeq(_nextSeq++)];
-    list.addAll(added);
-    return added;
+    saveLikeServer(list, strokes, () => _nextSeq++);
+    return list.sublist(list.length - strokes.length);
   }
 
   @override
@@ -55,27 +88,17 @@ class FakeStrokesRepository implements StrokesRepository {
   }
 
   @override
-  Future<Map<String, int>> saveStrokes(
-    String boardId,
-    List<Stroke> strokes,
-  ) async {
+  Future<SavedStrokes> saveStrokes(String boardId, List<Stroke> strokes) async {
     saveCalls.add([for (final s in strokes) s.id]);
     await gate?.future;
     if (saveFailures.isNotEmpty) {
       throw BoardFailureException(saveFailures.removeAt(0));
     }
-    final list = boards.putIfAbsent(boardId, () => []);
-    final result = <String, int>{};
-    for (final stroke in strokes) {
-      final existing = list.where((s) => s.id == stroke.id).firstOrNull;
-      if (existing != null) {
-        result[stroke.id] = existing.seq!;
-      } else {
-        final saved = stroke.withSeq(_nextSeq++);
-        list.add(saved);
-        result[stroke.id] = saved.seq!;
-      }
-    }
+    final result = saveLikeServer(
+      boards.putIfAbsent(boardId, () => []),
+      strokes,
+      () => _nextSeq++,
+    );
     if (lostResponses.isNotEmpty) {
       throw BoardFailureException(lostResponses.removeAt(0));
     }

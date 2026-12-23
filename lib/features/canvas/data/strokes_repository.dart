@@ -8,24 +8,42 @@ import '../domain/stroke.dart';
 /// server caps it at this too).
 const int kStrokesPageSize = 1000;
 
+/// What the server made of saved strokes, by id: when they were saved, and
+/// their place in the painting order. That is the one they came with, unless it
+/// was out of all proportion.
+typedef SavedStrokes = ({Map<String, int> seqs, Map<String, int> paintOrders});
+
+/// Reads the rows `save_strokes` and `save_round_strokes` return.
+SavedStrokes savedStrokesFromRows(List<dynamic> rows) {
+  final saved = (seqs: <String, int>{}, paintOrders: <String, int>{});
+  for (final row in rows.cast<Map<dynamic, dynamic>>()) {
+    final id = row['id'] as String;
+    final seq = (row['seq'] as num).toInt();
+    saved.seqs[id] = seq;
+    saved.paintOrders[id] = parsePaintOrder(row['paint_order']) ?? seq;
+  }
+  return saved;
+}
+
 /// Reading and saving a board's strokes.
 ///
 /// Every method throws [BoardFailureException] on failure.
 abstract interface class StrokesRepository {
   /// Strokes with a seq greater than [afterSeq], in seq order, at most
-  /// [limit] of them. A page shorter than [limit] is the last one.
+  /// [limit] of them. A page shorter than [limit] is the last one. To paint
+  /// them, put them [inPaintOrder] once all are there.
   Future<List<Stroke>> fetchStrokes(
     String boardId, {
     int afterSeq = 0,
     int limit = kStrokesPageSize,
   });
 
-  /// Saves [strokes] (in this order) and returns the seq of each, by id.
-  /// Strokes saved before (a retry) come back with their existing seq.
-  Future<Map<String, int>> saveStrokes(String boardId, List<Stroke> strokes);
+  /// Saves [strokes] (in this order). Strokes saved before (a retry) come back
+  /// as they were saved then.
+  Future<SavedStrokes> saveStrokes(String boardId, List<Stroke> strokes);
 }
 
-/// Every stroke of [boardId], fetched page by page.
+/// Every stroke of [boardId], fetched page by page, in seq order.
 Future<List<Stroke>> fetchAllStrokes(
   StrokesRepository repository,
   String boardId, {
@@ -80,18 +98,16 @@ class SupabaseStrokesRepository implements StrokesRepository {
   });
 
   @override
-  Future<Map<String, int>> saveStrokes(String boardId, List<Stroke> strokes) =>
-      _guard(() async {
-        final rows = await _client.rpc<List<dynamic>>(
-          'save_strokes',
-          params: {
-            'p_board_id': boardId,
-            'p_strokes': [for (final stroke in strokes) stroke.toJson()],
-          },
-        );
-        return {
-          for (final row in rows.cast<Map<dynamic, dynamic>>())
-            row['id'] as String: (row['seq'] as num).toInt(),
-        };
-      });
+  Future<SavedStrokes> saveStrokes(String boardId, List<Stroke> strokes) =>
+      _guard(
+        () async => savedStrokesFromRows(
+          await _client.rpc<List<dynamic>>(
+            'save_strokes',
+            params: {
+              'p_board_id': boardId,
+              'p_strokes': [for (final stroke in strokes) stroke.toJson()],
+            },
+          ),
+        ),
+      );
 }

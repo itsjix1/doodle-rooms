@@ -9,15 +9,20 @@ import 'package:doodle_rooms/features/canvas/domain/stroke.dart';
 import 'package:doodle_rooms/features/canvas/domain/stroke_points.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-Stroke _s(String id, {int? seq, List<double> points = const [1, 2, 3, 4]}) =>
-    Stroke(
-      id: id,
-      tool: StrokeTool.pen,
-      color: const Color(0xFF1E1E24),
-      width: 6,
-      points: points,
-      seq: seq,
-    );
+Stroke _s(
+  String id, {
+  int? seq,
+  int? order,
+  List<double> points = const [1, 2, 3, 4],
+}) => Stroke(
+  id: id,
+  tool: StrokeTool.pen,
+  color: const Color(0xFF1E1E24),
+  width: 6,
+  points: points,
+  seq: seq,
+  paintOrder: order,
+);
 
 List<String> _ids(List<Stroke> strokes) => [for (final s in strokes) s.id];
 
@@ -70,6 +75,56 @@ void main() {
       expect(stroke.width, 6.0);
     });
 
+    test(
+      'has the paint order of the server, or before there was one the seq',
+      () {
+        final row = _s('a').toJson()..['seq'] = 42;
+        expect(Stroke.fromJson({...row, 'paint_order': 7}).paintOrder, 7);
+        expect(Stroke.fromJson(row).paintOrder, 42);
+        expect(_s('a').toJson().containsKey('paint_order'), isFalse);
+        expect(_s('a', order: 7).toJson()['paint_order'], 7);
+        // Of an old draft, or a damaged one.
+        for (final wrong in [null, 0, -3, 1.5, '7', true]) {
+          final json = {..._s('a').toJson(), 'paint_order': wrong};
+          expect(Stroke.fromJson(json).paintOrder, isNull, reason: '$wrong');
+        }
+      },
+    );
+
+    test('strokes are painted by paint order, then by id', () {
+      final strokes = [
+        _s('c', order: 2),
+        _s('a', order: 9),
+        _s('b', order: 2),
+        _s('d', order: 1),
+      ];
+      expect(_ids(inPaintOrder(strokes)), ['d', 'b', 'c', 'a']);
+    });
+
+    test('ids of pieces follow each other', () {
+      String after(String id, [int times = 1]) {
+        for (var i = 0; i < times; i++) {
+          final next = pieceIdAfter(id);
+          expect(next.compareTo(id), greaterThan(0));
+          id = next;
+        }
+        return id;
+      }
+
+      expect(
+        after('0b7c8e4e-8a51-4f69-9d1a-58b0c3e6a3f1'),
+        '0b7c8e4e-8a51-4f69-9d1a-58b0c3e6a3f2',
+      );
+      expect(
+        after('0b7c8e4e-8a51-4f69-9d1a-58b0c3e6a3f1', 20),
+        '0b7c8e4e-8a51-4f69-9d1a-58b0c3e6a405',
+      );
+      expect(
+        after('0b7c8e4e-8a51-4f69-9d1a-ffffffffffff'),
+        '0b7c8e4e-8a51-4f69-9d1b-000000000000',
+      );
+    });
+
     test('colours are stored opaque, as #RRGGBB', () {
       expect(colorToHex(const Color(0x80123456)), '#123456');
       expect(colorFromHex('#a0b1c2'), const Color(0xFFA0B1C2));
@@ -119,23 +174,35 @@ void main() {
       expect(_ids(doc.committed), ['old', 'a']);
     });
 
-    test('markSaved moves strokes to committed in seq order, same id', () {
+    test('markSaved moves strokes to committed, same id, same place', () {
       final doc = DrawingDocument()
         ..add(_s('a'))
         ..add(_s('b'))
         ..add(_s('c'));
-      final epoch = doc.committedEpoch;
+      final revision = doc.paintRevision;
       doc.markSaved({'a': 10, 'b': 11});
       expect(_ids(doc.committed), ['a', 'b']);
       expect(doc.committed.map((s) => s.seq), [10, 11]);
       expect(_ids(doc.unsaved), ['c']);
-      // Appended at the end: painters can add just the new ones.
-      expect(doc.committedEpoch, epoch);
 
-      // A seq lower than the last committed one re-sorts.
+      // Whatever the seq.
       doc.markSaved({'c': 5});
-      expect(_ids(doc.committed), ['c', 'a', 'b']);
-      expect(doc.committedEpoch, isNot(epoch));
+      expect(_ids(doc.committed), ['a', 'b', 'c']);
+      expect(doc.lastSeq, 11);
+      // Nothing to paint.
+      expect(doc.paintRevision, revision);
+    });
+
+    test('the server has the last word on the paint order', () {
+      final doc = DrawingDocument()
+        ..add(_s('a'))
+        ..add(_s('b'))
+        ..add(_s('c'));
+      final revision = doc.paintRevision;
+      doc.markSaved({'a': 1, 'b': 2}, paintOrders: {'a': 2000000, 'b': 2});
+      expect(_ids(doc.strokes), ['b', 'c', 'a']);
+      expect(doc.paintRevision, isNot(revision));
+      expect(doc.add(_s('d')).paintOrder, 2000001);
     });
 
     test('markSaved ignores ids it does not know and repeats', () {
@@ -178,6 +245,13 @@ void main() {
         ..loadCommitted([_s('b', seq: 3), _s('x', seq: 1)]);
       expect(_ids(doc.committed), ['x', 'b']);
       expect(_ids(doc.unsaved), ['a']);
+
+      // Again: what is gone from the server is gone.
+      doc.loadCommitted([_s('y', seq: 2)]);
+      expect(_ids(doc.committed), ['y']);
+      expect(doc.committedCount, 1);
+      expect(doc.lastSeq, 2);
+      expect(doc.contains('x'), isFalse);
     });
 
     test('discardUnsaved clears unsaved strokes and redo', () {
@@ -188,6 +262,174 @@ void main() {
         ..discardUnsaved();
       expect(doc.unsaved, isEmpty);
       expect(doc.canRedo, isFalse);
+    });
+  });
+
+  group('the paint order', () {
+    test('is one more than the highest known', () {
+      final doc = DrawingDocument();
+      expect(doc.add(_s('a')).paintOrder, 1);
+      doc.loadCommitted([
+        _s('b', seq: 9, order: 4),
+        _s('c', seq: 10, order: 3),
+      ]);
+      expect(doc.add(_s('d')).paintOrder, 5);
+      doc.addRemote(_s('e', order: 20), authorId: 'u2');
+      expect(doc.add(_s('f')).paintOrder, 21);
+      // Not used again.
+      doc
+        ..undo()
+        ..removeRemoteOf('u2');
+      expect(doc.add(_s('g')).paintOrder, 22);
+      expect(_ids(doc.strokes), ['a', 'c', 'b', 'd', 'g']);
+    });
+
+    test('puts a late stroke under newer ones, whoever drew them', () {
+      final doc = DrawingDocument()
+        ..loadCommitted([_s('saved', seq: 1, order: 3)])
+        ..addRemote(_s('late', order: 2), authorId: 'u2')
+        ..add(_s('mine'))
+        ..addRemote(_s('same-b', order: 4), authorId: 'u3')
+        ..addRemote(_s('first', order: 1), authorId: 'u3');
+      expect(_ids(doc.strokes), ['first', 'late', 'saved', 'mine', 'same-b']);
+      expect(_ids(doc.pending), ['first', 'late', 'mine', 'same-b']);
+    });
+
+    test('of a stroke without one is the highest on arrival, also later', () {
+      final doc = DrawingDocument()
+        ..add(_s('a'))
+        ..addRemote(_s('old-1'), authorId: 'u2')
+        ..add(_s('b'))
+        ..addRemote(_s('old-2'), authorId: 'u2');
+      expect(_ids(doc.strokes), ['a', 'old-1', 'b', 'old-2']);
+      // They left, and came back.
+      doc
+        ..removeRemoteOf('u2')
+        ..add(_s('c'))
+        ..addRemote(_s('old-2'), authorId: 'u2')
+        ..addRemote(_s('old-1'), authorId: 'u2');
+      expect(_ids(doc.strokes), ['a', 'old-1', 'b', 'old-2', 'c']);
+    });
+
+    test('of a remote stroke changes when its author says so', () {
+      final doc = DrawingDocument()
+        ..addRemote(_s('x'), authorId: 'u2')
+        ..add(_s('mine'));
+      expect(doc.addRemote(_s('x', order: 9), authorId: 'u3'), isFalse);
+      expect(doc.addRemote(_s('mine', order: 9), authorId: 'u2'), isFalse);
+      expect(_ids(doc.strokes), ['x', 'mine']);
+      expect(doc.addRemote(_s('x', order: 9), authorId: 'u2'), isTrue);
+      expect(_ids(doc.strokes), ['mine', 'x']);
+      expect(doc.remoteCount, 1);
+    });
+
+    test('out of all proportion is not believed, and nobody gets stuck', () {
+      const far = DrawingDocument.maxOrderAhead;
+      final doc = DrawingDocument()
+        ..loadCommitted([_s('saved', seq: 1, order: 10)])
+        ..addRemote(_s('wild', order: 9007199254740991), authorId: 'u2');
+      expect(doc['wild']!.paintOrder, 11);
+      doc.addRemote(_s('most', order: 10 + far), authorId: 'u2');
+      final next = doc.add(_s('mine'));
+      expect(next.paintOrder, 11 + far);
+      expect(_ids(doc.strokes).last, 'mine');
+      // Another device that gets it puts it in the same place, though it is
+      // more than it believes.
+      final other = DrawingDocument()
+        ..loadCommitted([_s('saved', seq: 1, order: 10)])
+        ..addRemote(_s('wild', order: 9007199254740991), authorId: 'u2')
+        ..addRemote(_s('most', order: 10 + far), authorId: 'u2')
+        ..addRemote(next, authorId: 'u3');
+      expect(_ids(other.strokes), _ids(doc.strokes));
+    });
+
+    test('is one for all pieces of a line, and nothing gets in between', () {
+      final ids = ['0b7c8e4e-8a51-4f69-9d1a-58b0c3e6a3ff'];
+      while (ids.length < 4) {
+        ids.add(pieceIdAfter(ids.last));
+      }
+      final doc = DrawingDocument();
+      final line = doc.addLine([for (final id in ids) _s(id)]);
+      expect({for (final s in line) s.paintOrder}, {1});
+      doc
+        ..addRemote(
+          _s('0a000000-0000-4000-8000-000000000000', order: 1),
+          authorId: 'u',
+        )
+        ..addRemote(
+          _s('0c000000-0000-4000-8000-000000000000', order: 1),
+          authorId: 'u',
+        );
+      expect(_ids(doc.strokes).sublist(1, 5), ids);
+    });
+
+    test('stays through undo and redo', () {
+      final doc = DrawingDocument()
+        ..add(_s('a'))
+        ..add(_s('b'))
+        ..undo()
+        ..addRemote(_s('theirs', order: 3), authorId: 'u2')
+        ..redo();
+      expect(_ids(doc.strokes), ['a', 'b', 'theirs']);
+      doc
+        ..undo()
+        ..undo()
+        ..redo()
+        ..redo();
+      expect(_ids(doc.strokes), ['a', 'b', 'theirs']);
+      expect(_ids(doc.unsaved), ['a', 'b']);
+    });
+
+    test('stays in a draft; one of an older app goes on top', () {
+      final doc = DrawingDocument()
+        ..loadCommitted([
+          _s('s1', seq: 1, order: 1),
+          _s('s2', seq: 2, order: 5),
+        ])
+        ..restoreUnsaved([_s('d1', order: 2), _s('d2', order: 6)]);
+      expect(_ids(doc.strokes), ['s1', 'd1', 's2', 'd2']);
+      final before = DrawingDocument()
+        ..loadCommitted([
+          _s('s1', seq: 1, order: 1),
+          _s('s2', seq: 2, order: 5),
+        ])
+        ..restoreUnsaved([_s('d1'), _s('d2'), _s('d3', order: 1 << 60)]);
+      expect(_ids(before.strokes), ['s1', 's2', 'd1', 'd2', 'd3']);
+      expect(before.unsaved.map((s) => s.paintOrder), [6, 7, 8]);
+    });
+
+    test('a fetched stroke moves where the server has it', () {
+      final doc = DrawingDocument()
+        // Saved by an app that does not say where.
+        ..addRemote(_s('old'), authorId: 'u2')
+        ..add(_s('mine'))
+        ..markSaved({'old': 1}, remoteAuthorId: 'u2');
+      expect(_ids(doc.strokes), ['old', 'mine']);
+      expect(doc.addCommitted([_s('old', seq: 1, order: 7)]), 1);
+      expect(_ids(doc.strokes), ['mine', 'old']);
+      expect(doc.addCommitted([_s('old', seq: 1, order: 7)]), 0);
+      expect(doc.committedCount, 1);
+    });
+
+    test('many at once end in the same order as one by one', () {
+      final all = [
+        for (var i = 0; i < 200; i++)
+          _s('s${i * 37 % 200}', order: 1 + i * 53 % 90),
+      ];
+      final atOnce = DrawingDocument()..restoreUnsaved(all);
+      final oneByOne = DrawingDocument();
+      for (final stroke in all) {
+        oneByOne.addRemote(stroke, authorId: 'u2');
+      }
+      expect(_ids(atOnce.strokes), _ids(oneByOne.strokes));
+      expect(_ids(atOnce.strokes), _ids(inPaintOrder(all)));
+      expect(oneByOne.removeRemote([for (var i = 0; i < 50; i++) 's$i']), 50);
+      expect(_ids(oneByOne.strokes), [
+        for (final s in inPaintOrder(all))
+          if (int.parse(s.id.substring(1)) >= 50) s.id,
+      ]);
+      atOnce.discardUnsaved();
+      expect(atOnce.strokes, isEmpty);
     });
   });
 
@@ -402,23 +644,25 @@ void main() {
       expect(_ids(doc.unsaved), ['mine-1', 'mine-2']);
       expect(_ids(doc.remote), ['theirs-1', 'theirs-2']);
 
-      // A redone stroke goes on top again.
+      // A redone stroke goes back to where it was.
       doc
         ..undo()
         ..undo()
         ..redo();
-      expect(_ids(doc.pending), ['theirs-1', 'theirs-2', 'mine-1']);
+      expect(_ids(doc.pending), ['mine-1', 'theirs-1', 'theirs-2']);
     });
 
-    test('every change bumps the pending revision', () {
+    test('every change bumps the paint revision, but not saving', () {
       final doc = DrawingDocument();
-      final revisions = <int>{doc.pendingRevision};
+      final revisions = <int>{doc.paintRevision};
       doc.addRemote(_s('a'), authorId: 'u2');
-      revisions.add(doc.pendingRevision);
+      revisions.add(doc.paintRevision);
       doc.add(_s('b'));
-      revisions.add(doc.pendingRevision);
+      revisions.add(doc.paintRevision);
       doc.removeRemote(['a']);
-      revisions.add(doc.pendingRevision);
+      revisions.add(doc.paintRevision);
+      doc.markSaved({'b': 1});
+      revisions.add(doc.paintRevision);
       expect(revisions, hasLength(4));
     });
 
@@ -450,7 +694,7 @@ void main() {
         ..add(_s('mine'))
         ..addRemote(_s('theirs'), authorId: 'u2')
         ..addRemote(_s('other'), authorId: 'u3');
-      final epoch = doc.committedEpoch;
+      final revision = doc.paintRevision;
 
       final moved = doc.markSaved({
         'theirs': 3,
@@ -458,23 +702,21 @@ void main() {
         'other': 6,
       }, remoteAuthorId: 'u2');
       expect(moved, {'theirs'});
-      expect(_ids(doc.committed), ['theirs', 'old']);
-      expect(doc.committed.first.seq, 3);
-      expect(doc.committedEpoch, isNot(epoch), reason: 'inserted before old');
+      expect(_ids(doc.committed), ['old', 'theirs']);
+      expect(doc.committed.last.seq, 3);
+      expect(_ids(doc.strokes), ['old', 'mine', 'theirs', 'other']);
+      expect(doc.paintRevision, revision);
       expect(_ids(doc.unsaved), ['mine']);
       expect(_ids(doc.remote), ['other']);
     });
 
-    test('addCommitted merges fetched strokes by seq without duplicates', () {
+    test('addCommitted merges fetched strokes without duplicates', () {
       final doc = DrawingDocument()
         ..loadCommitted([_s('a', seq: 1), _s('c', seq: 3)])
         ..add(_s('mine'))
         ..addRemote(_s('theirs'), authorId: 'u2');
-      final epoch = doc.committedEpoch;
 
-      // Appended at the end: no full redraw.
       expect(doc.addCommitted([_s('d', seq: 4), _s('c', seq: 3)]), 1);
-      expect(doc.committedEpoch, epoch);
 
       // In the middle, with pending copies of strokes now saved.
       expect(
@@ -487,7 +729,6 @@ void main() {
         3,
       );
       expect(_ids(doc.committed), ['a', 'b', 'c', 'd', 'mine', 'theirs']);
-      expect(doc.committedEpoch, isNot(epoch));
       expect(doc.pending, isEmpty);
       expect(doc.lastSeq, 6);
       expect(doc.addCommitted([_s('a', seq: 1)]), 0);
@@ -519,8 +760,7 @@ void main() {
     });
 
     test('the receiving side prepares the same strokes from the points', () {
-      var n = 0;
-      final controller = CanvasController(newId: () => 'id-${n++}')
+      final controller = CanvasController()
         ..setViewportSize(const Size(270, 360))
         ..strokeStart(const Offset(10, 10));
       // A long wiggly line, split into pieces when saved.
@@ -534,6 +774,8 @@ void main() {
       final points = listener.ended!.points;
       final pieces = controller.document.unsaved;
       expect(pieces.length, greaterThan(1));
+      expect({for (final piece in pieces) piece.paintOrder}, {1});
+      expect(_ids(controller.document.strokes), _ids(pieces));
 
       var next = 1;
       final remote = strokesFromPoints(
@@ -544,7 +786,7 @@ void main() {
         points: points,
         newId: () => pieces[next++].id,
       );
-      expect(remote, pieces);
+      expect([for (final s in remote) s.withPaintOrder(1)], pieces);
       controller.dispose();
     });
   });

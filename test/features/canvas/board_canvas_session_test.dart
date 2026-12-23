@@ -467,7 +467,7 @@ class _FailOnCall implements StrokesRepository {
   }) => inner.fetchStrokes(boardId, afterSeq: afterSeq, limit: limit);
 
   @override
-  Future<Map<String, int>> saveStrokes(String boardId, List<Stroke> strokes) {
+  Future<SavedStrokes> saveStrokes(String boardId, List<Stroke> strokes) {
     _calls++;
     if (_calls == failOn) {
       throw const BoardFailureException(BoardFailure.network);

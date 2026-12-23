@@ -15,8 +15,9 @@ enum StrokeTool {
 /// One line on the canvas, in logical canvas units (see `CanvasSpace`).
 ///
 /// [id] is generated on the device before the stroke is saved, so saving
-/// it twice never creates two strokes. [seq] is the server order, set once
-/// the stroke is saved.
+/// it twice never creates two strokes. [seq] is the order in which the server
+/// saved them, set once the stroke is saved; [paintOrder] is the one they are
+/// painted in, and has nothing to do with saving.
 @immutable
 class Stroke {
   Stroke({
@@ -27,6 +28,7 @@ class Stroke {
     required List<double> points,
     String? brush,
     this.seq,
+    this.paintOrder,
   }) : assert(points.length >= 2 && points.length.isEven),
        // The eraser has no colour; keep one value so equal strokes compare
        // equal whatever was passed.
@@ -39,6 +41,7 @@ class Stroke {
   factory Stroke.fromJson(Map<String, dynamic> json) {
     final tool = StrokeTool.values.byName(json['tool'] as String);
     final color = json['color'] as String?;
+    final seq = (json['seq'] as num?)?.toInt();
     return Stroke(
       id: json['id'] as String,
       tool: tool,
@@ -49,7 +52,9 @@ class Stroke {
           (value as num).toDouble(),
       ],
       brush: parseBrushId(json['brush']),
-      seq: (json['seq'] as num?)?.toInt(),
+      seq: seq,
+      // Strokes were painted in the order of seq before there was another.
+      paintOrder: parsePaintOrder(json['paint_order']) ?? seq,
     );
   }
 
@@ -71,13 +76,24 @@ class Stroke {
 
   final int? seq;
 
+  /// Place in the painting order of its canvas, from 1 on: see
+  /// [comparePaintOrder]. Null until the stroke is in a `DrawingDocument`.
+  final int? paintOrder;
+
   bool get isSaved => seq != null;
 
   int get pointCount => points.length ~/ 2;
 
   Offset pointAt(int index) => Offset(points[index * 2], points[index * 2 + 1]);
 
-  Stroke withSeq(int seq) => Stroke(
+  Stroke withSeq(int seq) => _with(seq: seq, paintOrder: paintOrder);
+
+  Stroke withPaintOrder(int order) => _with(seq: seq, paintOrder: order);
+
+  /// This stroke as if it had never been saved.
+  Stroke withoutSeq() => _with(seq: null, paintOrder: paintOrder);
+
+  Stroke _with({required int? seq, required int? paintOrder}) => Stroke(
     id: id,
     tool: tool,
     color: color,
@@ -85,10 +101,11 @@ class Stroke {
     points: points,
     brush: brush,
     seq: seq,
+    paintOrder: paintOrder,
   );
 
-  /// The shape `save_strokes` expects. [seq] is never sent; set
-  /// [includeSeq] for local copies (drafts never have one).
+  /// The shape `save_strokes` expects, and that of drafts and live messages.
+  /// [seq] is never sent; set [includeSeq] for local copies.
   Map<String, dynamic> toJson({bool includeSeq = false}) => {
     'id': id,
     'tool': tool.name,
@@ -97,6 +114,8 @@ class Stroke {
     'points': points,
     // Left out of a plain stroke. Versions without brushes ignore it.
     'brush': ?brush,
+    // Versions up to 1.3.1 ignore it.
+    'paint_order': ?paintOrder,
     if (includeSeq && seq != null) 'seq': seq,
   };
 
@@ -109,16 +128,60 @@ class Stroke {
       other.width == width &&
       other.brush == brush &&
       other.seq == seq &&
+      other.paintOrder == paintOrder &&
       listEquals(other.points, points);
 
   @override
-  int get hashCode =>
-      Object.hash(id, tool, color, width, brush, seq, points.length);
+  int get hashCode => Object.hash(
+    id,
+    tool,
+    color,
+    width,
+    brush,
+    seq,
+    paintOrder,
+    points.length,
+  );
 
   @override
   String toString() =>
       'Stroke($id, ${tool.name}, ${colorToHex(color)}, $width, '
-      '$pointCount points, seq: $seq)';
+      '$pointCount points, seq: $seq, order: $paintOrder)';
+}
+
+/// The order strokes are painted in, the same on every device. Two have the
+/// same [Stroke.paintOrder] when neither author had the other's yet, or when
+/// they are pieces of one line (see [pieceIdAfter]). Both need one.
+int comparePaintOrder(Stroke a, Stroke b) {
+  final byOrder = a.paintOrder!.compareTo(b.paintOrder!);
+  return byOrder != 0 ? byOrder : a.id.compareTo(b.id);
+}
+
+/// [strokes], as the server returned them (by seq), as they are painted.
+List<Stroke> inPaintOrder(Iterable<Stroke> strokes) =>
+    List.unmodifiable(strokes.toList()..sort(comparePaintOrder));
+
+/// The paint order in a message, a draft or a row; null when there is none or
+/// it makes no sense.
+int? parsePaintOrder(Object? value) =>
+    value is int && value >= 1 ? value : null;
+
+/// The id of the piece after the one with [id] (a UUID) of a line that is
+/// split. The pieces have the same paint order; as their ids follow each other,
+/// nothing gets between them.
+String pieceIdAfter(String id) {
+  final number = BigInt.parse(id.replaceAll('-', ''), radix: 16) + BigInt.one;
+  final hex = number.toRadixString(16).padLeft(32, '0');
+  return [
+    for (final (from, to) in const [
+      (0, 8),
+      (8, 12),
+      (12, 16),
+      (16, 20),
+      (20, 32),
+    ])
+      hex.substring(from, to),
+  ].join('-');
 }
 
 /// `#RRGGBB` in upper case; alpha is dropped.

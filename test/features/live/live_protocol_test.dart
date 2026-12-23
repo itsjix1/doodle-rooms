@@ -7,6 +7,8 @@ import 'package:doodle_rooms/features/scrapbook/domain/board_item.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../helpers/live_1_3_1/live_protocol.dart' as old;
+
 const _id = '11111111-1111-4111-8111-111111111111';
 const _id2 = '22222222-2222-4222-8222-222222222222';
 
@@ -461,8 +463,104 @@ void main() {
     });
   });
 
+  group('the paint order', () {
+    final placed = _stroke().withPaintOrder(17);
+
+    test('comes with every finished stroke', () {
+      const news = StrokeNews(stamp: 3);
+      for (final message in <LiveMessage>[
+        StrokeEndMessage(id: _id, count: 40, strokes: [placed], news: news),
+        StrokesAddMessage([placed], news: news),
+        SyncResponseMessage(requestId: 'r', to: 'u', strokes: [placed]),
+      ]) {
+        final strokes = switch (_roundTrip(message)!.message) {
+          StrokeEndMessage(:final strokes) => strokes,
+          StrokesAddMessage(:final strokes) => strokes,
+          SyncResponseMessage(:final strokes) => strokes,
+          _ => null,
+        };
+        expect(strokes, [placed], reason: message.event);
+        expect(strokes!.single.paintOrder, 17);
+      }
+      final end =
+          _roundTrip(
+                StrokeEndMessage(
+                  id: _id,
+                  count: 40,
+                  pieceIds: const [_id, _id2],
+                  paintOrder: 18,
+                ),
+              )!.message
+              as StrokeEndMessage;
+      expect(end.strokes, isNull);
+      expect(end.paintOrder, 18);
+      final saved =
+          _roundTrip(
+                const StrokesSavedMessage(
+                  {_id: 5, _id2: 6},
+                  paintOrders: {_id: 2, _id2: 1},
+                ),
+              )!.message
+              as StrokesSavedMessage;
+      expect(saved.seqById, {_id: 5, _id2: 6});
+      expect(saved.paintOrders, {_id: 2, _id2: 1});
+    });
+
+    test('is ignored when it makes no sense, but not the stroke', () {
+      for (final wrong in [0, -4, 1.5, '7', true, null, 1e300, <Object>[]]) {
+        final add =
+            LiveEnvelope.decode(
+                  LiveEvent.strokesAdd,
+                  _payload({
+                    's': [
+                      {..._stroke().toJson(), 'paint_order': wrong},
+                    ],
+                  }),
+                )!.message
+                as StrokesAddMessage;
+        expect(add.strokes, [_stroke()], reason: '$wrong');
+        final saved =
+            LiveEnvelope.decode(
+                  LiveEvent.strokesSaved,
+                  _payload({
+                    's': {_id: 5, _id2: 6},
+                    'po': {_id: wrong, _id2: 9, 'x': 3},
+                  }),
+                )!.message
+                as StrokesSavedMessage;
+        expect(saved.seqById, {_id: 5, _id2: 6});
+        expect(saved.paintOrders, {_id2: 9});
+      }
+      final saved = LiveEnvelope.decode(
+        LiveEvent.strokesSaved,
+        _payload({
+          's': {_id: 5},
+          'po': [1],
+        }),
+      );
+      expect((saved!.message as StrokesSavedMessage).paintOrders, isEmpty);
+    });
+
+    test('does not bother version 1.3.1', () {
+      Object? decode(LiveMessage message) => old.LiveEnvelope.decode(
+        message.event,
+        jsonDecode(jsonEncode(LiveEnvelope('u-1', message).toPayload())),
+      )?.message;
+      expect(
+        (decode(StrokesAddMessage([placed])) as old.StrokesAddMessage).strokes,
+        [_stroke()],
+      );
+      expect(
+        (decode(
+          const StrokesSavedMessage({_id: 5}, paintOrders: {_id: 2}),
+        ) as old.StrokesSavedMessage).seqById,
+        {_id: 5},
+      );
+    });
+  });
+
   group('what comes with finished strokes', () {
-    const news = StrokeNews(stamp: 1700000000000, order: [7], recent: [_id2]);
+    const news = StrokeNews(stamp: 1700000000000, recent: [_id2]);
 
     test('survives the wire', () {
       final end =
@@ -477,7 +575,6 @@ void main() {
               as StrokeEndMessage;
       expect(end.strokes, [_stroke()]);
       expect(end.news.stamp, news.stamp);
-      expect(end.news.order, [7]);
       expect(end.news.recent, [_id2]);
 
       final add =
@@ -563,18 +660,6 @@ void main() {
           }),
         ),
         ('a stamp that is no number', end({'k': 'x'})),
-        (
-          'an order that does not fit',
-          end({
-            'o': [1, 2],
-          }),
-        ),
-        (
-          'an order of something else',
-          end({
-            'o': ['x'],
-          }),
-        ),
         (
           'ids that are none',
           end({

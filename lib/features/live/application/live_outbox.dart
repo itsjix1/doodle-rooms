@@ -24,7 +24,7 @@ class LiveOutbox implements PacedSource {
   LiveOutbox({required this.document, required this.onSend}) {
     pacer = LivePacer(this);
     for (final stroke in document.unsaved) {
-      _numbers[stroke.id] = _placeOf(stroke.id);
+      _unsaved.add(stroke.id);
       _finished.add(stroke.id);
     }
   }
@@ -96,15 +96,8 @@ class LiveOutbox implements PacedSource {
 
   // --- Finished strokes ------------------------------------------------------
 
-  /// The unsaved strokes, each with its place in the order of this device.
-  final Map<String, int> _numbers = {};
-
-  /// The place of every stroke so far. One that is drawn again after an undo
-  /// keeps it: undo and redo never change the order of the strokes that are
-  /// there.
-  final Map<String, int> _places = {};
-
-  int _placeOf(String id) => _places.putIfAbsent(id, () => _places.length);
+  /// The unsaved strokes, in drawing order.
+  final Set<String> _unsaved = {};
 
   /// Strokes to send, whole.
   final Set<String> _finished = {};
@@ -138,11 +131,11 @@ class LiveOutbox implements PacedSource {
   void documentChanged() {
     final now = {for (final s in document.unsaved) s.id};
     final gone = [
-      for (final id in _numbers.keys)
+      for (final id in _unsaved)
         if (!now.contains(id)) id,
     ];
     for (final id in gone) {
-      _numbers.remove(id);
+      _unsaved.remove(id);
       _finished.remove(id);
       _sent.remove(id);
       final known = _known.remove(id);
@@ -153,8 +146,7 @@ class LiveOutbox implements PacedSource {
       }
     }
     for (final id in now) {
-      if (_numbers.containsKey(id)) continue;
-      _numbers[id] = _placeOf(id);
+      if (!_unsaved.add(id)) continue;
       _finished.add(id);
       // Taken back and drawn again.
       _toRemove.remove(id);
@@ -166,7 +158,7 @@ class LiveOutbox implements PacedSource {
   /// Sends every unsaved stroke again: the others may have dropped them.
   void resendAll() {
     _answers.clear();
-    _finished.addAll(_numbers.keys);
+    _finished.addAll(_unsaved);
     _restartActive();
     pacer.wake();
   }
@@ -176,7 +168,7 @@ class LiveOutbox implements PacedSource {
     _restartActive();
     // What is about to be sent to everybody reaches them too.
     final ids = [
-      for (final id in _numbers.keys)
+      for (final id in _unsaved)
         if (!_finished.contains(id)) id,
     ];
     if (ids.isNotEmpty) {
@@ -185,7 +177,7 @@ class LiveOutbox implements PacedSource {
       } else {
         // Once for all who ask, instead of once for each.
         _answers.clear();
-        _finished.addAll(_numbers.keys);
+        _finished.addAll(_unsaved);
       }
     }
     pacer.wake();
@@ -201,7 +193,7 @@ class LiveOutbox implements PacedSource {
       final active = _active?.id == id;
       final known =
           active ||
-          _numbers.containsKey(id) ||
+          _unsaved.contains(id) ||
           _removed.containsKey(id) ||
           _saved.containsKey(id) ||
           document.isCommitted(id);
@@ -211,7 +203,7 @@ class LiveOutbox implements PacedSource {
       _answeredAt[id] = now;
       if (active) {
         _repeatPoints = true;
-      } else if (_numbers.containsKey(id)) {
+      } else if (_unsaved.contains(id)) {
         _finished.add(id);
       } else if (document.isCommitted(id)) {
         _toSave.add(id);
@@ -341,7 +333,7 @@ class LiveOutbox implements PacedSource {
     _toRemove.clear();
     _toSave.clear();
     _answers.clear();
-    _numbers.clear();
+    _unsaved.clear();
     _known.clear();
     _sent.clear();
     _remindIds = false;
@@ -421,21 +413,24 @@ class LiveOutbox implements PacedSource {
   }
 
   void _sendSaved() {
-    final ids = _toSave.take(LiveLimits.maxIdsPerMessage).toSet();
+    final ids = _toSave.take(LiveLimits.maxIdsPerMessage).toList();
     _toSave.removeAll(ids);
     final now = clock.now();
     var isNew = false;
     final seqs = <String, int>{};
-    for (final s in document.committed) {
-      if (!ids.contains(s.id)) continue;
-      seqs[s.id] = s.seq!;
-      _saved.putIfAbsent(s.id, () {
+    final orders = <String, int>{};
+    for (final id in ids) {
+      final stroke = document[id];
+      if (stroke == null || !stroke.isSaved) continue;
+      seqs[id] = stroke.seq!;
+      orders[id] = stroke.paintOrder!;
+      _saved.putIfAbsent(id, () {
         isNew = true;
         return now;
       });
     }
     if (seqs.isEmpty) return;
-    onSend(StrokesSavedMessage(seqs));
+    onSend(StrokesSavedMessage(seqs, paintOrders: orders));
     if (isNew) _told();
   }
 
@@ -502,11 +497,7 @@ class LiveOutbox implements PacedSource {
     while (_sent.length > _remindedIds) {
       _sent.remove(_sent.first);
     }
-    return StrokeNews(
-      stamp: _stamp(),
-      order: [for (final s in strokes) _numbers[s.id]!],
-      recent: recent,
-    );
+    return StrokeNews(stamp: _stamp(), recent: recent);
   }
 
   List<String> _latest(int most, {Set<String> except = const {}}) {
@@ -540,6 +531,7 @@ class LiveOutbox implements PacedSource {
           id: ended.id,
           count: ended.count,
           pieceIds: ended.pieces,
+          paintOrder: strokes.first.paintOrder,
           news: StrokeNews(stamp: _stamp(), recent: _latest(_recentIds)),
         ),
       );

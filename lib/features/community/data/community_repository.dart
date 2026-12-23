@@ -190,7 +190,7 @@ class SupabaseCommunityRepository implements CommunityRepository {
         'p_limit': kStrokesPageSize,
       }, (result) => [for (final row in _rows(result)) Stroke.fromJson(row)]);
       strokes.addAll(page);
-      if (page.length < kStrokesPageSize) return strokes;
+      if (page.length < kStrokesPageSize) return inPaintOrder(strokes);
     }
   }
 

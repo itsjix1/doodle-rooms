@@ -200,7 +200,10 @@ class LiveStrokeBook {
       },
     );
     if (tooMany || pieces.length != message.pieceIds.length) return null;
-    return pieces;
+    final order = message.paintOrder;
+    return order == null
+        ? pieces
+        : [for (final piece in pieces) piece.withPaintOrder(order)];
   }
 
   /// Removes [ids] of [authorId]; returns true when any was here.

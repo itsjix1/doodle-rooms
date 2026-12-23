@@ -111,9 +111,12 @@ const int _kMaxRemoteStrokes = 20000;
 ///   the last one shown is.
 /// - Unsaved strokes are kept in step by telling the others what they do not
 ///   know yet ([LiveOutbox]): `stroke_remove` for undo and discard,
-///   `strokes_saved` (id and seq) after saving, `strokes_add` (whole strokes)
-///   after a redo, for a restored draft, and for strokes that were finished
-///   while others were still waiting to be sent.
+///   `strokes_saved` (id, seq and paint order) after saving, `strokes_add`
+///   (whole strokes) after a redo, for a restored draft, and for strokes that
+///   were finished while others were still waiting to be sent.
+/// - Finished strokes come with the paint order their author's device gave
+///   them, so every device paints them in the same order, whenever they arrive
+///   and whether or not they are saved (see [DrawingDocument]).
 /// - Any message can get lost. Finished strokes come with the ids of the ones
 ///   before; after the last one, the ids are repeated a few times. Whoever does
 ///   not have one, or has heard nothing of a stroke in progress for
@@ -130,7 +133,9 @@ const int _kMaxRemoteStrokes = 20000;
 ///
 /// Apps up to 1.3.1 know nothing of the ids, the stamps, `strokes_request` and
 /// the strokes in `stroke_end`. While one is in the room, finished strokes are
-/// sent as `strokes_add`, which they understand.
+/// sent as `strokes_add`, which they understand. Their strokes have no paint
+/// order: they go on top as they arrive, and where the server puts them once
+/// they are saved.
 ///
 /// - `member_removed` after someone was removed or left. Receivers read the
 ///   members again; the one it names asks the server whether they are still
@@ -702,12 +707,18 @@ class BoardLiveSession extends ChangeNotifier
         if (document.removeRemote(taken, authorId: sender) > 0) {
           canvas.documentChanged();
         }
-      case StrokesSavedMessage(:final seqById):
-        final moved = document.markSaved(seqById, remoteAuthorId: sender);
+      case StrokesSavedMessage(:final seqById, :final paintOrders):
+        final moved = document.markSaved(
+          seqById,
+          paintOrders: paintOrders,
+          remoteAuthorId: sender,
+        );
         if (moved.isNotEmpty) canvas.documentChanged();
         _nowCommitted(moved);
-        // Saved strokes this device never saw: fetch them.
-        if (seqById.keys.any((id) => !document.isCommitted(id))) {
+        // Saved strokes this device never saw, or whose paint order only the
+        // server knows: fetch them.
+        if (seqById.keys.any((id) => !document.isCommitted(id)) ||
+            moved.any((id) => document[id]!.paintOrder != paintOrders[id])) {
           unawaited(_repair());
         }
       case StrokesAddMessage(:final strokes, :final news):
@@ -863,29 +874,21 @@ class BoardLiveSession extends ChangeNotifier
 
   void _addRemote(String sender, List<Stroke> strokes, StrokeNews news) {
     final author = _authorOf(sender);
-    var added = false;
-    for (final (i, stroke) in strokes.indexed) {
+    var changed = false;
+    for (final stroke in strokes) {
       final id = stroke.id;
       _repairs.found(id);
       _book.remove(sender, [id]);
       if (!author.mayAdd(id, news.stamp)) continue;
       if (document.remoteCount >= _kMaxRemoteStrokes) break;
-      if (document.contains(id)) continue;
-      final number = news.order?[i];
-      final before = author.strokeAfter(
-        number,
-        () => document.pending
-            .map((s) => s.id)
-            .where((id) => document.remoteAuthorOf(id) == sender),
-      );
-      if (document.addRemote(stroke, authorId: sender, before: before)) {
-        author.added(id, news.stamp, number);
-        added = true;
+      if (document.addRemote(stroke, authorId: sender)) {
+        author.added(id, news.stamp);
+        changed = true;
       }
     }
     author.tidy(document.contains);
     _publishRemoteActive();
-    if (added) canvas.documentChanged();
+    if (changed) canvas.documentChanged();
   }
 
   /// Shows the points that came in bit by bit.
@@ -986,6 +989,12 @@ class BoardLiveSession extends ChangeNotifier
       // They may have left the board (and taken their vote with them).
       _membersStale();
       onVotesChanged?.call();
+    }
+    // What those who left, or are back, saved last: when the message about it
+    // got lost, or they were not connected, they do not repeat it any more.
+    final came = present.difference(_present);
+    if (isConnected && (left.isNotEmpty || came.isNotEmpty)) {
+      unawaited(_repair());
     }
     _present = present;
     for (final id in present) {

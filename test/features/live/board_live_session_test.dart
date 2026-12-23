@@ -274,7 +274,7 @@ void main() {
     await finish(tester);
   });
 
-  testWidgets('saved strokes move into everyone\'s committed strokes by seq', (
+  testWidgets('saved strokes are committed everywhere, where they were', (
     tester,
   ) async {
     final sara = await join(tester, _sara);
@@ -293,8 +293,8 @@ void main() {
     for (final peer in [sara, laila]) {
       expect(
         peer.document.committed,
-        saved,
-        reason: 'same strokes, same seq order',
+        inPaintOrder(saved),
+        reason: 'the strokes of the server, as they are painted',
       );
       expect(peer.document.pendingCount, 0);
     }
@@ -563,7 +563,7 @@ void main() {
       laila.live.updateMembers([_sara, _laila, _omar]);
       hub.receiveMessage(_board, _omar.userId, StrokesAddMessage([omarStroke]));
       await settle(tester);
-      expect(laila.document.remote, [omarStroke]);
+      expect(laila.document.remote, [omarStroke.withPaintOrder(1)]);
 
       // Removed from the board: their strokes go.
       laila.live.updateMembers([_sara, _laila]);

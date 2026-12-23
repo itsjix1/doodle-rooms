@@ -7,9 +7,7 @@ class LiveAuthor {
   static const int _mostStates = 4000;
 
   /// By stroke id, what the newest message about it said.
-  final Map<String, ({int? stamp, bool removed, int? number})> _states = {};
-
-  int? _highest;
+  final Map<String, ({int? stamp, bool removed})> _states = {};
 
   /// They were in the room and left. What still comes in from them may be a
   /// late message.
@@ -44,13 +42,13 @@ class LiveAuthor {
 
   bool isRemoved(String id) => _states[id]?.removed ?? false;
 
-  void added(String id, int? stamp, int? number) =>
-      _remember(id, (stamp: stamp, removed: false, number: number));
+  void added(String id, int? stamp) =>
+      _remember(id, (stamp: stamp, removed: false));
 
   void removed(String id, int? stamp) =>
-      _remember(id, (stamp: stamp, removed: true, number: null));
+      _remember(id, (stamp: stamp, removed: true));
 
-  void _remember(String id, ({int? stamp, bool removed, int? number}) state) {
+  void _remember(String id, ({int? stamp, bool removed}) state) {
     // The newest ones last.
     _states.remove(id);
     _states[id] = state;
@@ -66,22 +64,6 @@ class LiveAuthor {
     ];
     if (old.length <= _mostStates) return;
     old.take(old.length - _mostStates ~/ 2).forEach(_states.remove);
-  }
-
-  /// The first of [here], their strokes in the order they are painted, that
-  /// they drew after the one with [number]. Null when it goes on top.
-  String? strokeAfter(int? number, Iterable<String> Function() here) {
-    if (number == null) return null;
-    final highest = _highest;
-    if (highest == null || number > highest) {
-      _highest = number;
-      return null;
-    }
-    for (final id in here()) {
-      final other = _states[id]?.number;
-      if (other != null && other > number) return id;
-    }
-    return null;
   }
 
   /// Points came in. Returns the time to show them in: until about when the

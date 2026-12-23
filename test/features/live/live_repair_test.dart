@@ -6,7 +6,12 @@ import 'package:doodle_rooms/features/live/domain/live_protocol.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/fake_supabase_realtime.dart';
+import '../../helpers/live_1_3_1/device_1_3_1.dart';
 import '../../helpers/live_rooms.dart';
+
+/// [stroke], and its place in the painting order if [placed].
+Stroke _look(Stroke stroke, bool placed) =>
+    placed ? stroke : strokeFor131(stroke);
 
 /// What happens around lost messages: undo, leaving, joining, older apps, and
 /// how much is asked and answered. Over the app's own channel.
@@ -175,6 +180,41 @@ void main() {
     });
   });
 
+  test('what someone saved right before leaving is there without them', () {
+    LiveRooms.run((rooms) {
+      final sara = rooms.join(1);
+      final laila = rooms.join(2);
+      rooms.server.network = FakeNetwork(1)..drops = (_, _, _) => true;
+      sara.draw();
+      sara.canvasSession.save();
+      rooms.wait(0.3);
+      sara.leave();
+      rooms.server.network = null;
+      rooms.wait(5);
+      expect(laila.document.committed, rooms.strokes.saved(kLiveBoard));
+      expect(laila.document.committed, hasLength(1));
+    });
+  });
+
+  test('what someone saved while they were not connected is there', () {
+    LiveRooms.run((rooms) {
+      final sara = rooms.join(1);
+      final laila = rooms.join(2);
+      sara.client.dropConnection();
+      rooms.wait(0.5);
+      sara.draw();
+      sara.canvasSession.save();
+      rooms.wait(0.5);
+      expect(laila.document.committed, isEmpty);
+      sara.leave();
+      sara.client.reconnect();
+      rooms.join(1);
+      rooms.wait(5);
+      expect(laila.document.committed, rooms.strokes.saved(kLiveBoard));
+      expect(laila.document.committed, hasLength(1));
+    });
+  });
+
   group('with a member whose app is 1.3.1', () {
     test('strokes show on both sides', () {
       LiveRooms.run((rooms) {
@@ -193,7 +233,10 @@ void main() {
           for (final to in [now, before, another]) {
             if (identical(from, to)) continue;
             expect(to.livePoints, isEmpty);
-            expect(to.of(from), from.mine);
+            expect(
+              [for (final s in to.of(from)) _look(s, false)],
+              [for (final s in from.mine) _look(s, false)],
+            );
           }
         }
         now.canvas.undo();
@@ -226,9 +269,12 @@ void main() {
           for (final from in all) {
             for (final to in all) {
               if (identical(from, to)) continue;
+              // What 1.3.1 draws has a place on every device, but not one it
+              // could tell.
+              final placed = !from.is131 && !to.is131;
               expect(
-                {for (final s in to.of(from)) s.id: s},
-                {for (final s in from.mine) s.id: s},
+                {for (final s in to.of(from)) s.id: _look(s, placed)},
+                {for (final s in from.mine) s.id: _look(s, placed)},
                 reason: 'seed $seed: ${from.userId} on ${to.userId}',
               );
             }

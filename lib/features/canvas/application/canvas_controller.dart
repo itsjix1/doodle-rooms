@@ -303,17 +303,19 @@ class CanvasController extends ChangeNotifier implements CanvasGestureTarget {
     final ended = activeStroke!;
     _active = null;
     _activeId = null;
-    final pieces = strokesFromPoints(
-      id: id,
-      tool: _tool,
-      color: _color,
-      width: width,
-      points: points,
-      brush: ended.brush,
-      newId: _newId,
-      canvas: canvasSize,
+    var lastId = id;
+    final pieces = document.addLine(
+      strokesFromPoints(
+        id: id,
+        tool: _tool,
+        color: _color,
+        width: width,
+        points: points,
+        brush: ended.brush,
+        newId: () => lastId = pieceIdAfter(lastId),
+        canvas: canvasSize,
+      ),
     );
-    pieces.forEach(document.add);
     strokeListener?.localStrokeEnded(ended, pieces);
     _paintSignal.ping();
     notifyListeners();

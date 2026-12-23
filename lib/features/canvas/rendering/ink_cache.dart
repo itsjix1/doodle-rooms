@@ -23,6 +23,9 @@ import 'stroke_painting.dart';
 ///   5x. While fingers move, the existing images are scaled.
 /// - Strokes are added to the images they are missing in. Saving strokes
 ///   changes nothing: they stay in their place among the others.
+/// - A stroke that comes a little late belongs under newer ones. Images from
+///   before the latest strokes are kept, to go on from there: only what is above
+///   it is painted again.
 /// - A frame paints as much as its [InkBudget] allows. A drawing that takes
 ///   longer goes on in the next frames ([isBusy]); listeners are told to
 ///   paint again. Until a view is done it shows what it had before. Strokes
@@ -43,7 +46,7 @@ class InkCache extends ChangeNotifier {
 
   /// All strokes in painting order, and what they were taken from.
   List<Stroke> _strokes = const [];
-  (DrawingDocument, int, int, int)? _source;
+  (DrawingDocument, int)? _source;
 
   /// Outlines of strokes, to paint them again for another view.
   final Map<String, StrokeInk> _inks = {};
@@ -112,16 +115,11 @@ class InkCache extends ChangeNotifier {
   }
 
   void _syncStrokes(DrawingDocument document) {
-    final source = (
-      document,
-      document.committedEpoch,
-      document.committedCount,
-      document.pendingRevision,
-    );
+    final source = (document, document.paintRevision);
     if (source == _source) return;
     _source = source;
     final pending = document.pending;
-    _strokes = [...document.committed, ...pending];
+    _strokes = document.strokes;
 
     // More at once are a restored draft or strokes someone sent again: those
     // need not hurry.

@@ -141,7 +141,7 @@ Map<String, dynamic> _styleFields(StrokeStyle style) => {
 /// What comes with finished strokes, so that a lost, late or repeated message
 /// does no harm. Apps up to 1.3.1 do not send it, and ignore it.
 class StrokeNews {
-  const StrokeNews({this.stamp, this.order, this.recent = const []});
+  const StrokeNews({this.stamp, this.recent = const []});
 
   static const StrokeNews none = StrokeNews();
 
@@ -150,17 +150,12 @@ class StrokeNews {
   /// whichever arrives first. Null from an app up to 1.3.1.
   final int? stamp;
 
-  /// One number for each stroke of the message: the order in which the sender
-  /// has them.
-  final List<int>? order;
-
   /// The latest unsaved strokes the sender sent before, by id. Whoever does
   /// not have one asks for it ([StrokesRequestMessage]).
   final List<String> recent;
 
   Map<String, dynamic> fields() => {
     'k': ?stamp,
-    'o': ?order,
     // Not "r": that is the round, in a challenge (see ChallengeChannel).
     if (recent.isNotEmpty) 'have': recent,
   };
@@ -249,13 +244,15 @@ class StrokePointsMessage extends LiveMessage {
 /// [strokes] are those, as they will be saved: receivers take them, whatever
 /// points they got. Without them (from an app up to 1.3.1, or because they are
 /// too large for this message and follow in a [StrokesAddMessage]), receivers
-/// that have all the points prepare the same strokes from them.
+/// that have all the points prepare the same strokes from them, with the
+/// [paintOrder] they all have.
 class StrokeEndMessage extends LiveMessage {
   StrokeEndMessage({
     required this.id,
     required this.count,
     List<String>? pieceIds,
     this.strokes,
+    this.paintOrder,
     this.news = StrokeNews.none,
   }) : pieceIds = pieceIds ?? [id];
 
@@ -263,6 +260,10 @@ class StrokeEndMessage extends LiveMessage {
   final int count;
   final List<String> pieceIds;
   final List<Stroke>? strokes;
+
+  /// Of the pieces, when [strokes] do not say it. Null from an app up to
+  /// 1.3.1.
+  final int? paintOrder;
   final StrokeNews news;
 
   @override
@@ -274,6 +275,7 @@ class StrokeEndMessage extends LiveMessage {
     'n': count,
     if (pieceIds.length != 1 || pieceIds.first != id) 'ids': pieceIds,
     if (strokes case final strokes?) 's': [for (final s in strokes) s.toJson()],
+    'po': ?paintOrder,
     ...news.fields(),
   };
 }
@@ -295,17 +297,23 @@ class StrokeRemoveMessage extends LiveMessage {
   Map<String, dynamic> fields() => {'ids': ids, 'k': ?stamp};
 }
 
-/// The sender saved these strokes: stroke id to seq.
+/// The sender saved these strokes: stroke id to seq, and to the paint order the
+/// server gave back. Without the latter (from an app up to 1.3.1) only the
+/// server knows it.
 class StrokesSavedMessage extends LiveMessage {
-  const StrokesSavedMessage(this.seqById);
+  const StrokesSavedMessage(this.seqById, {this.paintOrders = const {}});
 
   final Map<String, int> seqById;
+  final Map<String, int> paintOrders;
 
   @override
   String get event => LiveEvent.strokesSaved;
 
   @override
-  Map<String, dynamic> fields() => {'s': seqById};
+  Map<String, dynamic> fields() => {
+    's': seqById,
+    if (paintOrders.isNotEmpty) 'po': paintOrders,
+  };
 }
 
 /// Finished unsaved strokes of the sender, whole: after a redo, a restored
@@ -631,13 +639,14 @@ LiveMessage? _decodeMessage(String event, Map<dynamic, dynamic> p) {
           return null;
         }
       }
-      final news = _news(p, strokes?.length ?? 0);
+      final news = _news(p);
       if (news == null) return null;
       return StrokeEndMessage(
         id: id,
         count: count,
         pieceIds: ids,
         strokes: strokes,
+        paintOrder: parsePaintOrder(p['po']),
         news: news,
       );
     case LiveEvent.strokeRemove:
@@ -656,11 +665,19 @@ LiveMessage? _decodeMessage(String event, Map<dynamic, dynamic> p) {
         if (id == null || seq is! int || seq < 1) return null;
         seqById[id] = seq;
       }
-      return StrokesSavedMessage(seqById);
+      // Those that make no sense are not known.
+      final orders = p['po'];
+      return StrokesSavedMessage(
+        seqById,
+        paintOrders: {
+          if (orders is Map)
+            for (final id in seqById.keys) id: ?parsePaintOrder(orders[id]),
+        },
+      );
     case LiveEvent.strokesAdd:
       final strokes = _strokes(p['s'], allowEmpty: true);
       if (strokes == null) return null;
-      final news = _news(p, strokes.length);
+      final news = _news(p);
       if (news == null || strokes.isEmpty && news.recent.isEmpty) return null;
       return StrokesAddMessage(strokes, news: news);
     case LiveEvent.strokesRequest:
@@ -676,7 +693,7 @@ LiveMessage? _decodeMessage(String event, Map<dynamic, dynamic> p) {
       final to = _token(p['to']);
       final strokes = _strokes(p['s'], allowEmpty: true);
       if (rid == null || to == null || strokes == null) return null;
-      final news = _news(p, strokes.length);
+      final news = _news(p);
       if (news == null) return null;
       return SyncResponseMessage(
         requestId: rid,
@@ -728,23 +745,13 @@ LiveMessage? _decodeMessage(String event, Map<dynamic, dynamic> p) {
   return null;
 }
 
-/// The [StrokeNews] of a message with [strokes] strokes; null when it makes no
-/// sense.
-StrokeNews? _news(Map<dynamic, dynamic> p, int strokes) {
+/// The [StrokeNews] of a message; null when it makes no sense.
+StrokeNews? _news(Map<dynamic, dynamic> p) {
   final stamp = p['k'];
   if (stamp is! int?) return null;
-  List<int>? order;
-  if (p['o'] case final Object raw) {
-    if (raw is! List || raw.length != strokes) return null;
-    order = [];
-    for (final number in raw) {
-      if (number is! int) return null;
-      order.add(number);
-    }
-  }
   final recent = p['have'] == null ? const <String>[] : _ids(p['have']);
   if (recent == null) return null;
-  return StrokeNews(stamp: stamp, order: order, recent: recent);
+  return StrokeNews(stamp: stamp, recent: recent);
 }
 
 RoundChangedMessage? _roundChanged(
@@ -857,7 +864,8 @@ List<double>? _points(
   return points;
 }
 
-/// A finished stroke as `save_strokes` accepts it.
+/// A finished stroke as `save_strokes` accepts it. A paint order that makes no
+/// sense is ignored, not the stroke.
 Stroke? decodeLiveStroke(Object? value) {
   if (value is! Map) return null;
   final id = _objectId(value['id']);
@@ -875,6 +883,7 @@ Stroke? decodeLiveStroke(Object? value) {
     width: style.$3,
     points: points,
     brush: _brush(style.$1, value['brush']),
+    paintOrder: parsePaintOrder(value['paint_order']),
   );
 }
 
