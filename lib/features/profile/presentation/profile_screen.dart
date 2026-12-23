@@ -87,7 +87,7 @@ class ProfileScreen extends ConsumerWidget {
                   style: Theme.of(context).textTheme.headlineSmall,
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 20),
               const ProfileHeader(),
               const SizedBox(height: 20),
               const ProgressCard(),

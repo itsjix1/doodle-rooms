@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../avatar/presentation/avatar_view.dart';
+import '../../../avatar/rendering/avatar_frames.dart';
 import '../../domain/post.dart';
 
 /// The pictures of the artists who show their name on a post, next to those
@@ -14,15 +15,19 @@ class CreditAvatars extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final step = size * 0.75;
     final shown = [
       for (final credit in post.credits)
         if (credit.name != null) credit,
     ];
     if (shown.isEmpty) return const SizedBox.shrink();
+    // They overlap, but no frame covers the face next to it.
+    final reach = shown.any((c) => AvatarFrame.shown(c.frame, size) != null)
+        ? avatarFrameReach(size)
+        : 0.0;
+    final step = reach > 0 ? size + reach : size * 0.75;
     return ExcludeSemantics(
       child: Padding(
-        padding: const EdgeInsetsDirectional.only(end: 6),
+        padding: EdgeInsetsDirectional.fromSTEB(reach, reach, reach + 6, reach),
         child: SizedBox(
           width: size + step * (shown.length - 1),
           height: size,

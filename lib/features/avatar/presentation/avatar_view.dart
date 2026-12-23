@@ -13,7 +13,9 @@ import '../rendering/avatar_presets.dart';
 
 /// A user's round picture: their [avatar], or their [color] with the first
 /// letter of [name] (a person without a name) when they have none. With [frame],
-/// a decoration around it, which reaches a little beyond [size].
+/// a decoration over its edge, which reaches beyond [size] by
+/// [avatarFrameReach]: it takes no space and no taps, so the widgets around
+/// have to leave room for it.
 ///
 /// Says nothing to screen readers but the letter; the widgets around it do.
 class AvatarView extends StatelessWidget {
@@ -39,13 +41,11 @@ class AvatarView extends StatelessWidget {
   final String? frame;
 
   @override
-  Widget build(BuildContext context) => switch (AvatarFrame.byId(frame)) {
-    final frame? => CustomPaint(
-      painter: AvatarFramePainter(frame),
-      child: _circle(context),
-    ),
-    null => _circle(context),
-  };
+  Widget build(BuildContext context) =>
+      switch (AvatarFrame.shown(frame, size)) {
+        final frame? => _Framed(frame: frame, child: _circle(context)),
+        null => _circle(context),
+      };
 
   Widget _circle(BuildContext context) => Container(
     width: size,
@@ -85,6 +85,49 @@ class AvatarView extends StatelessWidget {
       textScaler: small ? TextScaler.noScaling : null,
     );
   }
+}
+
+/// Draws [frame] over [child], as soon as its picture is there.
+class _Framed extends StatefulWidget {
+  const _Framed({required this.frame, required this.child});
+
+  final AvatarFrame frame;
+  final Widget child;
+
+  @override
+  State<_Framed> createState() => _FramedState();
+}
+
+class _FramedState extends State<_Framed> {
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _load();
+  }
+
+  @override
+  void didUpdateWidget(_Framed oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.frame != widget.frame) _load();
+  }
+
+  Future<void> _load() async {
+    final frame = widget.frame;
+    if (AvatarFramePictures.of(frame) != null) return;
+    await AvatarFramePictures.load(frame, DefaultAssetBundle.of(context));
+    if (mounted && frame == widget.frame) setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) => RepaintBoundary(
+    child: CustomPaint(
+      foregroundPainter: switch (AvatarFramePictures.of(widget.frame)) {
+        final picture? => AvatarFramePainter(picture),
+        null => null,
+      },
+      child: widget.child,
+    ),
+  );
 }
 
 /// The square picture of an [avatar] that is not [Avatar.none].

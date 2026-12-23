@@ -189,7 +189,8 @@ class _Details extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            CreditAvatars(post: post, size: 28),
+            // Large enough for frames.
+            CreditAvatars(post: post, size: 32),
             Flexible(
               child: Text(
                 l10n.communityBy(l10n.artistsOf(post)),

@@ -35,7 +35,8 @@ class ProfileHeader extends ConsumerWidget {
             border: Border.all(color: AppColors.surface, width: 2),
           ),
         ),
-        const SizedBox(width: 14),
+        // Frames reach 16 beyond the avatar.
+        const SizedBox(width: 20),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

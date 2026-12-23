@@ -100,6 +100,8 @@ class _Picture extends StatelessWidget {
     void open() => context.push(AppRoutes.avatar);
     return Column(
       children: [
+        // Frames reach 23 beyond the avatar.
+        const SizedBox(height: 18),
         Semantics(
           image: true,
           label: l10n.profileAvatarLabel(profile.displayName),
@@ -116,7 +118,7 @@ class _Picture extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 24),
         TextButton(onPressed: open, child: Text(l10n.accountChangePicture)),
       ],
     );

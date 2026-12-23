@@ -40,7 +40,8 @@ class PersonProfile extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        const SizedBox(height: 10),
+        // Frames reach 20 beyond the avatar, and the sheet cuts off what is above.
+        const SizedBox(height: 20),
         ExcludeSemantics(
           child: Center(
             child: AvatarView(
@@ -54,7 +55,7 @@ class PersonProfile extends ConsumerWidget {
             ),
           ),
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: 24),
         Semantics(
           header: true,
           child: Text(

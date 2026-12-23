@@ -62,6 +62,8 @@ dependencies:
   # JPEG encoding.
   image: ^4.13.1
   url_launcher: ^6.3.3
+  # Draws the avatar frames, which the build compiles from SVG.
+  vector_graphics: ^1.3.2
 
 dev_dependencies:
   flutter_test:
@@ -75,6 +77,9 @@ dev_dependencies:
   flutter_lints: ^6.0.0
   flutter_launcher_icons: ^0.14.4
   fake_async: ^1.3.3
+  # Compiles assets/frames, see the assets below. Later versions need a newer
+  # cli_util than flutter_launcher_icons allows.
+  vector_graphics_compiler: ^1.3.4
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
@@ -85,6 +90,12 @@ flutter:
 
   assets:
     - assets/images/
+    - path: assets/frames/
+      transformers:
+        - package: vector_graphics_compiler
+          # The optimizer drops half-transparent shapes, such as the checks of
+          # frame_confetti.
+          args: ["--no-optimize-overdraw"]
 
   fonts:
     - family: ReadexPro
