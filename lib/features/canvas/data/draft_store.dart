@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:path_provider/path_provider.dart';
 
 import '../domain/stroke.dart';
+import '../domain/stroke_brush.dart';
 
 /// Unsaved strokes kept on the device between visits to a board.
 abstract interface class DraftStore {
@@ -81,7 +82,7 @@ class FileDraftStore implements DraftStore {
       if (json['v'] != _version) return const [];
       return [
         for (final item in json['strokes'] as List<dynamic>)
-          Stroke.fromJson(Map<String, dynamic>.from(item as Map)),
+          _fromDraft(Map<String, dynamic>.from(item as Map)),
       ];
     } on Object {
       // A damaged draft is not worth a crash.
@@ -89,6 +90,14 @@ class FileDraftStore implements DraftStore {
       return const [];
     }
   }
+
+  /// Drafts are never of a newer version. A brush this one does not know is
+  /// gone, and the server would refuse the stroke: it becomes a plain line.
+  static Stroke _fromDraft(Map<String, dynamic> json) => Stroke.fromJson(
+    StrokeBrush.byId(parseBrushId(json['brush'])) == null
+        ? (json..remove('brush'))
+        : json,
+  );
 
   @override
   Future<void> save(String key, List<Stroke> strokes) {

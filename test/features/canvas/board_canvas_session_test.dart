@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:ui';
 
@@ -358,6 +359,39 @@ void main() {
       expect(await store.load('u/b#3'), isEmpty);
       expect(await store.load('u/c'), hasLength(1));
     });
+
+    test(
+      'a draft with a removed brush opens, and is saved as a plain line',
+      () async {
+        final key = draftKey(userId: 'user-1', boardId: _board);
+        await store.save(key, [_s('a'), _s('b'), _s('c')]);
+        final file = File('${dir.path}/board_drafts/$key.json');
+        final json = jsonDecode(await file.readAsString()) as Map;
+        final strokes = json['strokes'] as List;
+        (strokes[0] as Map)['brush'] = 'brush_ribbon';
+        (strokes[1] as Map)['brush'] = 'brush_stars';
+        await file.writeAsString(jsonEncode(json));
+
+        final session = BoardCanvasSession(
+          boardId: _board,
+          userId: 'user-1',
+          strokes: server,
+          drafts: store,
+        );
+        addTearDown(session.dispose);
+        await session.load();
+        expect(session.unsavedCount, 3);
+        expect(await session.save(), isNull);
+        expect(
+          [for (final stroke in server.saved(_board)) stroke.brush],
+          [null, 'brush_stars', null],
+        );
+        // Also waits until the store is done with its files.
+        await session.flushDraft();
+        await store.save(key, const []);
+        expect(await store.load(key), isEmpty);
+      },
+    );
 
     test('an empty draft removes the file', () async {
       await store.save('k', [_s('a')]);
