@@ -1,6 +1,7 @@
 import 'package:doodle_rooms/core/router/app_routes.dart';
 import 'package:doodle_rooms/core/theme/app_colors.dart';
 import 'package:doodle_rooms/features/avatar/presentation/avatar_view.dart';
+import 'package:doodle_rooms/features/avatar/rendering/avatar_frames.dart';
 import 'package:doodle_rooms/features/boards/domain/board.dart';
 import 'package:doodle_rooms/features/boards/domain/board_failure.dart';
 import 'package:doodle_rooms/features/boards/presentation/widgets/member_avatar.dart';
@@ -63,7 +64,7 @@ void main() {
       expect(find.text('3 of 19 unlocked'), findsOneWidget);
       expect(find.text('First board together'), findsOneWidget);
       expect(find.text('4 / 10'), findsOneWidget);
-      expect(find.text('Reward: Petals'), findsOneWidget);
+      expect(find.text('Reward: Almond blossom'), findsOneWidget);
       await scrollTo(tester, find.text('Level ten'));
       expect(tester.takeException(), isNull);
     });
@@ -72,7 +73,7 @@ void main() {
       await open(tester, AppRoutes.achievements, locale: const Locale('ar'));
       expect(find.text('المستوى 3'), findsOneWidget);
       expect(find.text('أول لوحة معاً'), findsOneWidget);
-      expect(find.text('المكافأة: بتلات'), findsOneWidget);
+      expect(find.text('المكافأة: زهر اللوز'), findsOneWidget);
     });
 
     testWidgets('an unlocked one can be pinned to the profile', (tester) async {
@@ -127,10 +128,10 @@ void main() {
       expect(find.text('Reach level 4'), findsOneWidget);
       expect(find.text('Achievement: Ten boards together'), findsOneWidget);
       expect(
-        find.bySemanticsLabel('Pencil line, locked. Reach level 4'),
+        find.bySemanticsLabel('Shooting stars, locked. Reach level 4'),
         findsOneWidget,
       );
-      await tester.tap(find.text('Pencil line'));
+      await tester.tap(find.text('Shooting stars'));
       await tester.pumpAndSettle();
       expect(progress.changes, isEmpty);
       semantics.dispose();
@@ -139,7 +140,7 @@ void main() {
     testWidgets('a frame and a title are put on and taken off', (tester) async {
       progress.unlockReward('frame_pencil');
       await open(tester, AppRoutes.rewards);
-      await tester.tap(find.text('Pencil line'));
+      await tester.tap(find.text('Shooting stars'));
       await tester.pumpAndSettle();
       await scrollTo(tester, find.text('First Spark'));
       await tester.tap(find.text('First Spark'));
@@ -153,11 +154,37 @@ void main() {
       ]);
     });
 
+    testWidgets('frames are shown large, around the own picture', (
+      tester,
+    ) async {
+      progress.unlockReward('frame_dots');
+      await open(tester, AppRoutes.rewards);
+      Finder tile(String id) => find.byKey(ValueKey(id));
+      for (final (id, opacity) in [
+        ('frame_pencil', 0.4),
+        ('frame_dots', 1.0),
+      ]) {
+        final view = tester.widget<AvatarView>(
+          find.descendant(of: tile(id), matching: find.byType(AvatarView)),
+        );
+        expect([view.frame, view.name], [id, 'سارة']);
+        expect(view.size, greaterThanOrEqualTo(80));
+        expect(
+          tester
+              .widget<Opacity>(
+                find.descendant(of: tile(id), matching: find.byType(Opacity)),
+              )
+              .opacity,
+          opacity,
+        );
+      }
+    });
+
     testWidgets('a refusal says why and changes nothing', (tester) async {
       progress.unlockReward('frame_pencil');
       await open(tester, AppRoutes.rewards);
       progress.failure = BoardFailure.rewardLocked;
-      await tester.tap(find.text('Pencil line'));
+      await tester.tap(find.text('Shooting stars'));
       await tester.pumpAndSettle();
       expect(find.text("You haven't unlocked this yet."), findsOneWidget);
       expect(progress.json['frame'], isNull);
@@ -259,8 +286,8 @@ void main() {
       expect(find.byType(AvatarView), findsNothing);
       expect(
         find.byType(CustomPaint).evaluate().where((e) {
-          final painter = (e.widget as CustomPaint).painter;
-          return painter.runtimeType.toString() == 'AvatarFramePainter';
+          final painter = (e.widget as CustomPaint).foregroundPainter;
+          return painter is AvatarFramePainter;
         }),
         isEmpty,
       );

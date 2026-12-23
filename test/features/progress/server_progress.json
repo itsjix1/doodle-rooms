@@ -8,8 +8,8 @@
       {
         "id": "frame_pencil",
         "kind": "frame",
-        "name_ar": "خط الرصاص",
-        "name_en": "Pencil line",
+        "name_ar": "شهب",
+        "name_en": "Shooting stars",
         "unlocked": false,
         "unlock_level": 4,
         "achievement_id": null
@@ -17,8 +17,8 @@
       {
         "id": "frame_dots",
         "kind": "frame",
-        "name_ar": "عقد النقاط",
-        "name_en": "String of dots",
+        "name_ar": "حديقة صغيرة",
+        "name_en": "Little garden",
         "unlocked": false,
         "unlock_level": 6,
         "achievement_id": null
@@ -26,8 +26,8 @@
       {
         "id": "frame_petals",
         "kind": "frame",
-        "name_ar": "بتلات",
-        "name_en": "Petals",
+        "name_ar": "زهر اللوز",
+        "name_en": "Almond blossom",
         "unlocked": false,
         "unlock_level": null,
         "achievement_id": "boards_10"
@@ -35,8 +35,8 @@
       {
         "id": "frame_sun",
         "kind": "frame",
-        "name_ar": "أشعة الشمس",
-        "name_en": "Sunrays",
+        "name_ar": "عيون الظل",
+        "name_en": "Shadow eyes",
         "unlocked": false,
         "unlock_level": 10,
         "achievement_id": null
@@ -44,8 +44,8 @@
       {
         "id": "frame_zigzag",
         "kind": "frame",
-        "name_ar": "مسنّن",
-        "name_en": "Zigzag",
+        "name_ar": "حلقة الجماجم",
+        "name_en": "Skull ring",
         "unlocked": false,
         "unlock_level": null,
         "achievement_id": "rounds_30"
@@ -53,8 +53,8 @@
       {
         "id": "frame_scallop",
         "kind": "frame",
-        "name_ar": "دانتيل",
-        "name_en": "Lace",
+        "name_ar": "دانتيل وفيونكة",
+        "name_en": "Lace and bow",
         "unlocked": false,
         "unlock_level": null,
         "achievement_id": "badges_15"
@@ -62,8 +62,8 @@
       {
         "id": "frame_confetti",
         "kind": "frame",
-        "name_ar": "قصاصات ملوّنة",
-        "name_en": "Confetti",
+        "name_ar": "نزهة زرقاء",
+        "name_en": "Blue picnic",
         "unlocked": false,
         "unlock_level": null,
         "achievement_id": "reactions_100"
@@ -71,8 +71,8 @@
       {
         "id": "frame_aurora",
         "kind": "frame",
-        "name_ar": "شفق",
-        "name_en": "Aurora",
+        "name_ar": "هالة النجوم",
+        "name_en": "Star halo",
         "unlocked": false,
         "unlock_level": 20,
         "achievement_id": null
@@ -80,11 +80,20 @@
       {
         "id": "frame_bunting",
         "kind": "frame",
-        "name_ar": "أعلام الزينة",
-        "name_en": "Bunting",
+        "name_ar": "القطة والموج",
+        "name_en": "Cat and wave",
         "unlocked": false,
         "unlock_level": null,
         "achievement_id": "events_15"
+      },
+      {
+        "id": "frame_night",
+        "kind": "frame",
+        "name_ar": "إكليل أسود",
+        "name_en": "Black wreath",
+        "unlocked": false,
+        "unlock_level": null,
+        "achievement_id": "reactions_10"
       },
       {
         "id": "title_company",
@@ -166,6 +175,15 @@
         "unlocked": false,
         "unlock_level": null,
         "achievement_id": "events_5"
+      },
+      {
+        "id": "frame_roses",
+        "kind": "frame",
+        "name_ar": "ورد الليل",
+        "name_en": "Night roses",
+        "unlocked": true,
+        "unlock_level": null,
+        "achievement_id": "photos_5"
       },
       {
         "id": "brush_dashes",
@@ -356,7 +374,7 @@
         "progress": 0,
         "title_ar": "رسمة محبوبة",
         "title_en": "Well liked",
-        "reward_id": null,
+        "reward_id": "frame_night",
         "threshold": 10,
         "unlocked_at": null,
         "description_ar": "احصل على 10 تفاعلات على منشوراتك",
@@ -382,7 +400,7 @@
         "progress": 5,
         "title_ar": "أول الألبوم",
         "title_en": "The first pages",
-        "reward_id": null,
+        "reward_id": "frame_roses",
         "threshold": 5,
         "unlocked_at": "2026-12-22T10:00:00+00:00",
         "description_ar": "أضف 5 صور إلى لوحات الذكريات",

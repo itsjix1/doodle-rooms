@@ -8,6 +8,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../avatar/domain/avatar.dart';
 import '../../avatar/presentation/avatar_view.dart';
+import '../../avatar/rendering/avatar_frames.dart';
 import '../../canvas/presentation/brush_preview.dart';
 import '../application/progress_providers.dart';
 import '../domain/progress.dart';
@@ -24,6 +25,8 @@ class RewardsScreen extends ConsumerStatefulWidget {
 }
 
 class _RewardsScreenState extends ConsumerState<RewardsScreen> {
+  static const double _avatarSize = 84;
+
   bool _saving = false;
 
   Future<void> _equip(RewardKind kind, String? id) async {
@@ -42,12 +45,18 @@ class _RewardsScreenState extends ConsumerState<RewardsScreen> {
     final muted = Theme.of(context).textTheme.bodySmall
         ?.copyWith(color: AppColors.mutedText);
 
-    Widget avatar(String? frame) => AvatarView(
-      avatar: profile?.avatar ?? Avatar.none,
-      color: profile?.avatarColor ?? AppColors.lavender,
-      name: profile?.displayName ?? '',
-      size: 60,
-      frame: frame,
+    // As large as two columns on a narrow phone allow, with room for the frame.
+    Widget avatar(String? frame) => SizedBox.square(
+      dimension: _avatarSize * kAvatarFrameScale,
+      child: Center(
+        child: AvatarView(
+          avatar: profile?.avatar ?? Avatar.none,
+          color: profile?.avatarColor ?? AppColors.lavender,
+          name: profile?.displayName ?? '',
+          size: _avatarSize,
+          frame: frame,
+        ),
+      ),
     );
 
     return TaskScaffold(
@@ -57,7 +66,7 @@ class _RewardsScreenState extends ConsumerState<RewardsScreen> {
           _RewardTile tile(Reward reward, {Widget? preview}) => _RewardTile(
             key: ValueKey(reward.id),
             preview: preview,
-            name: l10n.textOf(reward.name),
+            name: l10n.rewardName(reward),
             locked: reward.unlocked ? null : l10n.howToUnlock(reward, progress),
             selected: progress.equipped(reward.kind) == reward.id,
             onTap: reward.unlocked && reward.kind != RewardKind.brush

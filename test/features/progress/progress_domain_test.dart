@@ -29,7 +29,7 @@ void main() {
     expect(progress.newAchievements, isEmpty);
     expect(progress.achievements, hasLength(19));
     expect(progress.unlockedCount, 3);
-    expect(progress.rewards, hasLength(23));
+    expect(progress.rewards, hasLength(25));
     final ten = progress.achievement('boards_10')!;
     expect([ten.progress, ten.threshold, ten.unlocked], [4, 10, false]);
 
@@ -48,6 +48,8 @@ void main() {
       switch (reward.kind) {
         case RewardKind.frame:
           expect(AvatarFrame.byId(reward.id), isNotNull, reason: reward.id);
+          expect(AppLocalizationsAr().frameName(reward.id), reward.name.ar);
+          expect(AppLocalizationsEn().frameName(reward.id), reward.name.en);
         case RewardKind.brush:
           expect(StrokeBrush.byId(reward.id), isNotNull, reason: reward.id);
           expect(parseBrushId(reward.id), reward.id);
@@ -85,9 +87,17 @@ void main() {
         },
       ],
     });
-    expect(progress.rewards, hasLength(23));
+    expect(progress.rewards, hasLength(25));
     expect(AvatarFrame.byId('frame_of_tomorrow'), isNull);
     expect(AppLocalizationsEn().wornTitle('title_of_tomorrow'), isNull);
+    // One that the app has no name for has that of the server.
+    const later = Reward(
+      id: 'frame_of_tomorrow',
+      kind: RewardKind.frame,
+      name: Bilingual('غد', 'Tomorrow'),
+      unlocked: true,
+    );
+    expect(AppLocalizationsEn().rewardName(later), 'Tomorrow');
   });
 
   test('a credit without a name has no frame and no title', () {

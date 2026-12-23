@@ -128,7 +128,7 @@ class _AchievementTile extends StatelessWidget {
                   Text(l10n.textOf(item.achievement.description), style: muted),
                   if (reward case final reward?)
                     Text(
-                      l10n.achievementReward(l10n.textOf(reward.name)),
+                      l10n.achievementReward(l10n.rewardName(reward)),
                       style: muted?.copyWith(color: AppColors.teal),
                     ),
                   const SizedBox(height: 6),
