@@ -105,6 +105,7 @@ void main() {
         'event_not_found': BoardFailure.eventOver,
         'user_unavailable': BoardFailure.userUnavailable,
         'too_many_lookups': BoardFailure.tooManyLookups,
+        'too_many_searches': BoardFailure.tooManySearches,
         'request_limit': BoardFailure.requestLimit,
         'cannot_add_self': BoardFailure.cannotAddSelf,
         'already_friends': BoardFailure.alreadyFriends,
@@ -178,6 +179,7 @@ void main() {
     expect(waitOf('too_many_attempts', '431'), const Duration(seconds: 431));
     expect(waitOf('report_limit', '60'), const Duration(minutes: 1));
     expect(waitOf('too_many_lookups', '90'), const Duration(seconds: 90));
+    expect(waitOf('too_many_searches', '40'), const Duration(seconds: 40));
     expect(waitOf('request_limit', '3600'), const Duration(hours: 1));
     expect(waitOf('deletion_cooldown', '86400'), const Duration(days: 1));
     expect(waitOf('too_many_attempts', null), isNull);
