@@ -1969,25 +1969,90 @@
   "@friendsEmpty": {
     "description": "The list of friends is empty."
   },
-  "friendsEmptyMessage": "Add someone by their exact username, or open their profile on a board you share.",
+  "friendsEmptyMessage": "Search for someone by name or username, or open their profile on a board you share.",
   "@friendsEmptyMessage": {
     "description": "The list of friends is empty."
   },
-  "friendAddLabel": "Add by username",
-  "@friendAddLabel": {
-    "description": "Label of the field for the username of a new friend."
+  "friendSearchLabel": "Find someone",
+  "@friendSearchLabel": {
+    "description": "Label of the field that searches for people."
   },
-  "friendAddHint": "The exact username",
-  "@friendAddHint": {
-    "description": "Hint in the field for the username of a new friend."
+  "friendSearchHint": "Username or name",
+  "@friendSearchHint": {
+    "description": "Hint in the field that searches for people."
+  },
+  "friendSearchClear": "Clear search",
+  "@friendSearchClear": {
+    "description": "Tooltip of the button that empties the search field."
+  },
+  "friendSearchAdd": "Add",
+  "@friendSearchAdd": {
+    "description": "Button of a search result: sends a friend request."
+  },
+  "friendSearchFriend": "Friend",
+  "@friendSearchFriend": {
+    "description": "Shown on a search result who is a friend already."
+  },
+  "friendSearchEmpty": "Nobody found",
+  "@friendSearchEmpty": {
+    "description": "Title when a search finds nobody."
+  },
+  "friendSearchEmptyMessage": "Check the spelling. Some people only come up for their full username.",
+  "@friendSearchEmptyMessage": {
+    "description": "Message when a search finds nobody."
+  },
+  "friendSearchError": "Couldn't search",
+  "@friendSearchError": {
+    "description": "Title when a search failed."
+  },
+  "friendWithdrawTitle": "Withdraw your request to {name}?",
+  "@friendWithdrawTitle": {
+    "description": "Asks before a friend request is taken back.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "friendWithdrawMessage": "You can send a new one later.",
+  "@friendWithdrawMessage": {
+    "description": "Asks before a friend request is taken back."
+  },
+  "friendWithdrawConfirm": "Withdraw",
+  "@friendWithdrawConfirm": {
+    "description": "Confirms taking a friend request back."
+  },
+  "discoverableQuestion": "May others find you by searching your name?",
+  "@discoverableQuestion": {
+    "description": "Asked once, when the friends screen is opened. Neutral: neither answer is better."
+  },
+  "discoverableQuestionNote": "You can change this later in your account.",
+  "@discoverableQuestionNote": {
+    "description": "Below the question whether others may find this user."
+  },
+  "answerYes": "Yes",
+  "@answerYes": {
+    "description": "Answer to a question."
+  },
+  "answerNo": "No",
+  "@answerNo": {
+    "description": "Answer to a question."
+  },
+  "discoverableTitle": "Show me in search",
+  "@discoverableTitle": {
+    "description": "Setting on the account screen."
+  },
+  "discoverableNote": "Others can find you by your name or part of it. When this is off, people you have nothing to do with only find you by your full username, and see nothing else.",
+  "@discoverableNote": {
+    "description": "Explains the setting that shows the user in search."
   },
   "friendAdd": "Add friend",
   "@friendAdd": {
     "description": "Asks somebody to be friends."
   },
-  "friendRequestSent": "Request sent.",
+  "friendRequestSent": "Request sent",
   "@friendRequestSent": {
-    "description": "After asking somebody to be friends."
+    "description": "Button of a search result: this user asked them. Tapping it asks whether to take the request back."
   },
   "friendsNow": "You're friends now.",
   "@friendsNow": {
@@ -2111,6 +2176,24 @@
   "@friendErrorLookups": {
     "description": "Limit on looking up usernames.",
     "placeholders": { "minutes": { "type": "int" } }
+  },
+  "friendErrorSearches": "Too many searches. Try again in {minutes, plural, =1{1 minute} other{{minutes} minutes}}.",
+  "@friendErrorSearches": {
+    "description": "Shown when the user searched for people too often.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "friendErrorSearchesDay": "Too many searches today. Try again in {hours, plural, =1{1 hour} other{{hours} hours}}.",
+  "@friendErrorSearchesDay": {
+    "description": "Shown when the user searched for people too often in a day.",
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
   },
   "friendErrorRequestLimit": "You can send {max} requests a day. Try again in {hours, plural, =1{1 hour} other{{hours} hours}}.",
   "@friendErrorRequestLimit": {

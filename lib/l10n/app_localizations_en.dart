@@ -2808,19 +2808,70 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get friendsEmptyMessage =>
-      'Add someone by their exact username, or open their profile on a board you share.';
+      'Search for someone by name or username, or open their profile on a board you share.';
 
   @override
-  String get friendAddLabel => 'Add by username';
+  String get friendSearchLabel => 'Find someone';
 
   @override
-  String get friendAddHint => 'The exact username';
+  String get friendSearchHint => 'Username or name';
+
+  @override
+  String get friendSearchClear => 'Clear search';
+
+  @override
+  String get friendSearchAdd => 'Add';
+
+  @override
+  String get friendSearchFriend => 'Friend';
+
+  @override
+  String get friendSearchEmpty => 'Nobody found';
+
+  @override
+  String get friendSearchEmptyMessage =>
+      'Check the spelling. Some people only come up for their full username.';
+
+  @override
+  String get friendSearchError => 'Couldn\'t search';
+
+  @override
+  String friendWithdrawTitle(String name) {
+    return 'Withdraw your request to $name?';
+  }
+
+  @override
+  String get friendWithdrawMessage => 'You can send a new one later.';
+
+  @override
+  String get friendWithdrawConfirm => 'Withdraw';
+
+  @override
+  String get discoverableQuestion =>
+      'May others find you by searching your name?';
+
+  @override
+  String get discoverableQuestionNote =>
+      'You can change this later in your account.';
+
+  @override
+  String get answerYes => 'Yes';
+
+  @override
+  String get answerNo => 'No';
+
+  @override
+  String get discoverableTitle => 'Show me in search';
+
+  @override
+  String get discoverableNote =>
+      'Others can find you by your name or part of it. When this is off, people you have nothing to do with only find you by your full username, and see nothing else.';
 
   @override
   String get friendAdd => 'Add friend';
 
   @override
-  String get friendRequestSent => 'Request sent.';
+  String get friendRequestSent => 'Request sent';
 
   @override
   String get friendsNow => 'You\'re friends now.';
@@ -2937,6 +2988,28 @@ class AppLocalizationsEn extends AppLocalizations {
       one: '1 minute',
     );
     return 'Too many names that were not found. Try again in $_temp0.';
+  }
+
+  @override
+  String friendErrorSearches(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes minutes',
+      one: '1 minute',
+    );
+    return 'Too many searches. Try again in $_temp0.';
+  }
+
+  @override
+  String friendErrorSearchesDay(int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: '$hours hours',
+      one: '1 hour',
+    );
+    return 'Too many searches today. Try again in $_temp0.';
   }
 
   @override

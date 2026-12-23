@@ -56,6 +56,56 @@ void main() {
   FilledButton button(WidgetTester tester, String label) =>
       tester.widget(find.widgetWithText(FilledButton, label));
 
+  group('being found by name', () {
+    Finder setting() => find.byType(SwitchListTile);
+    bool isOn(WidgetTester tester) =>
+        tester.widget<SwitchListTile>(setting()).value;
+
+    for (final (discoverable, on) in [
+      (null, false),
+      (false, false),
+      (true, true),
+    ]) {
+      testWidgets('is ${on ? 'on' : 'off'} for $discoverable', (tester) async {
+        repository = FakeAuthRepository.signedIn(discoverable: discoverable);
+        await open(tester);
+        expect(find.text('Show me in search'), findsOneWidget);
+        expect(isOn(tester), on);
+      });
+    }
+
+    testWidgets('is changed, and changed back', (tester) async {
+      await open(tester);
+      await tapText(tester, 'Show me in search');
+      expect(isOn(tester), isTrue);
+      expect(repository.profiles['user-1']!.discoverable, isTrue);
+      await tapText(tester, 'Show me in search');
+      expect(isOn(tester), isFalse);
+      expect(repository.accountCalls, [
+        'discoverable true',
+        'discoverable false',
+      ]);
+    });
+
+    testWidgets('stays as it is when saving fails', (tester) async {
+      await open(tester);
+      repository.accountFailure = AuthFailure.network;
+      await tapText(tester, 'Show me in search');
+      expect(isOn(tester), isFalse);
+      expect(find.textContaining('No connection.'), findsOneWidget);
+    });
+
+    testWidgets('in Arabic', (tester) async {
+      final container = await pumpApp(
+        tester,
+        repository: repository,
+        locale: const Locale('ar'),
+      );
+      await goTo(tester, container, AppRoutes.account);
+      expect(find.text('السماح بظهوري في البحث'), findsOneWidget);
+    });
+  });
+
   group('the account screen', () {
     testWidgets('opens from the profile', (tester) async {
       await repository.setAvatar(const Avatar.preset(AvatarPreset.moon));

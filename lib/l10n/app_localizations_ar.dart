@@ -2849,19 +2849,69 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get friendsEmptyMessage =>
-      'أضف شخصًا باسم المستخدم الكامل، أو من ملفه في لوحة تجمعكما.';
+      'ابحث عن شخص باسمه أو باسم المستخدم، أو أضفه من ملفه في لوحة تجمعكما.';
 
   @override
-  String get friendAddLabel => 'إضافة باسم المستخدم';
+  String get friendSearchLabel => 'البحث عن مستخدم';
 
   @override
-  String get friendAddHint => 'اسم المستخدم كاملًا';
+  String get friendSearchHint => 'اسم المستخدم أو الاسم';
+
+  @override
+  String get friendSearchClear => 'مسح البحث';
+
+  @override
+  String get friendSearchAdd => 'إضافة';
+
+  @override
+  String get friendSearchFriend => 'صديق';
+
+  @override
+  String get friendSearchEmpty => 'لا نتائج';
+
+  @override
+  String get friendSearchEmptyMessage =>
+      'تحقق من الكتابة. بعض الأشخاص لا يظهرون إلا باسم المستخدم كاملًا.';
+
+  @override
+  String get friendSearchError => 'تعذّر البحث';
+
+  @override
+  String friendWithdrawTitle(String name) {
+    return 'سحب طلبك إلى $name؟';
+  }
+
+  @override
+  String get friendWithdrawMessage => 'يمكنك إرسال طلب جديد لاحقًا.';
+
+  @override
+  String get friendWithdrawConfirm => 'سحب الطلب';
+
+  @override
+  String get discoverableQuestion =>
+      'هل تسمح للآخرين بالعثور عليك عند البحث عن اسمك؟';
+
+  @override
+  String get discoverableQuestionNote => 'يمكنك تغيير ذلك لاحقًا من حسابك.';
+
+  @override
+  String get answerYes => 'نعم';
+
+  @override
+  String get answerNo => 'لا';
+
+  @override
+  String get discoverableTitle => 'السماح بظهوري في البحث';
+
+  @override
+  String get discoverableNote =>
+      'يستطيع الآخرون العثور عليك باسمك أو بجزء منه. وعند إيقافه لا يجدك من لا تعرفه إلا إذا كتب اسم المستخدم كاملًا، ولا يرى غيره.';
 
   @override
   String get friendAdd => 'إضافة صديق';
 
   @override
-  String get friendRequestSent => 'أُرسل الطلب.';
+  String get friendRequestSent => 'أُرسل الطلب';
 
   @override
   String get friendsNow => 'أصبحتما صديقين.';
@@ -2983,6 +3033,33 @@ class AppLocalizationsAr extends AppLocalizations {
       one: 'دقيقة واحدة',
     );
     return 'أسماء كثيرة غير موجودة. حاول مرة أخرى بعد $_temp0.';
+  }
+
+  @override
+  String friendErrorSearches(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes دقيقة',
+      few: '$minutes دقائق',
+      two: 'دقيقتين',
+      one: 'دقيقة واحدة',
+    );
+    return 'عمليات بحث كثيرة. حاول مرة أخرى بعد $_temp0.';
+  }
+
+  @override
+  String friendErrorSearchesDay(int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: '$hours ساعة',
+      many: '$hours ساعة',
+      few: '$hours ساعات',
+      two: 'ساعتين',
+      one: 'ساعة',
+    );
+    return 'عمليات بحث كثيرة اليوم. حاول بعد $_temp0.';
   }
 
   @override

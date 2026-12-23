@@ -4601,20 +4601,110 @@ abstract class AppLocalizations {
   /// The list of friends is empty.
   ///
   /// In en, this message translates to:
-  /// **'Add someone by their exact username, or open their profile on a board you share.'**
+  /// **'Search for someone by name or username, or open their profile on a board you share.'**
   String get friendsEmptyMessage;
 
-  /// Label of the field for the username of a new friend.
+  /// Label of the field that searches for people.
   ///
   /// In en, this message translates to:
-  /// **'Add by username'**
-  String get friendAddLabel;
+  /// **'Find someone'**
+  String get friendSearchLabel;
 
-  /// Hint in the field for the username of a new friend.
+  /// Hint in the field that searches for people.
   ///
   /// In en, this message translates to:
-  /// **'The exact username'**
-  String get friendAddHint;
+  /// **'Username or name'**
+  String get friendSearchHint;
+
+  /// Tooltip of the button that empties the search field.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear search'**
+  String get friendSearchClear;
+
+  /// Button of a search result: sends a friend request.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get friendSearchAdd;
+
+  /// Shown on a search result who is a friend already.
+  ///
+  /// In en, this message translates to:
+  /// **'Friend'**
+  String get friendSearchFriend;
+
+  /// Title when a search finds nobody.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody found'**
+  String get friendSearchEmpty;
+
+  /// Message when a search finds nobody.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the spelling. Some people only come up for their full username.'**
+  String get friendSearchEmptyMessage;
+
+  /// Title when a search failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t search'**
+  String get friendSearchError;
+
+  /// Asks before a friend request is taken back.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw your request to {name}?'**
+  String friendWithdrawTitle(String name);
+
+  /// Asks before a friend request is taken back.
+  ///
+  /// In en, this message translates to:
+  /// **'You can send a new one later.'**
+  String get friendWithdrawMessage;
+
+  /// Confirms taking a friend request back.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw'**
+  String get friendWithdrawConfirm;
+
+  /// Asked once, when the friends screen is opened. Neutral: neither answer is better.
+  ///
+  /// In en, this message translates to:
+  /// **'May others find you by searching your name?'**
+  String get discoverableQuestion;
+
+  /// Below the question whether others may find this user.
+  ///
+  /// In en, this message translates to:
+  /// **'You can change this later in your account.'**
+  String get discoverableQuestionNote;
+
+  /// Answer to a question.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes'**
+  String get answerYes;
+
+  /// Answer to a question.
+  ///
+  /// In en, this message translates to:
+  /// **'No'**
+  String get answerNo;
+
+  /// Setting on the account screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Show me in search'**
+  String get discoverableTitle;
+
+  /// Explains the setting that shows the user in search.
+  ///
+  /// In en, this message translates to:
+  /// **'Others can find you by your name or part of it. When this is off, people you have nothing to do with only find you by your full username, and see nothing else.'**
+  String get discoverableNote;
 
   /// Asks somebody to be friends.
   ///
@@ -4622,10 +4712,10 @@ abstract class AppLocalizations {
   /// **'Add friend'**
   String get friendAdd;
 
-  /// After asking somebody to be friends.
+  /// Button of a search result: this user asked them. Tapping it asks whether to take the request back.
   ///
   /// In en, this message translates to:
-  /// **'Request sent.'**
+  /// **'Request sent'**
   String get friendRequestSent;
 
   /// They had asked too, or their request was accepted.
@@ -4801,6 +4891,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Too many names that were not found. Try again in {minutes, plural, =1{1 minute} other{{minutes} minutes}}.'**
   String friendErrorLookups(int minutes);
+
+  /// Shown when the user searched for people too often.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many searches. Try again in {minutes, plural, =1{1 minute} other{{minutes} minutes}}.'**
+  String friendErrorSearches(int minutes);
+
+  /// Shown when the user searched for people too often in a day.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many searches today. Try again in {hours, plural, =1{1 hour} other{{hours} hours}}.'**
+  String friendErrorSearchesDay(int hours);
 
   /// Limit on friend requests.
   ///

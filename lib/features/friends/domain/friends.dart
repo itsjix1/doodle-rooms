@@ -13,10 +13,15 @@ const int kFriendRequestsPerDay = 20;
 /// exist. Used when the server did not say how long.
 const Duration kLookupWindow = Duration(hours: 1);
 
+/// How long a text to search for people with is.
+const int kFriendSearchMinLength = 2;
+const int kFriendSearchMaxLength = 40;
+
 /// Days until an invite to a board ends.
 const int kBoardInviteDays = 7;
 
-/// Somebody else, as their friends and the members of their boards see them.
+/// Somebody else, as their friends, the members of their boards and those who
+/// may find them see them.
 @immutable
 class Person {
   const Person({
@@ -71,6 +76,53 @@ typedef BlockedUser = ({String userId, String username, String displayName});
 
 /// What somebody is to this user.
 enum Relation { none, friend, received, sent, blocked }
+
+/// The text to search for as the server reads it: without the spaces around it
+/// and an "@" in front. Empty when it is too short to search for.
+String normalizeFriendSearch(String text) {
+  final query = text
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim()
+      .replaceFirst(RegExp('^@'), '')
+      .trim();
+  return query.runes.length < kFriendSearchMinLength ? '' : query;
+}
+
+/// Somebody a search found.
+@immutable
+class FoundUser {
+  const FoundUser({
+    required this.username,
+    this.person,
+    this.relation = Relation.none,
+    this.requestId,
+  });
+
+  factory FoundUser.fromJson(Map<String, dynamic> json) => FoundUser(
+    username: json['username'] as String,
+    person: json['limited'] == true ? null : Person.fromJson(json),
+    relation: switch (json['state']) {
+      'friend' => Relation.friend,
+      'received' => Relation.received,
+      'sent' => Relation.sent,
+      _ => Relation.none,
+    },
+    requestId: json['request_id'] as String?,
+  );
+
+  final String username;
+
+  /// Null for somebody who does not want to be found by their name: only the
+  /// username, which was typed in full, is known of them.
+  final Person? person;
+  final Relation relation;
+
+  /// Their request, when the [relation] is [Relation.received].
+  final String? requestId;
+
+  FoundUser withRelation(Relation relation) =>
+      FoundUser(username: username, person: person, relation: relation);
+}
 
 /// Everybody this user has to do with, as `my_friends()` returns them.
 @immutable

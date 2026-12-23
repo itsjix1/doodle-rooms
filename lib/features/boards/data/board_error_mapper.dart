@@ -11,7 +11,7 @@ import '../domain/board_failure.dart';
 /// `*_board_items.sql`, `*_challenge_*.sql`, `*_community_*.sql`,
 /// `*_board_deletion.sql`, `*_hide_boards.sql`, `*_brushes.sql`,
 /// `*_achievements_rewards.sql`, `*_daily_idea.sql`, `*_weekly_events.sql`,
-/// `*_friends.sql` and `*_board_invites.sql`.
+/// `*_friends.sql`, `*_board_invites.sql` and `*_friend_search.sql`.
 const Map<String, BoardFailure> boardRpcErrorCodes = {
   'not_authenticated': BoardFailure.notSignedIn,
   'profile_required': BoardFailure.profileRequired,
@@ -101,6 +101,7 @@ const Map<String, BoardFailure> boardRpcErrorCodes = {
   'event_not_found': BoardFailure.eventOver,
   'user_unavailable': BoardFailure.userUnavailable,
   'too_many_lookups': BoardFailure.tooManyLookups,
+  'too_many_searches': BoardFailure.tooManySearches,
   'request_limit': BoardFailure.requestLimit,
   'cannot_add_self': BoardFailure.cannotAddSelf,
   'already_friends': BoardFailure.alreadyFriends,
@@ -149,6 +150,7 @@ Duration? boardRetryAfter(Object error) {
     BoardFailure.publishBanned,
     BoardFailure.reportLimit,
     BoardFailure.tooManyLookups,
+    BoardFailure.tooManySearches,
     BoardFailure.requestLimit,
   }.contains(boardRpcErrorCodes[error.message])) {
     return null;

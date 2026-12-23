@@ -6,6 +6,7 @@ import 'package:doodle_rooms/features/boards/domain/board_failure.dart';
 import 'package:doodle_rooms/features/boards/presentation/board_messages.dart';
 import 'package:doodle_rooms/features/friends/data/friends_repository.dart';
 import 'package:doodle_rooms/features/friends/domain/friends.dart';
+import 'package:doodle_rooms/l10n/app_localizations.dart';
 import 'package:doodle_rooms/l10n/app_localizations_ar.dart';
 import 'package:doodle_rooms/l10n/app_localizations_en.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -66,6 +67,47 @@ void main() {
     expect(await repository.countWaiting(), 2);
     rpc.answer = answers['invitedTo'];
     expect(await repository.invitedTo('b1'), hasLength(1));
+  });
+
+  test('reads who was found', () async {
+    rpc.answer = answers['search'];
+    final found = await repository.search('alex');
+    expect(rpc.calls.single.function, 'search_users');
+    expect(rpc.calls.single.params, {'p_query': 'alex'});
+    expect(
+      {for (final user in found) user.username: user.relation},
+      {
+        'alex': Relation.none,
+        'alex_none': Relation.none,
+        'alex_sent': Relation.sent,
+        'alex_asked': Relation.received,
+        'alex_friend': Relation.friend,
+      },
+    );
+    FoundUser of(String name) => found.firstWhere((u) => u.username == name);
+    // Found by the full username only: nothing else is known.
+    expect(of('alex').person, isNull);
+    expect(of('alex_friend').person!.frame, 'frame_sun');
+    expect(of('alex_friend').person!.title, 'title_ink');
+    expect(of('alex_asked').person!.displayName, 'ليلى');
+    expect(of('alex_asked').requestId, isNotEmpty);
+    expect(of('alex_sent').requestId, isNull);
+  });
+
+  test('a text to search for has two characters, without spaces and an @', () {
+    for (final (text, query) in [
+      ('', ''),
+      ('a', ''),
+      (' @a ', ''),
+      ('@', ''),
+      ('al', 'al'),
+      (' @Alex ', 'Alex'),
+      ('sam   alex', 'sam alex'),
+      ('لي', 'لي'),
+      ('a_', 'a_'),
+    ]) {
+      expect(normalizeFriendSearch(text), query, reason: text);
+    }
   });
 
   test('tells a request from a friendship', () async {
@@ -153,6 +195,32 @@ void main() {
         'يمكنك إرسال 20 طلبًا في اليوم. حاول بعد ساعتين.',
       );
     }
+  });
+
+  test('too many searches: of a minute, or of a day', () async {
+    Future<(String, String)> message(String seconds) async {
+      rpc.fail('too_many_searches', details: seconds);
+      try {
+        await repository.search('laila');
+        fail('no error');
+      } on BoardFailureException catch (error) {
+        expect(error.failure, BoardFailure.tooManySearches);
+        String text(AppLocalizations l10n) => l10n.boardFailureMessage(
+          error.failure,
+          retryAfter: error.retryAfter,
+        );
+        return (text(AppLocalizationsEn()), text(AppLocalizationsAr()));
+      }
+    }
+
+    expect(await message('40'), (
+      'Too many searches. Try again in 1 minute.',
+      'عمليات بحث كثيرة. حاول مرة أخرى بعد دقيقة واحدة.',
+    ));
+    expect(await message('14400'), (
+      'Too many searches today. Try again in 4 hours.',
+      'عمليات بحث كثيرة اليوم. حاول بعد 4 ساعات.',
+    ));
   });
 
   test('every failure has a text in both languages', () {

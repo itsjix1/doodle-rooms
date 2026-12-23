@@ -162,6 +162,9 @@ enum BoardFailure {
   /// [BoardFailureException.retryAfter].
   tooManyLookups,
 
+  /// Too many searches for people; see [BoardFailureException.retryAfter].
+  tooManySearches,
+
   /// As many requests as a day allows; see
   /// [BoardFailureException.retryAfter].
   requestLimit,

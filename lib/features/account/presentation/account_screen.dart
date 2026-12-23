@@ -11,6 +11,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../auth/domain/account.dart';
 import '../../auth/domain/profile.dart';
+import '../../auth/presentation/auth_messages.dart';
 import '../../avatar/presentation/avatar_view.dart';
 import '../../profile/presentation/widgets/language_switch.dart';
 
@@ -55,6 +56,8 @@ class AccountScreen extends ConsumerWidget {
                           ),
                         ],
                       ),
+                      const SizedBox(height: 16),
+                      _Card(children: [_Discoverable(profile: profile)]),
                       const SizedBox(height: 16),
                       switch (account) {
                         AsyncValue(:final value?) => _Private(account: value),
@@ -116,6 +119,59 @@ class _Picture extends StatelessWidget {
         const SizedBox(height: 8),
         TextButton(onPressed: open, child: Text(l10n.accountChangePicture)),
       ],
+    );
+  }
+}
+
+/// Whether others find the user by searching their name. Off until they said
+/// yes, here or on the friends screen.
+class _Discoverable extends ConsumerStatefulWidget {
+  const _Discoverable({required this.profile});
+
+  final Profile profile;
+
+  @override
+  ConsumerState<_Discoverable> createState() => _DiscoverableState();
+}
+
+class _DiscoverableState extends ConsumerState<_Discoverable> {
+  /// What is being saved.
+  bool? _saving;
+
+  Future<void> _change(bool value) async {
+    setState(() => _saving = value);
+    try {
+      await ref.read(authRepositoryProvider).setDiscoverable(value);
+      ref.invalidate(currentProfileProvider);
+      await ref.read(currentProfileProvider.future);
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              AppLocalizations.of(context).authFailureMessage(failureOf(error)),
+            ),
+          ),
+        );
+    } finally {
+      if (mounted) setState(() => _saving = null);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return SwitchListTile(
+      title: Text(l10n.discoverableTitle),
+      subtitle: Text(
+        l10n.discoverableNote,
+        style: Theme.of(context).textTheme.bodySmall
+            ?.copyWith(color: AppColors.mutedText),
+      ),
+      value: _saving ?? widget.profile.discoverable ?? false,
+      onChanged: _saving == null ? _change : null,
     );
   }
 }

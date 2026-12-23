@@ -85,6 +85,9 @@ abstract interface class AuthRepository {
   /// Remembers the language on the profile, for the user's other devices.
   Future<void> setLanguage(String languageCode);
 
+  /// Whether others may find the user by searching their name.
+  Future<void> setDiscoverable(bool discoverable);
+
   /// Asks to change the email to [newEmail]. The old address stays until the
   /// codes sent to both addresses are confirmed with [confirmEmailChange].
   Future<void> requestEmailChange(String newEmail);
@@ -404,6 +407,14 @@ class SupabaseAuthRepository implements AuthRepository {
     () => _client.rpc<dynamic>(
       'set_language',
       params: {'p_language': languageCode},
+    ),
+  );
+
+  @override
+  Future<void> setDiscoverable(bool discoverable) => _guard(
+    () => _client.rpc<dynamic>(
+      'set_discoverable',
+      params: {'p_discoverable': discoverable},
     ),
   );
 

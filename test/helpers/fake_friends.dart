@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:doodle_rooms/core/theme/app_colors.dart';
 import 'package:doodle_rooms/features/boards/data/boards_repository.dart';
 import 'package:doodle_rooms/features/boards/domain/board.dart';
@@ -38,6 +40,18 @@ class FakeFriendsRepository implements FriendsRepository {
 
   /// The next changes fail with these, one each.
   final List<BoardFailureException> failures = [];
+
+  /// Usernames that are found by themselves only, see [FoundUser.person].
+  final Set<String> hidden = {};
+
+  /// The texts that were searched for.
+  final List<String> searches = [];
+
+  /// The next searches fail with these, one each.
+  final List<BoardFailureException> searchFailures = [];
+
+  /// Searches for these texts wait until they are completed.
+  final Map<String, Completer<void>> searchGates = {};
 
   /// The calls that change something.
   final List<String> changes = [];
@@ -114,6 +128,38 @@ class FakeFriendsRepository implements FriendsRepository {
     ...friends,
     for (final request in received) request.from,
   ].where(test).firstOrNull;
+
+  @override
+  Future<List<FoundUser>> search(String query) async {
+    searches.add(query);
+    await searchGates[query]?.future;
+    if (searchFailures.isNotEmpty) throw searchFailures.removeAt(0);
+    final text = query.toLowerCase();
+    return [
+      for (final person in <Person>{
+        ...others,
+        ...friends,
+        for (final request in received) request.from,
+      })
+        if (person.username == text ||
+            !hidden.contains(person.username) &&
+                (person.username.contains(text) ||
+                    person.displayName.toLowerCase().contains(text)))
+          FoundUser(
+            username: person.username,
+            person: hidden.contains(person.username) ? null : person,
+            relation: FriendList(
+              friends: friends,
+              received: received,
+              sent: sent,
+            ).relationTo(person.userId),
+            requestId: received
+                .where((r) => r.from.userId == person.userId)
+                .firstOrNull
+                ?.id,
+          ),
+    ];
+  }
 
   @override
   Future<bool> requestByUsername(String username) async {

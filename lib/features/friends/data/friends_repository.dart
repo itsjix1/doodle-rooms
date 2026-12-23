@@ -11,6 +11,9 @@ import '../domain/friends.dart';
 abstract interface class FriendsRepository {
   Future<FriendList> fetchFriends();
 
+  /// The people whose names match [query], the best first. Nobody is told.
+  Future<List<FoundUser>> search(String query);
+
   /// Asks the user with exactly this name. True when they are friends now:
   /// the other one had asked before.
   Future<bool> requestByUsername(String username);
@@ -75,6 +78,15 @@ class SupabaseFriendsRepository implements FriendsRepository {
   @override
   Future<FriendList> fetchFriends() =>
       _rpc('my_friends', null, (json) => FriendList.fromJson(_map(json)));
+
+  @override
+  Future<List<FoundUser>> search(String query) => _rpc(
+    'search_users',
+    {'p_query': query},
+    (json) => [
+      for (final row in json as List<dynamic>) FoundUser.fromJson(_map(row)),
+    ],
+  );
 
   @override
   Future<bool> requestByUsername(String username) =>

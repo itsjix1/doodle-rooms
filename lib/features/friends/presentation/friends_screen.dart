@@ -9,16 +9,24 @@ import '../../../core/widgets/pill_label.dart';
 import '../../../core/widgets/placeholder_view.dart';
 import '../../../core/widgets/task_scaffold.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../auth/domain/auth_validators.dart';
+import '../../auth/application/auth_providers.dart';
+import '../../auth/domain/profile.dart';
+import '../../auth/presentation/auth_messages.dart';
 import '../../boards/domain/board_failure.dart';
 import '../../boards/presentation/board_messages.dart';
 import '../../progress/presentation/member_profile_sheet.dart';
+import '../application/friend_search.dart';
 import '../application/friends_providers.dart';
 import '../domain/friends.dart';
+import 'discoverable_question.dart';
+import 'friend_search_view.dart';
 import 'person_widgets.dart';
 
 /// Friends, the requests and invites that wait for an answer, and blocked
-/// people. Somebody is added by their exact username.
+/// people; or, while something is searched for, who was found.
+///
+/// Until this user has answered, it asks once each time it is opened whether
+/// others may find them, too.
 class FriendsScreen extends ConsumerStatefulWidget {
   const FriendsScreen({super.key});
 
@@ -29,6 +37,35 @@ class FriendsScreen extends ConsumerStatefulWidget {
 class _FriendsScreenState extends ConsumerState<FriendsScreen> {
   /// One thing at a time.
   bool _busy = false;
+  bool _asked = false;
+
+  @override
+  void initState() {
+    super.initState();
+    ref.listenManual<AsyncValue<Profile?>>(currentProfileProvider, (_, next) {
+      final profile = next.value;
+      if (_asked || next.isLoading || profile == null) return;
+      _asked = true;
+      if (profile.discoverable != null) return;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _askDiscoverable());
+    }, fireImmediately: true);
+  }
+
+  Future<void> _askDiscoverable() async {
+    if (!mounted) return;
+    final answer = await askDiscoverable(context);
+    if (answer == null || !mounted) return;
+    try {
+      await ref.read(authRepositoryProvider).setDiscoverable(answer);
+    } catch (error) {
+      // It is asked again next time.
+      if (mounted) {
+        _say(AppLocalizations.of(context).authFailureMessage(failureOf(error)));
+      }
+      return;
+    }
+    if (mounted) ref.invalidate(currentProfileProvider);
+  }
 
   String _message(BoardFailureException error) =>
       AppLocalizations.of(context)
@@ -83,6 +120,9 @@ class _FriendsScreenState extends ConsumerState<FriendsScreen> {
   }
 
   Future<void> _refresh() async {
+    if (ref.read(friendSearchProvider).isActive) {
+      return ref.read(friendSearchProvider.notifier).searchNow();
+    }
     ref
       ..invalidate(friendsProvider)
       ..invalidate(boardInvitesProvider)
@@ -101,6 +141,9 @@ class _FriendsScreenState extends ConsumerState<FriendsScreen> {
     // They have no error of their own: the friends come from the same place.
     final invites = ref.watch(boardInvitesProvider).value ?? const [];
     final list = state.value;
+    final searching = ref.watch(
+      friendSearchProvider.select((search) => search.isActive),
+    );
 
     return TaskScaffold(
       title: l10n.friendsTitle,
@@ -111,41 +154,47 @@ class _FriendsScreenState extends ConsumerState<FriendsScreen> {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
           children: [
-            const _AddFriend(),
-            if (invites.isNotEmpty)
-              _Section(
-                title: l10n.friendSectionInvites,
-                children: [
-                  for (final invite in invites)
-                    _InviteRow(
-                      key: ValueKey(invite.id),
-                      invite: invite,
-                      onJoin: _busy ? null : () => _join(invite),
-                      onDecline: _busy
-                          ? null
-                          : () => _run(
-                              (actions) => actions.declineInvite(invite.id),
-                            ),
-                    ),
-                ],
-              ),
-            if (list != null)
-              ..._lists(l10n, list)
-            else if (state.hasError && !state.isLoading)
-              PlaceholderView(
-                icon: Icons.cloud_off_rounded,
-                title: l10n.friendsError,
-                message: l10n.boardFailureMessage(boardFailureOf(state.error!)),
-                footer: FilledButton(
-                  onPressed: () => ref.invalidate(friendsProvider),
-                  child: Text(l10n.retry),
+            const FriendSearchField(),
+            if (searching)
+              const FriendSearchResults()
+            else ...[
+              if (invites.isNotEmpty)
+                _Section(
+                  title: l10n.friendSectionInvites,
+                  children: [
+                    for (final invite in invites)
+                      _InviteRow(
+                        key: ValueKey(invite.id),
+                        invite: invite,
+                        onJoin: _busy ? null : () => _join(invite),
+                        onDecline: _busy
+                            ? null
+                            : () => _run(
+                                (actions) => actions.declineInvite(invite.id),
+                              ),
+                      ),
+                  ],
                 ),
-              )
-            else
-              const Padding(
-                padding: EdgeInsets.all(48),
-                child: Center(child: CircularProgressIndicator()),
-              ),
+              if (list != null)
+                ..._lists(l10n, list)
+              else if (state.hasError && !state.isLoading)
+                PlaceholderView(
+                  icon: Icons.cloud_off_rounded,
+                  title: l10n.friendsError,
+                  message: l10n.boardFailureMessage(
+                    boardFailureOf(state.error!),
+                  ),
+                  footer: FilledButton(
+                    onPressed: () => ref.invalidate(friendsProvider),
+                    child: Text(l10n.retry),
+                  ),
+                )
+              else
+                const Padding(
+                  padding: EdgeInsets.all(48),
+                  child: Center(child: CircularProgressIndicator()),
+                ),
+            ],
           ],
         ),
       ),
@@ -250,117 +299,6 @@ class _FriendsScreenState extends ConsumerState<FriendsScreen> {
         ],
       ),
   ];
-}
-
-/// The field for the username of a new friend.
-class _AddFriend extends ConsumerStatefulWidget {
-  const _AddFriend();
-
-  @override
-  ConsumerState<_AddFriend> createState() => _AddFriendState();
-}
-
-class _AddFriendState extends ConsumerState<_AddFriend> {
-  final _controller = TextEditingController();
-  bool _busy = false;
-  String? _error;
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  Future<void> _submit() async {
-    if (_busy) return;
-    final l10n = AppLocalizations.of(context);
-    final username = normalizeUsername(
-      _controller.text.trim().replaceFirst('@', ''),
-    );
-    if (username.isEmpty) return;
-    if (validateUsername(username) != null) {
-      // Nobody can have such a name: asking would only use up the limit.
-      setState(() => _error = l10n.friendErrorUnavailable);
-      return;
-    }
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    final (:value, :error) = await ref
-        .read(friendActionsProvider)
-        .requestByUsername(username);
-    if (!mounted) return;
-    setState(() {
-      _busy = false;
-      _error = error == null
-          ? null
-          : l10n.boardFailureMessage(
-              error.failure,
-              retryAfter: error.retryAfter,
-            );
-    });
-    if (error != null) return;
-    _controller.clear();
-    FocusScope.of(context).unfocus();
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            value ?? false ? l10n.friendsNow : l10n.friendRequestSent,
-          ),
-        ),
-      );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Semantics(
-          header: true,
-          child: Text(
-            l10n.friendAddLabel,
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-        ),
-        const SizedBox(height: 10),
-        TextField(
-          controller: _controller,
-          enabled: !_busy,
-          textDirection: TextDirection.ltr,
-          autocorrect: false,
-          enableSuggestions: false,
-          textInputAction: TextInputAction.send,
-          onChanged: (_) {
-            if (_error != null) setState(() => _error = null);
-          },
-          onSubmitted: (_) => _submit(),
-          decoration: InputDecoration(
-            hintText: l10n.friendAddHint,
-            errorText: _error,
-            errorMaxLines: 3,
-            suffixIcon: _busy
-                ? const Padding(
-                    padding: EdgeInsets.all(14),
-                    child: SizedBox.square(
-                      dimension: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2.5),
-                    ),
-                  )
-                : IconButton(
-                    tooltip: l10n.friendAdd,
-                    icon: const Icon(Icons.person_add_alt_rounded),
-                    onPressed: _submit,
-                  ),
-          ),
-        ),
-      ],
-    );
-  }
 }
 
 class _Section extends StatelessWidget {

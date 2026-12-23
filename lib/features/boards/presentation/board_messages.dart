@@ -98,6 +98,13 @@ extension BoardMessages on AppLocalizations {
         BoardFailure.tooManyLookups => friendErrorLookups(
           ((retryAfter ?? kLookupWindow).inSeconds / 60).ceil(),
         ),
+        // The limit of a minute, or that of a day.
+        BoardFailure.tooManySearches
+            when retryAfter != null && retryAfter > const Duration(hours: 1) =>
+          friendErrorSearchesDay(_hours(retryAfter)),
+        BoardFailure.tooManySearches => friendErrorSearches(
+          ((retryAfter?.inSeconds ?? 1) / 60).ceil(),
+        ),
         BoardFailure.requestLimit => friendErrorRequestLimit(
           kFriendRequestsPerDay,
           _hours(retryAfter),

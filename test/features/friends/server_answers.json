@@ -85,5 +85,65 @@
     "max_players": 4,
     "stroke_count": 0,
     "last_activity_at": "2026-12-22T13:38:02.972+00:00"
-  }
+  },
+  "search": [
+    {
+      "state": "none",
+      "limited": true,
+      "username": "alex"
+    },
+    {
+      "state": "friend",
+      "limited": false,
+      "user_id": "f923dafb-d614-4e1c-8783-474a2708fa8c",
+      "username": "alex_friend",
+      "avatar_kind": "none",
+      "avatar_color": "#B9AEF5",
+      "display_name": "Alex",
+      "avatar_preset": null,
+      "avatar_strokes": null,
+      "equipped_frame": "frame_sun",
+      "equipped_title": "title_ink"
+    },
+    {
+      "state": "none",
+      "limited": false,
+      "user_id": "c809d1db-a17b-4535-92cf-a04f78950baf",
+      "username": "alex_none",
+      "avatar_kind": "none",
+      "avatar_color": "#B9AEF5",
+      "display_name": "Alex N",
+      "avatar_preset": null,
+      "avatar_strokes": null,
+      "equipped_frame": null,
+      "equipped_title": null
+    },
+    {
+      "state": "sent",
+      "limited": false,
+      "user_id": "8888f243-ed07-44b9-a0f4-163fc2ef1aaa",
+      "username": "alex_sent",
+      "avatar_kind": "none",
+      "avatar_color": "#B9AEF5",
+      "display_name": "Alex S",
+      "avatar_preset": null,
+      "avatar_strokes": null,
+      "equipped_frame": null,
+      "equipped_title": null
+    },
+    {
+      "state": "received",
+      "limited": false,
+      "user_id": "156cdddc-b46b-46b1-af57-a3ed2346c5f8",
+      "username": "alex_asked",
+      "request_id": "76533d4a-6e20-4241-a53a-0c592077a786",
+      "avatar_kind": "none",
+      "avatar_color": "#B9AEF5",
+      "display_name": "ليلى",
+      "avatar_preset": null,
+      "avatar_strokes": null,
+      "equipped_frame": null,
+      "equipped_title": null
+    }
+  ]
 }

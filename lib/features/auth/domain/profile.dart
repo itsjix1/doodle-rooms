@@ -17,6 +17,7 @@ class Profile {
     this.language,
     this.frame,
     this.title,
+    this.discoverable,
   });
 
   factory Profile.fromJson(Map<String, dynamic> json) => Profile(
@@ -28,13 +29,14 @@ class Profile {
     language: json['language'] as String?,
     frame: json['equipped_frame'] as String?,
     title: json['equipped_title'] as String?,
+    discoverable: json['discoverable'] as bool?,
   );
 
   /// Columns to select for [Profile.fromJson].
   static const String columns =
       'id, username, display_name, avatar_color, '
       'avatar_kind, avatar_preset, avatar_strokes, language, '
-      'equipped_frame, equipped_title';
+      'equipped_frame, equipped_title, discoverable';
 
   final String id;
   final String username;
@@ -48,6 +50,10 @@ class Profile {
   /// Ids of the frame and the title the user wears.
   final String? frame;
   final String? title;
+
+  /// Whether others find the user by searching their name. Null when they were
+  /// not asked yet, which counts as no.
+  final bool? discoverable;
 }
 
 /// Parses `#RRGGBB`; falls back to the default avatar colour.

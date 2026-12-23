@@ -19,16 +19,20 @@ class FakeAuthRepository implements AuthRepository {
   }
 
   /// A signed-in repository with a sample profile.
-  factory FakeAuthRepository.signedIn({String displayName = 'سارة'}) =>
-      FakeAuthRepository(
-        signedInUserId: 'user-1',
-        profile: Profile(
-          id: 'user-1',
-          username: 'sara',
-          displayName: displayName,
-          avatarColor: AppColors.lavender,
-        ),
-      );
+  /// They said no to being found, so nothing asks them about it.
+  factory FakeAuthRepository.signedIn({
+    String displayName = 'سارة',
+    bool? discoverable = false,
+  }) => FakeAuthRepository(
+    signedInUserId: 'user-1',
+    profile: Profile(
+      id: 'user-1',
+      username: 'sara',
+      displayName: displayName,
+      avatarColor: AppColors.lavender,
+      discoverable: discoverable,
+    ),
+  );
 
   /// Signed in with Google for the first time: no profile yet.
   factory FakeAuthRepository.incompleteGoogleUser() =>
@@ -235,6 +239,7 @@ class FakeAuthRepository implements AuthRepository {
     String? displayName,
     Avatar? avatar,
     String? language,
+    bool? discoverable,
   }) {
     final old = profiles[_userId]!;
     profiles[old.id] = Profile(
@@ -244,6 +249,7 @@ class FakeAuthRepository implements AuthRepository {
       avatarColor: old.avatarColor,
       avatar: avatar ?? old.avatar,
       language: language ?? old.language,
+      discoverable: discoverable ?? old.discoverable,
     );
   }
 
@@ -295,6 +301,12 @@ class FakeAuthRepository implements AuthRepository {
   Future<void> setLanguage(String languageCode) async {
     _accountCall('language $languageCode');
     _changeProfile(language: languageCode);
+  }
+
+  @override
+  Future<void> setDiscoverable(bool discoverable) async {
+    _accountCall('discoverable $discoverable');
+    _changeProfile(discoverable: discoverable);
   }
 
   @override
