@@ -2272,5 +2272,49 @@
   "titleWeeks": "Never Misses a Week",
   "@titleWeeks": {
     "description": "A title users can wear next to their name. Same text as in the database."
+  },
+  "framePencil": "Shooting stars",
+  "@framePencil": {
+    "description": "An avatar frame. Same text as in the database."
+  },
+  "frameDots": "Little garden",
+  "@frameDots": {
+    "description": "An avatar frame. Same text as in the database."
+  },
+  "framePetals": "Almond blossom",
+  "@framePetals": {
+    "description": "An avatar frame. Same text as in the database."
+  },
+  "frameSun": "Shadow eyes",
+  "@frameSun": {
+    "description": "An avatar frame. Same text as in the database."
+  },
+  "frameZigzag": "Skull ring",
+  "@frameZigzag": {
+    "description": "An avatar frame. Same text as in the database."
+  },
+  "frameScallop": "Lace and bow",
+  "@frameScallop": {
+    "description": "An avatar frame. Same text as in the database."
+  },
+  "frameConfetti": "Blue picnic",
+  "@frameConfetti": {
+    "description": "An avatar frame. Same text as in the database."
+  },
+  "frameAurora": "Star halo",
+  "@frameAurora": {
+    "description": "An avatar frame. Same text as in the database."
+  },
+  "frameBunting": "Cat and wave",
+  "@frameBunting": {
+    "description": "An avatar frame. Same text as in the database."
+  },
+  "frameNight": "Black wreath",
+  "@frameNight": {
+    "description": "An avatar frame. Same text as in the database."
+  },
+  "frameRoses": "Night roses",
+  "@frameRoses": {
+    "description": "An avatar frame. Same text as in the database."
   }
 }

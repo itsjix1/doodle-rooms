@@ -3135,4 +3135,37 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get titleWeeks => 'موعد لا يفوت';
+
+  @override
+  String get framePencil => 'شهب';
+
+  @override
+  String get frameDots => 'حديقة صغيرة';
+
+  @override
+  String get framePetals => 'زهر اللوز';
+
+  @override
+  String get frameSun => 'عيون الظل';
+
+  @override
+  String get frameZigzag => 'حلقة الجماجم';
+
+  @override
+  String get frameScallop => 'دانتيل وفيونكة';
+
+  @override
+  String get frameConfetti => 'نزهة زرقاء';
+
+  @override
+  String get frameAurora => 'هالة النجوم';
+
+  @override
+  String get frameBunting => 'القطة والموج';
+
+  @override
+  String get frameNight => 'إكليل أسود';
+
+  @override
+  String get frameRoses => 'ورد الليل';
 }

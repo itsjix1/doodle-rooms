@@ -3082,4 +3082,37 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get titleWeeks => 'Never Misses a Week';
+
+  @override
+  String get framePencil => 'Shooting stars';
+
+  @override
+  String get frameDots => 'Little garden';
+
+  @override
+  String get framePetals => 'Almond blossom';
+
+  @override
+  String get frameSun => 'Shadow eyes';
+
+  @override
+  String get frameZigzag => 'Skull ring';
+
+  @override
+  String get frameScallop => 'Lace and bow';
+
+  @override
+  String get frameConfetti => 'Blue picnic';
+
+  @override
+  String get frameAurora => 'Star halo';
+
+  @override
+  String get frameBunting => 'Cat and wave';
+
+  @override
+  String get frameNight => 'Black wreath';
+
+  @override
+  String get frameRoses => 'Night roses';
 }

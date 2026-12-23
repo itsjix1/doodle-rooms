@@ -20,6 +20,26 @@ extension ProgressMessages on AppLocalizations {
     _ => null,
   };
 
+  /// The name of a frame, by its id: what a frame looks like is up to the app,
+  /// so its name is too. Null for one of a newer version.
+  String? frameName(String id) => switch (id) {
+    'frame_pencil' => framePencil,
+    'frame_dots' => frameDots,
+    'frame_petals' => framePetals,
+    'frame_sun' => frameSun,
+    'frame_zigzag' => frameZigzag,
+    'frame_scallop' => frameScallop,
+    'frame_confetti' => frameConfetti,
+    'frame_aurora' => frameAurora,
+    'frame_bunting' => frameBunting,
+    'frame_night' => frameNight,
+    'frame_roses' => frameRoses,
+    _ => null,
+  };
+
+  String rewardName(Reward reward) =>
+      frameName(reward.id) ?? textOf(reward.name);
+
   String textOf(Bilingual text) => text.of(localeName);
 
   /// What to do for a locked reward.

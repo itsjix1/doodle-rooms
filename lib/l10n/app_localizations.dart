@@ -5017,6 +5017,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Never Misses a Week'**
   String get titleWeeks;
+
+  /// An avatar frame. Same text as in the database.
+  ///
+  /// In en, this message translates to:
+  /// **'Shooting stars'**
+  String get framePencil;
+
+  /// An avatar frame. Same text as in the database.
+  ///
+  /// In en, this message translates to:
+  /// **'Little garden'**
+  String get frameDots;
+
+  /// An avatar frame. Same text as in the database.
+  ///
+  /// In en, this message translates to:
+  /// **'Almond blossom'**
+  String get framePetals;
+
+  /// An avatar frame. Same text as in the database.
+  ///
+  /// In en, this message translates to:
+  /// **'Shadow eyes'**
+  String get frameSun;
+
+  /// An avatar frame. Same text as in the database.
+  ///
+  /// In en, this message translates to:
+  /// **'Skull ring'**
+  String get frameZigzag;
+
+  /// An avatar frame. Same text as in the database.
+  ///
+  /// In en, this message translates to:
+  /// **'Lace and bow'**
+  String get frameScallop;
+
+  /// An avatar frame. Same text as in the database.
+  ///
+  /// In en, this message translates to:
+  /// **'Blue picnic'**
+  String get frameConfetti;
+
+  /// An avatar frame. Same text as in the database.
+  ///
+  /// In en, this message translates to:
+  /// **'Star halo'**
+  String get frameAurora;
+
+  /// An avatar frame. Same text as in the database.
+  ///
+  /// In en, this message translates to:
+  /// **'Cat and wave'**
+  String get frameBunting;
+
+  /// An avatar frame. Same text as in the database.
+  ///
+  /// In en, this message translates to:
+  /// **'Black wreath'**
+  String get frameNight;
+
+  /// An avatar frame. Same text as in the database.
+  ///
+  /// In en, this message translates to:
+  /// **'Night roses'**
+  String get frameRoses;
 }
 
 class _AppLocalizationsDelegate

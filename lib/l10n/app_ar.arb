@@ -820,5 +820,16 @@
   "inviteErrorMember": "موجود في اللوحة بالفعل.",
   "inviteErrorRemoved": "أزاله أحد المشرفين من هذه اللوحة، ولا يمكن دعوته إلا من مشرف.",
   "inviteErrorGone": "انتهت هذه الدعوة.",
-  "titleWeeks": "موعد لا يفوت"
+  "titleWeeks": "موعد لا يفوت",
+  "framePencil": "شهب",
+  "frameDots": "حديقة صغيرة",
+  "framePetals": "زهر اللوز",
+  "frameSun": "عيون الظل",
+  "frameZigzag": "حلقة الجماجم",
+  "frameScallop": "دانتيل وفيونكة",
+  "frameConfetti": "نزهة زرقاء",
+  "frameAurora": "هالة النجوم",
+  "frameBunting": "القطة والموج",
+  "frameNight": "إكليل أسود",
+  "frameRoses": "ورد الليل"
 }
