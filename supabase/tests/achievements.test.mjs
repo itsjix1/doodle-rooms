@@ -61,7 +61,7 @@ test('every achievement and reward has both languages and a way to unlock it', a
   }
   assert.deepEqual(
     ['frame', 'title', 'brush'].map((k) => mine.rewards.filter((r) => r.kind === k).length),
-    [9, 9, 5],
+    [11, 9, 5],
   );
   for (const r of mine.rewards) {
     assert.ok((r.unlock_level === null) !== (r.achievement_id === null), r.id);

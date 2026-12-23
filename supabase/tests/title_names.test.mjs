@@ -56,7 +56,8 @@ test('renaming changes names only, and a worn title stays on', async (t) => {
   });
   const before = await catalog();
   const names = await titles(db);
-  await db.migrate();
+  // Later migrations change other rewards.
+  await db.migrate({ before: '20261223' });
   assert.deepEqual(await catalog(), before);
 
   const renamed = (await titles(db)).filter(
