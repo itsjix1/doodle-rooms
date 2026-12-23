@@ -1,7 +1,11 @@
+import 'dart:ui';
+
 import 'package:doodle_rooms/features/canvas/domain/stroke.dart';
 import 'package:doodle_rooms/features/live/application/board_live_session.dart';
 import 'package:doodle_rooms/features/live/domain/live_protocol.dart';
+import 'package:doodle_rooms/features/scrapbook/domain/board_item.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../helpers/fake_supabase_realtime.dart';
 import '../../helpers/live_rooms.dart';
@@ -72,6 +76,9 @@ void main() {
   });
 
   group('a bad connection', () {
+    var asked = 0;
+    var answered = 0;
+
     /// [members] draw for ten seconds with a fifth of the messages lost.
     /// Returns how many strokes there were.
     int storm(int seed, {int members = 2, double undoShare = 0}) {
@@ -107,6 +114,11 @@ void main() {
           }
         }
         expect(rooms.strokes.saveCalls, isEmpty);
+        for (final room in all) {
+          final seen = rooms.server.diagnosticsOf(room.userId);
+          asked += seen.repairsAsked;
+          answered += seen.repairsAnswered;
+        }
       });
       return strokes;
     }
@@ -117,6 +129,8 @@ void main() {
         strokes += storm(seed);
       }
       expect(strokes, greaterThan(500));
+      expect(asked, greaterThan(50));
+      expect(answered, inInclusiveRange(50, asked * 1.2));
     });
 
     test('also with four members drawing at once', () {
@@ -158,6 +172,51 @@ void main() {
     }
   });
 
+  test('moving an item shares the same messages a second', () {
+    LiveRooms.run((rooms) {
+      final all = [for (var i = 1; i <= 4; i++) rooms.join(i)];
+      rooms.wait(3);
+      final start = liveNow;
+      final pens = [
+        for (final room in all.take(3)) BusyPen(room, 3, longStrokes: true),
+      ];
+      final id = const Uuid().v4();
+      BoardItem at(double x) => BoardItem(
+        id: id,
+        authorId: all.last.userId,
+        content: const NoteContent(text: 'x', color: Color(0xFF1E1E24)),
+        transform: ItemTransform(center: Offset(x, 100)),
+        z: 1,
+        version: 1,
+      );
+      for (var i = 0; i < 600; i++) {
+        all.last.live.sendItem(ItemUpsertMessage(at(i / 2), moving: true));
+        rooms.wait(1 / 60);
+      }
+      all.last.live
+        ..sendItem(ItemUpsertMessage(at(400), moving: true))
+        ..sendItem(ItemUpsertMessage(at(500)));
+      rooms.wait(1);
+      final moves = [
+        for (final r in rooms.server.relayed)
+          if (r.event == LiveEvent.itemUpsert)
+            (LiveEnvelope.decode(
+                  r.event,
+                  r.message['payload'] ?? r.message,
+                )!.message
+                as ItemUpsertMessage),
+      ];
+      expect(moves.length, inInclusiveRange(15, 60));
+      // Nothing old after the place where it was let go.
+      expect(moves.last.moving, isFalse);
+      expect(moves.last.item.transform.center.dx, 500);
+      expect(rooms.server.busiestSecond(start), lessThan(75));
+      for (final pen in pens) {
+        pen.stop();
+      }
+    });
+  });
+
   group('leaving and coming back', () {
     test('a short look at another app does not take the drawing away', () {
       LiveRooms.run((rooms) {
@@ -187,6 +246,13 @@ void main() {
         }
         rooms.wait(15);
         expect(rooms.server.cutOffs, 1, reason: 'not again');
+        for (final room in all) {
+          final seen = rooms.server.diagnosticsOf(room.userId);
+          expect(seen.rejoins, hasLength(1));
+          expect(seen.rejoins.single.reason, contains('Too many messages'));
+          expect(seen.sentRate.most, greaterThan(0));
+          expect(seen.receivedRate.most, greaterThan(0));
+        }
         for (final from in all) {
           expect(from.live.status, LiveStatus.connected);
           for (final to in all) {

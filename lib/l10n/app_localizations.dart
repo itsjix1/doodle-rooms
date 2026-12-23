@@ -3494,6 +3494,12 @@ abstract class AppLocalizations {
   /// **'Joins / new channels'**
   String get diagnosticsJoins;
 
+  /// Diagnostics sheet: how often the live channel came back after it was lost, and what broke it the last few times.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnections and why'**
+  String get diagnosticsReconnects;
+
   /// Diagnostics sheet: the last connection error.
   ///
   /// In en, this message translates to:
@@ -3511,6 +3517,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Received'**
   String get diagnosticsReceived;
+
+  /// Diagnostics sheet: live messages per second sent and received over the last seconds, and the most in one second.
+  ///
+  /// In en, this message translates to:
+  /// **'A second: sent / received (most)'**
+  String get diagnosticsRate;
+
+  /// Diagnostics sheet: estimate of all live messages per second of this room as the server counts them. 100 is the limit for all rooms together.
+  ///
+  /// In en, this message translates to:
+  /// **'This room a second (the plan allows 100 for all rooms)'**
+  String get diagnosticsRoomRate;
+
+  /// Diagnostics sheet: strokes with points that never arrived, how often this device asked for missing strokes, and how often it sent some to others who asked.
+  ///
+  /// In en, this message translates to:
+  /// **'Gaps / repairs asked for / answered'**
+  String get diagnosticsRepairs;
 
   /// Diagnostics sheet: messages that arrived in a shape the app cannot read.
   ///

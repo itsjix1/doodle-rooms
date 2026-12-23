@@ -2138,6 +2138,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get diagnosticsJoins => 'مرات الانضمام / قنوات جديدة';
 
   @override
+  String get diagnosticsReconnects => 'مرات عودة الاتصال وسببها';
+
+  @override
   String get diagnosticsLastError => 'آخر خطأ';
 
   @override
@@ -2145,6 +2148,16 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get diagnosticsReceived => 'المُستلم';
+
+  @override
+  String get diagnosticsRate => 'في الثانية: مُرسل / مُستلم (الأعلى)';
+
+  @override
+  String get diagnosticsRoomRate =>
+      'رسائل هذه الغرفة في الثانية (الحد 100 لكل الغرف معاً)';
+
+  @override
+  String get diagnosticsRepairs => 'فجوات / طلبات إصلاح / إجابات';
 
   @override
   String get diagnosticsUnreadable => 'رسائل غير مقروءة';

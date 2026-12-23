@@ -461,6 +461,147 @@ void main() {
     });
   });
 
+  group('what comes with finished strokes', () {
+    const news = StrokeNews(stamp: 1700000000000, order: [7], recent: [_id2]);
+
+    test('survives the wire', () {
+      final end =
+          _roundTrip(
+                StrokeEndMessage(
+                  id: _id,
+                  count: 40,
+                  strokes: [_stroke()],
+                  news: news,
+                ),
+              )!.message
+              as StrokeEndMessage;
+      expect(end.strokes, [_stroke()]);
+      expect(end.news.stamp, news.stamp);
+      expect(end.news.order, [7]);
+      expect(end.news.recent, [_id2]);
+
+      final add =
+          _roundTrip(
+                const StrokesAddMessage(
+                  [],
+                  news: StrokeNews(stamp: 3, recent: [_id]),
+                ),
+              )!.message
+              as StrokesAddMessage;
+      expect(add.strokes, isEmpty);
+      expect(add.news.recent, [_id]);
+
+      final request =
+          _roundTrip(const StrokesRequestMessage(to: 'u-2', ids: [_id, _id2]))!
+                  .message
+              as StrokesRequestMessage;
+      expect(request.to, 'u-2');
+      expect(request.ids, [_id, _id2]);
+
+      final points =
+          _roundTrip(
+                const StrokePointsMessage(
+                  id: _id,
+                  index: 3,
+                  points: [1, 2],
+                  style: (
+                    tool: StrokeTool.pen,
+                    color: Color(0xFFF07C9B),
+                    width: 8,
+                    brush: 'brush_dip',
+                  ),
+                ),
+              )!.message
+              as StrokePointsMessage;
+      expect(points.style!.brush, 'brush_dip');
+      expect(points.style!.width, 8);
+    });
+
+    test('does not use the key of a challenge round', () {
+      expect(news.fields().keys, isNot(contains('r')));
+    });
+
+    test('is checked like everything else', () {
+      final stroke = _stroke().toJson();
+      Map<String, dynamic> end([Map<String, dynamic> more = const {}]) =>
+          _payload({
+            'id': _id,
+            'n': 40,
+            's': [stroke],
+            ...more,
+          });
+      LiveEnvelope? decode(Map<String, dynamic> payload) =>
+          LiveEnvelope.decode(LiveEvent.strokeEnd, payload);
+      expect(decode(end()), isNotNull);
+      for (final (what, payload) in [
+        ('another stroke', end({'id': _id2})),
+        (
+          'fewer strokes than ids',
+          end({
+            'ids': [_id, _id2],
+          }),
+        ),
+        ('no strokes', end({'s': <Object>[]})),
+        ('not strokes', end({'s': 'abc'})),
+        (
+          'points outside the canvas',
+          end({
+            's': [
+              {
+                ...stroke,
+                'points': [1e9, 5, 5, 5],
+              },
+            ],
+          }),
+        ),
+        (
+          'far too many points',
+          end({
+            's': [
+              {...stroke, 'points': List.filled(200000, 5)},
+            ],
+          }),
+        ),
+        ('a stamp that is no number', end({'k': 'x'})),
+        (
+          'an order that does not fit',
+          end({
+            'o': [1, 2],
+          }),
+        ),
+        (
+          'an order of something else',
+          end({
+            'o': ['x'],
+          }),
+        ),
+        (
+          'ids that are none',
+          end({
+            'have': ['x'],
+          }),
+        ),
+        ('too many ids', end({'have': List.filled(5000, _id2)})),
+      ]) {
+        expect(decode(payload), isNull, reason: what);
+      }
+      expect(
+        LiveEnvelope.decode(LiveEvent.strokesAdd, _payload({'s': <Object>[]})),
+        isNull,
+        reason: 'nothing at all',
+      );
+      for (final ids in [null, <Object>[], 'x', List.filled(5000, _id)]) {
+        expect(
+          LiveEnvelope.decode(
+            LiveEvent.strokesRequest,
+            _payload({'to': 'u-2', 'ids': ids}),
+          ),
+          isNull,
+        );
+      }
+    });
+  });
+
   group('scrapbook items', () {
     final item = BoardItem(
       id: _id,

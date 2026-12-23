@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:clock/clock.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -60,9 +63,11 @@ class LiveDiagnosticsSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: Listenable.merge([diagnostics, live, voice]),
-      builder: (context, _) => _build(context),
+    return _EverySecond(
+      builder: (context) => ListenableBuilder(
+        listenable: Listenable.merge([diagnostics, live, voice]),
+        builder: (context, _) => _build(context),
+      ),
     );
   }
 
@@ -173,6 +178,14 @@ class LiveDiagnosticsSheet extends StatelessWidget {
       ),
       (l10n.diagnosticsJoins, '${d.joins} / ${d.reopens}'),
       (
+        l10n.diagnosticsReconnects,
+        [
+          '${math.max(0, d.joins - 1)}',
+          for (final (:at, :reason) in d.rejoins.reversed)
+            '${_ago(l10n, at)} · ${reason ?? '?'}',
+        ].join('\n'),
+      ),
+      (
         l10n.diagnosticsLastError,
         switch ((d.lastError, d.lastErrorAt)) {
           (final error?, final at?) => '${_ago(l10n, at)} · $error',
@@ -181,6 +194,17 @@ class LiveDiagnosticsSheet extends StatelessWidget {
       ),
       (l10n.diagnosticsSent, _counts(d.sent, none)),
       (l10n.diagnosticsReceived, _counts(d.received, none)),
+      (
+        l10n.diagnosticsRate,
+        '${d.sentRate.perSecond.toStringAsFixed(1)} / '
+            '${d.receivedRate.perSecond.toStringAsFixed(1)} '
+            '(${d.sentRate.most} / ${d.receivedRate.most})',
+      ),
+      (l10n.diagnosticsRoomRate, '~${_roomRate(d).round()}'),
+      (
+        l10n.diagnosticsRepairs,
+        '${d.gaps} / ${d.repairsAsked} / ${d.repairsAnswered}',
+      ),
       (l10n.diagnosticsUnreadable, '${d.unreadable}'),
       (
         l10n.diagnosticsLastReceived,
@@ -233,6 +257,12 @@ class LiveDiagnosticsSheet extends StatelessWidget {
     return labels.isEmpty ? '0' : '${labels.length}: ${labels.join(', ')}';
   }
 
+  /// Every message of the room is sent here or received here, and counts once
+  /// for each device: for its sender, and for everyone it is delivered to.
+  static double _roomRate(LiveDiagnostics d) =>
+      (d.sentRate.perSecond + d.receivedRate.perSecond) *
+      math.max(1, d.present.length);
+
   static String _counts(Map<String, int> counts, String none) {
     if (counts.isEmpty) return none;
     final entries = counts.entries.toList()
@@ -245,4 +275,36 @@ class LiveDiagnosticsSheet extends StatelessWidget {
     final time = at.toLocal().toIso8601String().substring(11, 19);
     return '$time (${l10n.diagnosticsSecondsAgo(seconds < 0 ? 0 : seconds)})';
   }
+}
+
+/// Builds again every second: rates and times change by themselves.
+class _EverySecond extends StatefulWidget {
+  const _EverySecond({required this.builder});
+
+  final WidgetBuilder builder;
+
+  @override
+  State<_EverySecond> createState() => _EverySecondState();
+}
+
+class _EverySecondState extends State<_EverySecond> {
+  late final Timer _timer = Timer.periodic(
+    const Duration(seconds: 1),
+    (_) => setState(() {}),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _timer;
+  }
+
+  @override
+  void dispose() {
+    _timer.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(context);
 }

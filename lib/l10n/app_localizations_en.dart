@@ -2113,6 +2113,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get diagnosticsJoins => 'Joins / new channels';
 
   @override
+  String get diagnosticsReconnects => 'Reconnections and why';
+
+  @override
   String get diagnosticsLastError => 'Last error';
 
   @override
@@ -2120,6 +2123,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get diagnosticsReceived => 'Received';
+
+  @override
+  String get diagnosticsRate => 'A second: sent / received (most)';
+
+  @override
+  String get diagnosticsRoomRate =>
+      'This room a second (the plan allows 100 for all rooms)';
+
+  @override
+  String get diagnosticsRepairs => 'Gaps / repairs asked for / answered';
 
   @override
   String get diagnosticsUnreadable => 'Unreadable messages';

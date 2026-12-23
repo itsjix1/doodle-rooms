@@ -273,11 +273,22 @@ void main() {
         ..sentEvent('stroke_points')
         ..sentEvent('stroke_points')
         ..receivedEvent('cursor')
-        ..presence({'user-1', 'u2'});
+        ..presence({'user-1', 'u2'})
+        ..gap()
+        ..repairAsked()
+        ..repairAsked()
+        ..repairAnswered();
 
       await tester.longPress(find.text('ABC-234').first);
       await tester.pumpAndSettle();
       expect(find.byType(LiveDiagnosticsSheet), findsOneWidget);
+      // High enough for every line.
+      tester.view.physicalSize = Size(
+        tester.view.physicalSize.width,
+        2400 * tester.view.devicePixelRatio,
+      );
+      addTearDown(tester.view.resetPhysicalSize);
+      await tester.pumpAndSettle();
       expect(find.text('تشخيص الاتصال'), findsOneWidget);
       expect(find.text('joined · room: connected'), findsOneWidget);
       expect(find.text('1 / 0'), findsOneWidget);
@@ -288,6 +299,15 @@ void main() {
         findsOneWidget,
       );
       expect(find.textContaining('[token]'), findsOneWidget);
+      expect(find.text('1 / 2 / 1'), findsOneWidget);
+      // Lost and joined again while the sheet is open; it says why.
+      container.read(liveDiagnosticsProvider).of(boardId)
+        ..error('too many messages per second')
+        ..channelState(ChannelState.errored)
+        ..channelState(ChannelState.joined);
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.textContaining('too many messages'), findsWidgets);
+      expect(find.textContaining('(3 / 1)'), findsOneWidget);
       // No names, no tokens.
       final sheet = find.byType(LiveDiagnosticsSheet);
       for (final secret in ['ليلى', 'سارة', 'eyJ', 'u2', 'user-1']) {
