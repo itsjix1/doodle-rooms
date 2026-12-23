@@ -713,14 +713,14 @@
   "toastAchievements": "{count, plural, =1{إنجاز جديد} =2{إنجازان جديدان} few{{count} إنجازات جديدة} many{{count} إنجازًا جديدًا} other{{count} إنجاز جديد}}",
   "memberProfileError": "تعذّر تحميل هذا الملف",
   "titleAfterName": "{name}: {title}",
-  "titleCompany": "رفقة اللوحة",
+  "titleCompany": "شرارة البداية",
   "titleMargins": "ريشة الهوامش",
-  "titleStar": "نجمة الجولة",
-  "titleColours": "نبض الألوان",
-  "titleGallery": "ركن المعرض",
+  "titleStar": "خطف الأضواء",
+  "titleColours": "عاصفة ألوان",
+  "titleGallery": "حديث المعرض",
   "titleMemories": "صندوق الذكريات",
-  "titleTeam": "روح الفريق",
-  "titleInk": "همسة حبر",
+  "titleTeam": "أسطورة المرسم",
+  "titleInk": "سطوة الحبر",
   "dailyIdeaTitle": "فكرة اليوم",
   "dailyIdeaAlone": "ارسمها وحدك",
   "dailyIdeaTogether": "ارسمها مع غيرك",
@@ -796,5 +796,5 @@
   "inviteErrorMember": "موجود في اللوحة بالفعل.",
   "inviteErrorRemoved": "أزاله أحد المشرفين من هذه اللوحة، ولا يمكن دعوته إلا من مشرف.",
   "inviteErrorGone": "انتهت هذه الدعوة.",
-  "titleWeeks": "ضيف الأسابيع"
+  "titleWeeks": "موعد لا يفوت"
 }

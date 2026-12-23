@@ -141,8 +141,8 @@ void main() {
       await open(tester, AppRoutes.rewards);
       await tester.tap(find.text('Pencil line'));
       await tester.pumpAndSettle();
-      await scrollTo(tester, find.text('Good company'));
-      await tester.tap(find.text('Good company'));
+      await scrollTo(tester, find.text('First Spark'));
+      await tester.tap(find.text('First Spark'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('No title'));
       await tester.pumpAndSettle();
@@ -205,7 +205,7 @@ void main() {
       await tester.pumpAndSettle();
       final sheet = find.byType(PersonProfile);
       expect(sheet, findsOneWidget);
-      for (final text in ['Good company', 'Level 3', 'First board together']) {
+      for (final text in ['First Spark', 'Level 3', 'First board together']) {
         expect(
           find.descendant(of: sheet, matching: find.text(text)),
           findsOneWidget,
@@ -247,7 +247,7 @@ void main() {
       tester,
     ) async {
       await pump(tester, PostCard(post: post([sara, const PostCredit()])));
-      expect(find.text('Whisper of ink'), findsOneWidget);
+      expect(find.text('Reign of Ink'), findsOneWidget);
       expect(
         tester.widget<AvatarView>(find.byType(AvatarView)).frame,
         'frame_sun',
@@ -268,10 +268,10 @@ void main() {
 
     test('with several artists the title says whose it is', () {
       final l10n = AppLocalizationsEn();
-      expect(l10n.titlesOf(post([sara])), 'Whisper of ink');
+      expect(l10n.titlesOf(post([sara])), 'Reign of Ink');
       expect(
         l10n.titlesOf(post([sara, const PostCredit(name: 'Omar')])),
-        'Sara: Whisper of ink',
+        'Sara: Reign of Ink',
       );
       expect(l10n.titlesOf(post([const PostCredit(name: 'Omar')])), isNull);
     });

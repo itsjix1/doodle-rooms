@@ -1812,7 +1812,7 @@
       }
     }
   },
-  "titleCompany": "Good company",
+  "titleCompany": "First Spark",
   "@titleCompany": {
     "description": "A title users can wear next to their name. Same text as in the database."
   },
@@ -1820,15 +1820,15 @@
   "@titleMargins": {
     "description": "A title users can wear next to their name. Same text as in the database."
   },
-  "titleStar": "Star of the round",
+  "titleStar": "Spotlight Stealer",
   "@titleStar": {
     "description": "A title users can wear next to their name. Same text as in the database."
   },
-  "titleColours": "Pulse of colour",
+  "titleColours": "Colour Storm",
   "@titleColours": {
     "description": "A title users can wear next to their name. Same text as in the database."
   },
-  "titleGallery": "Gallery corner",
+  "titleGallery": "Talk of the Gallery",
   "@titleGallery": {
     "description": "A title users can wear next to their name. Same text as in the database."
   },
@@ -1836,11 +1836,11 @@
   "@titleMemories": {
     "description": "A title users can wear next to their name. Same text as in the database."
   },
-  "titleTeam": "Team spirit",
+  "titleTeam": "Studio Legend",
   "@titleTeam": {
     "description": "A title users can wear next to their name. Same text as in the database."
   },
-  "titleInk": "Whisper of ink",
+  "titleInk": "Reign of Ink",
   "@titleInk": {
     "description": "A title users can wear next to their name. Same text as in the database."
   },
@@ -2158,7 +2158,7 @@
   "@inviteErrorGone": {
     "description": "Accepting an invite that is no longer valid."
   },
-  "titleWeeks": "Guest of the weeks",
+  "titleWeeks": "Never Misses a Week",
   "@titleWeeks": {
     "description": "A title users can wear next to their name. Same text as in the database."
   }

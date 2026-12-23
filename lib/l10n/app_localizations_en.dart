@@ -2654,28 +2654,28 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get titleCompany => 'Good company';
+  String get titleCompany => 'First Spark';
 
   @override
   String get titleMargins => 'Quill of the margins';
 
   @override
-  String get titleStar => 'Star of the round';
+  String get titleStar => 'Spotlight Stealer';
 
   @override
-  String get titleColours => 'Pulse of colour';
+  String get titleColours => 'Colour Storm';
 
   @override
-  String get titleGallery => 'Gallery corner';
+  String get titleGallery => 'Talk of the Gallery';
 
   @override
   String get titleMemories => 'Box of memories';
 
   @override
-  String get titleTeam => 'Team spirit';
+  String get titleTeam => 'Studio Legend';
 
   @override
-  String get titleInk => 'Whisper of ink';
+  String get titleInk => 'Reign of Ink';
 
   @override
   String get dailyIdeaTitle => 'Idea of the day';
@@ -2984,5 +2984,5 @@ class AppLocalizationsEn extends AppLocalizations {
   String get inviteErrorGone => 'This invite has ended.';
 
   @override
-  String get titleWeeks => 'Guest of the weeks';
+  String get titleWeeks => 'Never Misses a Week';
 }

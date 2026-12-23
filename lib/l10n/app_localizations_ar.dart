@@ -2686,28 +2686,28 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get titleCompany => 'رفقة اللوحة';
+  String get titleCompany => 'شرارة البداية';
 
   @override
   String get titleMargins => 'ريشة الهوامش';
 
   @override
-  String get titleStar => 'نجمة الجولة';
+  String get titleStar => 'خطف الأضواء';
 
   @override
-  String get titleColours => 'نبض الألوان';
+  String get titleColours => 'عاصفة ألوان';
 
   @override
-  String get titleGallery => 'ركن المعرض';
+  String get titleGallery => 'حديث المعرض';
 
   @override
   String get titleMemories => 'صندوق الذكريات';
 
   @override
-  String get titleTeam => 'روح الفريق';
+  String get titleTeam => 'أسطورة المرسم';
 
   @override
-  String get titleInk => 'همسة حبر';
+  String get titleInk => 'سطوة الحبر';
 
   @override
   String get dailyIdeaTitle => 'فكرة اليوم';
@@ -3034,5 +3034,5 @@ class AppLocalizationsAr extends AppLocalizations {
   String get inviteErrorGone => 'انتهت هذه الدعوة.';
 
   @override
-  String get titleWeeks => 'ضيف الأسابيع';
+  String get titleWeeks => 'موعد لا يفوت';
 }

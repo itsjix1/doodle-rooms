@@ -89,8 +89,8 @@
       {
         "id": "title_company",
         "kind": "title",
-        "name_ar": "رفقة اللوحة",
-        "name_en": "Good company",
+        "name_ar": "شرارة البداية",
+        "name_en": "First Spark",
         "unlocked": true,
         "unlock_level": null,
         "achievement_id": "boards_1"
@@ -107,8 +107,8 @@
       {
         "id": "title_star",
         "kind": "title",
-        "name_ar": "نجمة الجولة",
-        "name_en": "Star of the round",
+        "name_ar": "خطف الأضواء",
+        "name_en": "Spotlight Stealer",
         "unlocked": false,
         "unlock_level": null,
         "achievement_id": "badges_1"
@@ -116,8 +116,8 @@
       {
         "id": "title_colours",
         "kind": "title",
-        "name_ar": "نبض الألوان",
-        "name_en": "Pulse of colour",
+        "name_ar": "عاصفة ألوان",
+        "name_en": "Colour Storm",
         "unlocked": false,
         "unlock_level": 7,
         "achievement_id": null
@@ -125,8 +125,8 @@
       {
         "id": "title_gallery",
         "kind": "title",
-        "name_ar": "ركن المعرض",
-        "name_en": "Gallery corner",
+        "name_ar": "حديث المعرض",
+        "name_en": "Talk of the Gallery",
         "unlocked": false,
         "unlock_level": null,
         "achievement_id": "posts_5"
@@ -143,8 +143,8 @@
       {
         "id": "title_team",
         "kind": "title",
-        "name_ar": "روح الفريق",
-        "name_en": "Team spirit",
+        "name_ar": "أسطورة المرسم",
+        "name_en": "Studio Legend",
         "unlocked": false,
         "unlock_level": null,
         "achievement_id": "boards_30"
@@ -152,8 +152,8 @@
       {
         "id": "title_ink",
         "kind": "title",
-        "name_ar": "همسة حبر",
-        "name_en": "Whisper of ink",
+        "name_ar": "سطوة الحبر",
+        "name_en": "Reign of Ink",
         "unlocked": false,
         "unlock_level": 15,
         "achievement_id": null
@@ -161,8 +161,8 @@
       {
         "id": "title_weeks",
         "kind": "title",
-        "name_ar": "ضيف الأسابيع",
-        "name_en": "Guest of the weeks",
+        "name_ar": "موعد لا يفوت",
+        "name_en": "Never Misses a Week",
         "unlocked": false,
         "unlock_level": null,
         "achievement_id": "events_5"

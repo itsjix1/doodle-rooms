@@ -4373,7 +4373,7 @@ abstract class AppLocalizations {
   /// A title users can wear next to their name. Same text as in the database.
   ///
   /// In en, this message translates to:
-  /// **'Good company'**
+  /// **'First Spark'**
   String get titleCompany;
 
   /// A title users can wear next to their name. Same text as in the database.
@@ -4385,19 +4385,19 @@ abstract class AppLocalizations {
   /// A title users can wear next to their name. Same text as in the database.
   ///
   /// In en, this message translates to:
-  /// **'Star of the round'**
+  /// **'Spotlight Stealer'**
   String get titleStar;
 
   /// A title users can wear next to their name. Same text as in the database.
   ///
   /// In en, this message translates to:
-  /// **'Pulse of colour'**
+  /// **'Colour Storm'**
   String get titleColours;
 
   /// A title users can wear next to their name. Same text as in the database.
   ///
   /// In en, this message translates to:
-  /// **'Gallery corner'**
+  /// **'Talk of the Gallery'**
   String get titleGallery;
 
   /// A title users can wear next to their name. Same text as in the database.
@@ -4409,13 +4409,13 @@ abstract class AppLocalizations {
   /// A title users can wear next to their name. Same text as in the database.
   ///
   /// In en, this message translates to:
-  /// **'Team spirit'**
+  /// **'Studio Legend'**
   String get titleTeam;
 
   /// A title users can wear next to their name. Same text as in the database.
   ///
   /// In en, this message translates to:
-  /// **'Whisper of ink'**
+  /// **'Reign of Ink'**
   String get titleInk;
 
   /// Title of the card on Home with the same drawing idea for everyone.
@@ -4871,7 +4871,7 @@ abstract class AppLocalizations {
   /// A title users can wear next to their name. Same text as in the database.
   ///
   /// In en, this message translates to:
-  /// **'Guest of the weeks'**
+  /// **'Never Misses a Week'**
   String get titleWeeks;
 }
 

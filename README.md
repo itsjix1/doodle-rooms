@@ -430,6 +430,7 @@ Run the files in `supabase/migrations` in file name order, in the SQL editor or 
 36. `weekly_events` (seeds the 26 themes)
 37. `friends`
 38. `board_invites`
+39. `rename_titles`
 
 ### 3. Authentication
 
