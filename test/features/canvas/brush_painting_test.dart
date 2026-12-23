@@ -367,6 +367,57 @@ void main() {
       }
     }
 
+    test('a long line looks the same as if it was one piece', () async {
+      for (final (tool, brush, width) in [
+        (StrokeTool.pen, null, 2.0),
+        (StrokeTool.pen, null, 24.0),
+        (StrokeTool.marker, null, 24.0),
+        (StrokeTool.pen, StrokeBrush.stars, 12.0),
+      ]) {
+        final controller = CanvasController();
+        brush == null
+            ? controller.setTool(tool)
+            : controller.setBrush(brush.id);
+        controller.setWidth(width);
+        final screen = InkScreen(controller);
+        addTearDown(screen.dispose);
+        controller.strokeStart(const Offset(135, 60));
+        for (var i = 1; i < 2500; i++) {
+          controller.strokeUpdate(
+            Offset(135 + 100 * math.sin(i / 40), 180 + 130 * math.cos(i / 57)),
+          );
+          if (i % 100 == 0) await screen.frame();
+        }
+        final live = controller.activeStroke!;
+        expect(live.points.length ~/ 2, greaterThan(1500));
+        final viewport = controller.viewport;
+        Future<InkPixels> once(Path path) => InkPixels.of(
+          screen.size,
+          (canvas) => canvas
+            ..clipRect(viewport.canvasRect)
+            ..translate(viewport.canvasRect.left, viewport.canvasRect.top)
+            ..scale(viewport.scale)
+            ..drawPath(path, strokePaint(tool, live.color)),
+        );
+        double apart(InkPixels a, InkPixels b, int by) => a.shareDifferent(
+          b,
+          by: by,
+          among: (at) => viewport.canvasRect.deflate(3).contains(at),
+        );
+        final whole = await once(
+          brush == null
+              ? strokeOutlinePath(live.points, live.width, complete: false)
+              : starsPath(live.points, live.width),
+        );
+        final inPieces = await screen.frame();
+        final reason = '${tool.name} $brush $width';
+        // A thick line has few corners, and they are elsewhere in a stretch: a
+        // shade at some edges. Nothing that is missing, double or cut.
+        expect(apart(whole, inPieces, 24), lessThan(0.005), reason: reason);
+        expect(apart(whole, inPieces, 100), lessThan(0.0002), reason: reason);
+      }
+    });
+
     test('other members see the same line while it is drawn', () async {
       for (final brush in _following) {
         final mine = CanvasController()

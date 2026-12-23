@@ -44,23 +44,64 @@ abstract class LiveInk {
   void dispose();
 }
 
-/// A stroke that is one path: made again whenever there are more points.
+/// A stroke that is one path.
+///
+/// Only its last stretch is outlined again whenever there are more points: the
+/// stretches before are kept, and overlap a little. As they are in one path,
+/// that does not show, not even with ink one can see through.
 class _LivePath implements LiveInk {
   _LivePath({required this.stars});
+
+  /// Points of a stretch.
+  static const int _stretch = 300;
 
   final bool stars;
   int _values = -1;
   late Path _path;
+  GrowingStars? _stars;
+
+  /// The outline of the first points, up to number [_keptPoints].
+  final Path _kept = Path();
+  int _keptPoints = 0;
 
   @override
   void paint(Canvas canvas, ActiveStroke stroke, InkFrame frame) {
     if (_values != stroke.points.length) {
       _values = stroke.points.length;
       _path = stars
-          ? starsPath(stroke.points, stroke.width)
-          : strokeOutlinePath(stroke.points, stroke.width, complete: false);
+          ? (_stars ??= GrowingStars(stroke.width)).of(stroke.points)
+          : _outline(stroke.points, stroke.width);
     }
     canvas.drawPath(_path, strokePaint(stroke.tool, stroke.color));
+  }
+
+  Path _outline(List<double> points, double width) {
+    while (points.length ~/ 2 - _keptPoints > _stretch * 2) {
+      final end = _keptPoints + _stretch;
+      _kept.addPath(_part(points, width, end), Offset.zero);
+      _keptPoints = end;
+    }
+    final rest = _part(points, width, points.length ~/ 2);
+    if (_keptPoints == 0) return rest;
+    return Path.from(_kept)..addPath(rest, Offset.zero);
+  }
+
+  /// The outline from a little before [_keptPoints] up to point [end].
+  Path _part(List<double> points, double width, int end) {
+    var from = _keptPoints;
+    var overlap = 0.0;
+    while (from > 0 && overlap < width * 3) {
+      from--;
+      overlap += math.sqrt(
+        math.pow(points[from * 2] - points[from * 2 + 2], 2) +
+            math.pow(points[from * 2 + 1] - points[from * 2 + 3], 2),
+      );
+    }
+    return strokeOutlinePath(
+      points.sublist(from * 2, end * 2),
+      width,
+      complete: false,
+    );
   }
 
   @override
