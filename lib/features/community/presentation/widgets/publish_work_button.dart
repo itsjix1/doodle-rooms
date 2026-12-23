@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../auth/application/auth_providers.dart';
+import '../../../boards/application/boards_providers.dart';
 import '../../../boards/domain/board_failure.dart';
 import '../../../challenge/presentation/challenge_widgets.dart'
     show challengePrimaryStyle, showChallengeSheet;
@@ -12,6 +13,7 @@ import '../../application/community_providers.dart';
 import '../../domain/post.dart';
 import '../community_messages.dart';
 import 'post_credit_controls.dart';
+import 'post_title_field.dart';
 import 'rules_link.dart';
 
 /// Publishes a finished work. Once it is published, says so and opens what
@@ -84,9 +86,9 @@ class PublishWorkButton extends ConsumerWidget {
   }
 }
 
-/// What publishing means, and the choices to show one's own name and to take
-/// part in the event of the week. Closes once
-/// the work is published: the button under it says so then.
+/// What publishing means, the title of the drawing, and the choices to show
+/// one's own name and to take part in the event of the week. Closes once the
+/// work is published: the button under it says so then.
 class PublishSheet extends ConsumerStatefulWidget {
   const PublishSheet({super.key, required this.work});
 
@@ -103,10 +105,21 @@ class PublishSheet extends ConsumerStatefulWidget {
 }
 
 class _PublishSheetState extends ConsumerState<PublishSheet> {
+  /// Starts with the title of the board. Only what is in it when the user
+  /// publishes is sent.
+  late final _title = TextEditingController(
+    text: ref.read(boardRoomProvider(widget.work.boardId)).value?.board.title,
+  );
   bool _showName = false;
   bool _inEvent = false;
   bool _busy = false;
   BoardFailureException? _error;
+
+  @override
+  void dispose() {
+    _title.dispose();
+    super.dispose();
+  }
 
   Future<void> _publish() async {
     final event = ref.read(currentEventProvider).value?.event;
@@ -120,6 +133,7 @@ class _PublishSheetState extends ConsumerState<PublishSheet> {
           widget.work,
           showName: _showName,
           eventWeek: _inEvent ? event?.week : null,
+          title: normalizePostTitle(_title.text),
         );
     if (!mounted) return;
     if (error == null) {
@@ -161,6 +175,13 @@ class _PublishSheetState extends ConsumerState<PublishSheet> {
               ? l10n.communityPublishWithdrawOwn
               : l10n.communityPublishWithdrawTeam,
         ),
+        const SizedBox(height: 8),
+        PostTitleField(
+          controller: _title,
+          note: l10n.communityTitleNote,
+          enabled: !_busy,
+        ),
+        const SizedBox(height: 8),
         ShowNameSwitch(
           value: _showName,
           name: ref.watch(currentProfileProvider).value?.displayName,

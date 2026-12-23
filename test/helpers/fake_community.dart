@@ -29,6 +29,7 @@ class FakePost {
     this.publisherId,
     this.idea,
     this.eventWeek,
+    this.title,
   });
 
   final String id;
@@ -38,6 +39,10 @@ class FakePost {
   final String? publisherId;
   final PostIdea? idea;
   final String? eventWeek;
+  String? title;
+
+  /// A moderator took the title away.
+  bool titleCleared = false;
 
   /// Display names by user id.
   final Map<String, String> artists;
@@ -63,6 +68,13 @@ class FakePost {
     status: status,
     createdAt: createdAt,
     reactionCount: total,
+    title: status == PostStatus.withdrawn ? null : title,
+    canAddTitle:
+        userId != null &&
+        publisherId == userId &&
+        status == PostStatus.published &&
+        title == null &&
+        !titleCleared,
     idea: idea,
     credits: [
       for (final id in artists.keys)
@@ -142,6 +154,7 @@ class FakeCommunityServer {
     WorkRef? work,
     String? publisherId,
     String? eventWeek,
+    String? title,
   }) {
     final post = FakePost(
       id: 'post-${_next++}',
@@ -152,6 +165,7 @@ class FakeCommunityServer {
       publisherId: publisherId ?? artists.keys.first,
       idea: idea,
       eventWeek: eventWeek,
+      title: title,
     )..named.addAll(named);
     posts.add(post);
     return post;
@@ -280,6 +294,7 @@ class FakeCommunityRepository implements CommunityRepository {
     WorkRef work, {
     required bool showName,
     String? eventWeek,
+    String? title,
   }) async {
     final user = _user('publish');
     if (eventWeek != null && eventWeek != server.event?.week) {
@@ -307,8 +322,17 @@ class FakeCommunityRepository implements CommunityRepository {
       work: work,
       publisherId: user,
       eventWeek: eventWeek,
+      title: title,
     );
     server.sendNotices(post);
+  }
+
+  @override
+  Future<String> addTitle(String postId, String title) async {
+    final user = _user('title');
+    final post = _credited(postId, user);
+    if (!post.seenBy(user).canAddTitle) _fail(BoardFailure.titleNotAvailable);
+    return post.title = title;
   }
 
   @override

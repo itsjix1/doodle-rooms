@@ -129,6 +129,9 @@ enum BoardFailure {
   /// The user has no part in the post.
   notCredited,
 
+  /// The post has a title already, or can have none any more.
+  titleNotAvailable,
+
   /// The user has a part in the post: they can withdraw it instead.
   ownPost,
   alreadyReported,

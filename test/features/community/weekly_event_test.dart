@@ -124,6 +124,9 @@ void main() {
       const work = WorkRef.board('b1');
       await repository.publish(work, showName: false);
       expect(rpc.calls.last.params.keys, isNot(contains('p_event_week')));
+      expect(rpc.calls.last.params.keys, isNot(contains('p_title')));
+      await repository.publish(work, showName: false, title: 'Moon cat');
+      expect(rpc.calls.last.params['p_title'], 'Moon cat');
       await repository.publish(work, showName: false, eventWeek: '2026-12-21');
       expect(rpc.calls.last.params['p_event_week'], '2026-12-21');
 

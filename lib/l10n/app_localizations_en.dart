@@ -1937,7 +1937,27 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get communityPublishWhat =>
-      'Everyone can see the drawing, even without an account. The board\'s title and code stay private.';
+      'Everyone can see the drawing, even without an account. The board\'s code stays private.';
+
+  @override
+  String get communityTitleLabel => 'Title of the drawing';
+
+  @override
+  String get communityTitleNote =>
+      'Everybody in the community sees it. You can leave it empty.';
+
+  @override
+  String get communityTitleClear => 'Clear title';
+
+  @override
+  String get communityTitleAdd => 'Add a title';
+
+  @override
+  String get communityTitleAddNote =>
+      'Everybody in the community sees it. It can\'t be changed afterwards.';
+
+  @override
+  String get communityTitleSave => 'Save';
 
   @override
   String get communityPublishOthers =>
@@ -2047,6 +2067,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get communityErrorNotFound =>
       'This drawing is no longer in the community.';
+
+  @override
+  String get communityErrorTitle =>
+      'A title can\'t be added to this drawing any more.';
 
   @override
   String get communityErrorNotCredited => 'You have no part in this drawing.';

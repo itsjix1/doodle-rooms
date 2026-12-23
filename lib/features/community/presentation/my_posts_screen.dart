@@ -6,7 +6,7 @@ import '../data/community_repository.dart';
 import 'widgets/post_grid.dart';
 
 /// Every post the user has a part in, also the ones under review, to show
-/// their name on it or to withdraw it.
+/// their name on it, to withdraw it, or to give one they published a title.
 class MyPostsScreen extends StatelessWidget {
   const MyPostsScreen({super.key});
 

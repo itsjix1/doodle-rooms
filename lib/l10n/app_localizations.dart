@@ -3221,8 +3221,44 @@ abstract class AppLocalizations {
   /// Publish sheet: what becomes public.
   ///
   /// In en, this message translates to:
-  /// **'Everyone can see the drawing, even without an account. The board\'s title and code stay private.'**
+  /// **'Everyone can see the drawing, even without an account. The board\'s code stays private.'**
   String get communityPublishWhat;
+
+  /// Label of the field for the title of a post.
+  ///
+  /// In en, this message translates to:
+  /// **'Title of the drawing'**
+  String get communityTitleLabel;
+
+  /// Publish sheet: below the title field.
+  ///
+  /// In en, this message translates to:
+  /// **'Everybody in the community sees it. You can leave it empty.'**
+  String get communityTitleNote;
+
+  /// Tooltip of the button that empties the title field.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear title'**
+  String get communityTitleClear;
+
+  /// Button on an own post without a title, and the title of its sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a title'**
+  String get communityTitleAdd;
+
+  /// Sheet that adds a title to a post.
+  ///
+  /// In en, this message translates to:
+  /// **'Everybody in the community sees it. It can\'t be changed afterwards.'**
+  String get communityTitleAddNote;
+
+  /// Button that adds the title to a post.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get communityTitleSave;
 
   /// Publish sheet: about the other members.
   ///
@@ -3397,6 +3433,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This drawing is no longer in the community.'**
   String get communityErrorNotFound;
+
+  /// Community error: the post has a title already, or can have none.
+  ///
+  /// In en, this message translates to:
+  /// **'A title can\'t be added to this drawing any more.'**
+  String get communityErrorTitle;
 
   /// Community error.
   ///

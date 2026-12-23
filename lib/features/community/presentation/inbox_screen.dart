@@ -185,6 +185,14 @@ class NoticeCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(l10n.inboxPublished, style: textTheme.titleSmall),
+                      // None once it was withdrawn, like the drawing.
+                      if (post.title case final title? when !withdrawn)
+                        Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: textTheme.titleMedium,
+                        ),
                       const SizedBox(height: 4),
                       Text(
                         '${l10n.postKindName(post.kind)} · '

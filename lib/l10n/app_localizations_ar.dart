@@ -1966,7 +1966,26 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get communityPublishWhat =>
-      'سيرى الجميع الرسمة، حتى من دون حساب. أما عنوان اللوحة ورمزها فلا يظهران.';
+      'سيرى الجميع الرسمة، حتى من دون حساب. أما رمز اللوحة فلا يظهر.';
+
+  @override
+  String get communityTitleLabel => 'عنوان الرسمة';
+
+  @override
+  String get communityTitleNote => 'يراه كل من في المجتمع. ويمكنك تركه فارغاً.';
+
+  @override
+  String get communityTitleClear => 'مسح العنوان';
+
+  @override
+  String get communityTitleAdd => 'أضف عنواناً';
+
+  @override
+  String get communityTitleAddNote =>
+      'يراه كل من في المجتمع. ولا يمكن تغييره بعد ذلك.';
+
+  @override
+  String get communityTitleSave => 'حفظ';
 
   @override
   String get communityPublishOthers =>
@@ -2072,6 +2091,10 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get communityErrorNotFound => 'لم تعد هذه الرسمة في المجتمع.';
+
+  @override
+  String get communityErrorTitle =>
+      'لم يعد بالإمكان إضافة عنوان إلى هذه الرسمة.';
 
   @override
   String get communityErrorNotCredited => 'لم تشارك في هذه الرسمة.';

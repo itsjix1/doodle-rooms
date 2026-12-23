@@ -64,11 +64,17 @@ abstract interface class CommunityRepository {
 
   /// Publishes [work]. [showName] is about this user's own name only. With
   /// [eventWeek] it takes part in that event, which has to be the current one.
+  /// Everybody sees the [title]; without one the post has none.
   Future<void> publish(
     WorkRef work, {
     required bool showName,
     String? eventWeek,
+    String? title,
   });
+
+  /// Gives an own post that has no title one, once, and returns it as the
+  /// server stored it.
+  Future<String> addTitle(String postId, String title);
 
   /// The event of this week; null when there is none.
   Future<CurrentEvent?> currentEvent();
@@ -193,13 +199,22 @@ class SupabaseCommunityRepository implements CommunityRepository {
     WorkRef work, {
     required bool showName,
     String? eventWeek,
+    String? title,
   }) => _rpc('publish_work', {
     'p_board_id': work.boardId,
     'p_round_id': work.roundId,
     'p_drawing_id': work.drawingId,
     'p_show_name': showName,
     'p_event_week': ?eventWeek,
+    'p_title': ?title,
   }, (_) {});
+
+  @override
+  Future<String> addTitle(String postId, String title) => _rpc(
+    'add_post_title',
+    {'p_post_id': postId, 'p_title': title},
+    (result) => result as String,
+  );
 
   @override
   Future<CurrentEvent?> currentEvent() => _rpc(

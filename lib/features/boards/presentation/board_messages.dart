@@ -84,6 +84,7 @@ extension BoardMessages on AppLocalizations {
         BoardFailure.publishBanned => communityErrorBanned,
         BoardFailure.postNotFound => communityErrorNotFound,
         BoardFailure.notCredited => communityErrorNotCredited,
+        BoardFailure.titleNotAvailable => communityErrorTitle,
         BoardFailure.ownPost => communityErrorOwnPost,
         BoardFailure.alreadyReported => communityErrorAlreadyReported,
         BoardFailure.reportLimit => communityErrorReportLimit(

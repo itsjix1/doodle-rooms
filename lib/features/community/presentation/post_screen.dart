@@ -28,8 +28,8 @@ Future<void> showPost(BuildContext context, String postId) =>
       ),
     );
 
-/// One post on the whole screen: the drawing to zoom into, who drew it, the
-/// reactions, and for its artists what they can do with it.
+/// One post on the whole screen: the drawing to zoom into, its title, who drew
+/// it, the reactions, and for its artists what they can do with it.
 class PostScreen extends ConsumerWidget {
   const PostScreen({super.key, required this.postId});
 
@@ -166,6 +166,10 @@ class _Details extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
+        if (post.title case final title?) ...[
+          Text(title, textAlign: TextAlign.center, style: textTheme.titleLarge),
+          const SizedBox(height: 4),
+        ],
         if (post.idea case final idea?) ...[
           Text(
             idea.text(Localizations.localeOf(context).languageCode),

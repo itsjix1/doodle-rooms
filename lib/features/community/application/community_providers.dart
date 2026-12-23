@@ -340,9 +340,15 @@ class CommunityActions {
     WorkRef work, {
     required bool showName,
     String? eventWeek,
+    String? title,
   }) async {
     final error = await _try(
-      () => _repository.publish(work, showName: showName, eventWeek: eventWeek),
+      () => _repository.publish(
+        work,
+        showName: showName,
+        eventWeek: eventWeek,
+        title: title,
+      ),
     );
     switch (error?.failure) {
       case null:
@@ -360,6 +366,18 @@ class CommunityActions {
         _ref.invalidate(boardPostsProvider(work.boardId));
       case _:
         break;
+    }
+    return error;
+  }
+
+  Future<BoardFailureException?> addTitle(String postId, String title) async {
+    final error = await _try(() async {
+      final saved = await _repository.addTitle(postId, title);
+      _book.change(postId, (p) => p.copyWith(title: saved, canAddTitle: false));
+    }, postId: postId);
+    if (error?.failure == BoardFailure.titleNotAvailable) {
+      // What is known of the post is out of date.
+      _ref.invalidate(postListProvider(PostList.mine));
     }
     return error;
   }

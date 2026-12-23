@@ -59,6 +59,13 @@ enum ReportReason {
   final String code;
 }
 
+/// The title of a post as the server stores it, like that of a board. Null when
+/// there is nothing in it.
+String? normalizePostTitle(String title) {
+  final text = title.trim().replaceAll(RegExp(r'\s+'), ' ');
+  return text.isEmpty ? null : text;
+}
+
 /// The work a post shows, or would show.
 @immutable
 class WorkRef {
@@ -188,6 +195,8 @@ class Post {
     required this.status,
     required this.createdAt,
     required this.reactionCount,
+    this.title,
+    this.canAddTitle = false,
     this.idea,
     this.credits = const [],
     this.nameShown,
@@ -202,6 +211,8 @@ class Post {
     status: PostStatus.values.byName(json['status'] as String),
     createdAt: DateTime.parse(json['created_at'] as String),
     reactionCount: (json['reaction_count'] as num).toInt(),
+    title: json['title'] as String?,
+    canAddTitle: json['can_add_title'] as bool? ?? false,
     idea: switch (json['idea']) {
       final Map<dynamic, dynamic> idea => PostIdea.fromJson(
         Map<String, dynamic>.from(idea),
@@ -229,6 +240,13 @@ class Post {
   /// posts, and where its next page starts.
   final int reactionCount;
 
+  /// What its publisher called it; null when they did not. Not the title of the
+  /// board, which stays with its members.
+  final String? title;
+
+  /// Whether this user published it and can still give it a title.
+  final bool canAddTitle;
+
   /// Null for free boards, and for ideas members wrote themselves.
   final PostIdea? idea;
   final List<PostCredit> credits;
@@ -251,6 +269,8 @@ class Post {
 
   Post copyWith({
     PostStatus? status,
+    String? title,
+    bool? canAddTitle,
     List<PostCredit>? credits,
     bool? nameShown,
     Map<PostReaction, int>? reactions,
@@ -262,6 +282,8 @@ class Post {
     status: status ?? this.status,
     createdAt: createdAt,
     reactionCount: reactionCount,
+    title: title ?? this.title,
+    canAddTitle: canAddTitle ?? this.canAddTitle,
     idea: idea,
     credits: credits ?? this.credits,
     nameShown: nameShown ?? this.nameShown,

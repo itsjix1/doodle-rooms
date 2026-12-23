@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:doodle_rooms/features/boards/data/board_error_mapper.dart';
 import 'package:doodle_rooms/features/boards/domain/board_failure.dart';
 import 'package:doodle_rooms/features/canvas/domain/stroke.dart';
 import 'package:doodle_rooms/features/challenge/domain/challenge.dart';
@@ -263,6 +264,9 @@ void main() {
         const WorkRef.round('b1', 'r1', drawingId: 'd1'),
         showName: true,
       );
+      answer = 'Moon cat';
+      expect(await repository.addTitle('p1', 'Moon cat'), 'Moon cat');
+      answer = null;
       await repository.withdraw('p1');
       await repository.setNameShown('p1', shown: false);
       await repository.setHidden('p1', hidden: true);
@@ -285,6 +289,7 @@ void main() {
             'p_drawing_id': 'd1',
             'p_show_name': true,
           },
+          'add_post_title': {'p_post_id': 'p1', 'p_title': 'Moon cat'},
           'withdraw_post': {'p_post_id': 'p1'},
           'set_post_name_shown': {'p_post_id': 'p1', 'p_shown': false},
           'set_post_hidden': {'p_post_id': 'p1', 'p_hidden': true},
@@ -319,6 +324,48 @@ void main() {
               ),
         ),
       );
+    });
+  });
+
+  group('titles', () {
+    test('are read, and there may be none', () {
+      final json = ((answers['feed'] as List).first as Map)
+          .cast<String, dynamic>();
+      final old = Post.fromJson(json, (_) => null);
+      expect((old.title, old.canAddTitle), (null, false));
+      final post = Post.fromJson({
+        ...json,
+        'title': 'قط على القمر',
+        'can_add_title': false,
+      }, (_) => null);
+      expect(post.title, 'قط على القمر');
+      final own = Post.fromJson({
+        ...json,
+        'title': null,
+        'can_add_title': true,
+      }, (_) => null);
+      expect((own.title, own.canAddTitle), (null, true));
+    });
+
+    test('are cleaned like those of boards', () {
+      expect(normalizePostTitle('  Moon \n  cat '), 'Moon cat');
+      expect(normalizePostTitle('   '), isNull);
+      expect(normalizePostTitle(''), isNull);
+    });
+
+    test('every reason to refuse one is explained', () {
+      for (final code in [
+        'not_publisher',
+        'post_not_published',
+        'title_already_set',
+        'title_cleared',
+      ]) {
+        expect(
+          mapBoardError(PostgrestException(message: code, code: 'P0001')),
+          BoardFailure.titleNotAvailable,
+          reason: code,
+        );
+      }
     });
   });
 

@@ -1243,8 +1243,32 @@
   "@communityPublish": { "description": "Button: opens the publish sheet." },
   "communityPublishTitle": "Publish to the community?",
   "@communityPublishTitle": { "description": "Title of the publish sheet." },
-  "communityPublishWhat": "Everyone can see the drawing, even without an account. The board's title and code stay private.",
+  "communityPublishWhat": "Everyone can see the drawing, even without an account. The board's code stays private.",
   "@communityPublishWhat": { "description": "Publish sheet: what becomes public." },
+  "communityTitleLabel": "Title of the drawing",
+  "@communityTitleLabel": {
+    "description": "Label of the field for the title of a post."
+  },
+  "communityTitleNote": "Everybody in the community sees it. You can leave it empty.",
+  "@communityTitleNote": {
+    "description": "Publish sheet: below the title field."
+  },
+  "communityTitleClear": "Clear title",
+  "@communityTitleClear": {
+    "description": "Tooltip of the button that empties the title field."
+  },
+  "communityTitleAdd": "Add a title",
+  "@communityTitleAdd": {
+    "description": "Button on an own post without a title, and the title of its sheet."
+  },
+  "communityTitleAddNote": "Everybody in the community sees it. It can't be changed afterwards.",
+  "@communityTitleAddNote": {
+    "description": "Sheet that adds a title to a post."
+  },
+  "communityTitleSave": "Save",
+  "@communityTitleSave": {
+    "description": "Button that adds the title to a post."
+  },
   "communityPublishOthers": "Everyone who took part is told, and appears as “Another artist” unless they choose to show their own name.",
   "@communityPublishOthers": { "description": "Publish sheet: about the other members." },
   "communityPublishWithdrawTeam": "Any of you can withdraw it at any time. After that it can't be published again.",
@@ -1309,6 +1333,10 @@
   "@communityErrorBanned": { "description": "Community error: blocked by a moderator." },
   "communityErrorNotFound": "This drawing is no longer in the community.",
   "@communityErrorNotFound": { "description": "Community error." },
+  "communityErrorTitle": "A title can't be added to this drawing any more.",
+  "@communityErrorTitle": {
+    "description": "Community error: the post has a title already, or can have none."
+  },
   "communityErrorNotCredited": "You have no part in this drawing.",
   "@communityErrorNotCredited": { "description": "Community error." },
   "communityErrorOwnPost": "You have a part in it: you can withdraw it instead.",

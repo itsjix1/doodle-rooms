@@ -10,17 +10,19 @@ import '../../application/community_providers.dart';
 import '../../domain/post.dart';
 import '../community_messages.dart';
 import '../post_screen.dart';
+import 'add_title_sheet.dart';
 import 'credit_avatars.dart';
 import 'post_menu.dart';
 
-/// A post in a list: its picture, who drew it and its reactions. Tapping it
-/// opens the drawing.
+/// A post in a list: its picture, its title if it has one, who drew it and its
+/// reactions. Tapping it opens the drawing.
 class PostCard extends StatelessWidget {
   const PostCard({super.key, required this.post, this.showStatus = false});
 
   final Post post;
 
-  /// Whether the post is in the community, for its artists.
+  /// Whether the post is in the community, for its artists. Its publisher can
+  /// also give it a title there.
   final bool showStatus;
 
   @override
@@ -61,6 +63,13 @@ class PostCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      if (post.title case final title?)
+                        Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: textTheme.titleMedium,
+                        ),
                       Row(
                         children: [
                           CreditAvatars(post: post, size: 20),
@@ -102,6 +111,13 @@ class PostCard extends StatelessWidget {
                 alignment: AlignmentDirectional.centerStart,
                 child: PostStatusPill(status: post.status),
               ),
+            ),
+          if (showStatus && post.canAddTitle)
+            TextButton.icon(
+              style: TextButton.styleFrom(foregroundColor: AppColors.teal),
+              onPressed: () => AddTitleSheet.show(context, post.id),
+              icon: const Icon(Icons.title_rounded, size: 20),
+              label: Text(l10n.communityTitleAdd, textAlign: TextAlign.center),
             ),
         ],
       ),
