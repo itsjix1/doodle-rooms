@@ -24,7 +24,7 @@ class LiveOutbox implements PacedSource {
   LiveOutbox({required this.document, required this.onSend}) {
     pacer = LivePacer(this);
     for (final stroke in document.unsaved) {
-      _numbers[stroke.id] = _nextNumber++;
+      _numbers[stroke.id] = _placeOf(stroke.id);
       _finished.add(stroke.id);
     }
   }
@@ -98,7 +98,13 @@ class LiveOutbox implements PacedSource {
 
   /// The unsaved strokes, each with its place in the order of this device.
   final Map<String, int> _numbers = {};
-  int _nextNumber = 0;
+
+  /// The place of every stroke so far. One that is drawn again after an undo
+  /// keeps it: undo and redo never change the order of the strokes that are
+  /// there.
+  final Map<String, int> _places = {};
+
+  int _placeOf(String id) => _places.putIfAbsent(id, () => _places.length);
 
   /// Strokes to send, whole.
   final Set<String> _finished = {};
@@ -148,7 +154,7 @@ class LiveOutbox implements PacedSource {
     }
     for (final id in now) {
       if (_numbers.containsKey(id)) continue;
-      _numbers[id] = _nextNumber++;
+      _numbers[id] = _placeOf(id);
       _finished.add(id);
       // Taken back and drawn again.
       _toRemove.remove(id);

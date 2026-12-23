@@ -10,7 +10,10 @@ import 'package:doodle_rooms/features/canvas/application/canvas_controller.dart'
 import 'package:doodle_rooms/features/canvas/domain/drawing_document.dart';
 import 'package:doodle_rooms/features/canvas/domain/stroke.dart';
 import 'package:doodle_rooms/features/canvas/domain/stroke_brush.dart';
+import 'package:doodle_rooms/features/challenge/application/round_channel.dart';
 import 'package:doodle_rooms/features/live/application/board_live_session.dart';
+import 'package:doodle_rooms/features/live/application/live_diagnostics.dart';
+import 'package:doodle_rooms/features/live/data/board_channel.dart';
 import 'package:fake_async/fake_async.dart';
 
 import 'fake_strokes_repository.dart';
@@ -52,7 +55,12 @@ class LiveRooms {
 
   /// Opens the room of member [number] (1 to 4); [is131] with the live code of
   /// version 1.3.1.
-  LiveRoom join(int number, {bool is131 = false}) {
+  /// Over [channels] instead of the board's own channel when given.
+  LiveRoom join(
+    int number, {
+    bool is131 = false,
+    BoardChannelFactory? channels,
+  }) {
     final me = kLiveMembers[number - 1];
     final session = BoardCanvasSession(
       boardId: kLiveBoard,
@@ -81,7 +89,7 @@ class LiveRooms {
         members: kLiveMembers,
         canvasSession: session,
         strokes: strokes,
-        channels: server.channels,
+        channels: channels ?? server.channels,
         random: random,
       );
       room = LiveRoom._(this, me.userId, session, live, live.dispose);
@@ -244,3 +252,38 @@ class BusyPen {
 
 /// Now, in the fake time of the rooms.
 DateTime get liveNow => clock.now();
+
+/// The canvas of a challenge round on the board's channel, as the challenge
+/// session sets it up.
+class RoundOnly implements BoardChannel {
+  RoundOnly(this._parent, String roundId) : _round = _parent.round(roundId);
+
+  final ChallengeChannel _parent;
+  final BoardChannel _round;
+
+  @override
+  LiveDiagnostics? get diagnostics => _round.diagnostics;
+
+  @override
+  void join(BoardChannelHandlers handlers, Map<String, dynamic> presence) {
+    _round.join(handlers, presence);
+    _parent.join(
+      BoardChannelHandlers(
+        onStatus: (_) {},
+        onBroadcast: (_, _) {},
+        onPresence: (_) {},
+      ),
+      presence,
+    );
+  }
+
+  @override
+  Future<bool> send(String event, Map<String, dynamic> payload) =>
+      _round.send(event, payload);
+
+  @override
+  Future<void> setTracked(bool tracked) => _parent.setTracked(tracked);
+
+  @override
+  Future<void> close() => _parent.close();
+}
