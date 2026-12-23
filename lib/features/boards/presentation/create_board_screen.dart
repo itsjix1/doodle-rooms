@@ -16,13 +16,11 @@ import '../../challenge/presentation/challenge_widgets.dart';
 import '../../ideas/application/daily_idea_providers.dart';
 import '../../ideas/domain/daily_idea.dart';
 import '../../ideas/presentation/idea_widgets.dart';
+import '../application/board_title_order.dart';
 import '../application/boards_providers.dart';
 import '../domain/board.dart';
 import '../domain/board_failure.dart';
 import 'board_messages.dart';
-
-/// Number of suggested titles in `boardTitleIdea`.
-const int _titleIdeaCount = 10;
 
 /// Board title as the server stores it: trimmed, whitespace runs collapsed.
 String normalizeBoardTitle(String title) =>
@@ -44,7 +42,7 @@ class CreateBoardScreen extends ConsumerStatefulWidget {
   /// Opens the board with the idea of the day, if there is one.
   final bool withIdea;
 
-  /// Picks the suggested titles; replaced in tests.
+  /// Shuffles the suggested titles; replaced in tests.
   final Random? random;
 
   @override
@@ -65,19 +63,21 @@ class _CreateBoardScreenState extends ConsumerState<CreateBoardScreen> {
   BoardType _type = BoardType.free;
   int _maxPlayers = kBoardMaxPlayers;
   ChallengeOptions _challenge = const ChallengeOptions();
-  int _titleIdea = -1;
+  bool _titleFilled = false;
   bool _loading = false;
   BoardFailure? _failure;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_titleIdea >= 0) return;
-    _suggestTitle();
+    if (_titleFilled) return;
+    _titleFilled = true;
     if (_idea case final idea?) {
       _titleController.text = idea.boardTitle(
         AppLocalizations.of(context).localeName,
       );
+    } else {
+      _suggestTitle();
     }
   }
 
@@ -88,9 +88,7 @@ class _CreateBoardScreenState extends ConsumerState<CreateBoardScreen> {
   }
 
   void _suggestTitle() {
-    var next = _random.nextInt(_titleIdeaCount);
-    if (next == _titleIdea) next = (next + 1) % _titleIdeaCount;
-    _titleIdea = next;
+    final next = ref.read(boardTitleOrderProvider).next(_random);
     _titleController.text = AppLocalizations.of(context)
         .boardTitleIdea('$next');
   }

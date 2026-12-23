@@ -371,9 +371,9 @@
   "@boardTitleLabel": { "description": "Create board: title field label." },
   "boardTitleShuffle": "Suggest another name",
   "@boardTitleShuffle": { "description": "Semantic label of the button that suggests another board name." },
-  "boardTitleIdea": "{index, select, 0{Cats in space} 1{Summer sketches} 2{Dream city} 3{Color garden} 4{Under the sea} 5{Cute monsters} 6{Trip to the moon} 7{Friends' doodles} 8{Candy world} other{Happy dinosaurs}}",
+  "boardTitleIdea": "{index, select, 0{Cats in space} 1{Summer sketches} 2{Dream city} 3{Color garden} 4{Under the sea} 5{Cute monsters} 6{Trip to the moon} 7{Friends' doodles} 8{Candy world} 9{Happy dinosaurs} 10{Ghost café} 11{Whispering forest} 12{Cloud pirates} 13{Museum of odd things} 14{Midnight train} 15{Island without a map} 16{Robot learns to dance} 17{Raining stars} 18{Fox and umbrella} 19{Treehouse} 20{Mushroom party} 21{Secrets of the old drawer} 22{Planet market} 23{Dragon afraid of fire} 24{Messages in a bottle} 25{Upside-down city} 26{Penguin club} 27{Sleepless night} 28{Wizards' library} 29{Whale in the sky} 30{Fancy frogs} 31{Kitchen heroes} 32{Portal to somewhere} 33{Tea with a monster} 34{Paper desert} 35{Turtle race} 36{Sunset colors} 37{Planet of lazy cats} 38{Boundless imagination} other{Last page of the notebook}}",
   "@boardTitleIdea": {
-    "description": "Suggested board names, picked at random. index is 0 to 9.",
+    "description": "Suggested board names, shown in a shuffled order. index is 0 to 39.",
     "placeholders": { "index": { "type": "String" } }
   },
   "errorBoardTitleEmpty": "Give your board a name.",
