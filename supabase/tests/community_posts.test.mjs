@@ -596,6 +596,7 @@ test('internal functions are not part of the API', async () => {
        and has_function_privilege('authenticated', p.oid, 'execute')`,
   );
   assert.deepEqual(names, [
+    'add_post_title',
     'get_board_posts',
     'get_community_feed',
     'get_event_posts',

@@ -104,8 +104,28 @@ const story = async (db) => {
   return answers;
 };
 
+/** Takes the keys out that posts got with titles. The parser of 1.3.1 reads
+ * the keys it knows and leaves others alone. */
+const withoutTitle = (value) => {
+  if (Array.isArray(value)) return value.map(withoutTitle);
+  if (value === null || typeof value !== 'object') return value;
+  const { title, can_add_title: canAdd, ...rest } = value;
+  const isPost = 'reaction_count' in value && 'my_reactions' in value;
+  if (isPost) {
+    // Its posts have no title.
+    assert.deepEqual([title, canAdd], ['null', 'boolean']);
+    found.posts++;
+  }
+  return Object.fromEntries(
+    Object.entries(isPost ? rest : value).map(([key, v]) => [key, withoutTitle(v)]),
+  );
+};
+const found = { posts: 0 };
+
 test('the same calls give the same fields', async () => {
-  const [before, today] = [await story(old), await story(now)];
+  const before = await story(old);
+  const today = withoutTitle(await story(now));
+  assert.equal(found.posts, 5);
   assert.ok(Object.keys(before).length > 30);
   for (const name of Object.keys(before)) {
     assert.deepEqual(today[name], before[name], name);

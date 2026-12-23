@@ -318,14 +318,16 @@ export class TestDatabase {
   }
 
   /** Publishes a work and returns the id of the post. */
-  async publish(userId, board, { round, drawing, showName = false, event = null } = {}) {
+  async publish(userId, board, { round, drawing, showName = false, event = null, title = null } = {}) {
     const [row] = await this.as(
       userId,
-      // Without an event the call of older apps, also for older databases.
-      `select public.publish_work($1, $2, $3, $4${event ? ', $5::date' : ''}) as id`,
+      // Without an event and a title the call of older apps, also for older
+      // databases.
+      `select public.publish_work($1, $2, $3, $4${event || title !== null ? ', $5::date' : ''}${title !== null ? ', $6' : ''}) as id`,
       [
         board.id, round?.id ?? null, drawing?.id ?? null, showName,
-        ...(event ? [event] : []),
+        ...(event || title !== null ? [event] : []),
+        ...(title !== null ? [title] : []),
       ],
     );
     return row.id;

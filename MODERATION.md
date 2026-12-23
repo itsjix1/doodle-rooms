@@ -31,15 +31,16 @@ select * from public.moderation_queue where status = 'hidden';
 
 Reasons: `inappropriate`, `hateful` (hateful or bullying), `personal_info`,
 `spam`, `other`. A `withdrawn` post stays in the queue while its reports are
-open, so that you can still decide about a ban.
+open, so that you can still decide about a ban. The last column is the title the
+publisher gave the post, if any: a report can be about it.
 
 ## 2. Look at a post
 
-How many strokes it has, and when it was published:
+Its title, how many strokes it has, and when it was published:
 
 ```sql
 select
-  p.id, p.kind, p.status, p.created_at, p.reaction_count,
+  p.id, p.title, p.kind, p.status, p.created_at, p.reaction_count,
   (
     select count(*)
     from public.board_strokes s
@@ -148,6 +149,17 @@ select public.moderate_post('POST_ID', 'remove');
 Both return the new status. A `withdrawn` post cannot be restored; `remove`
 closes its reports.
 
+Only the title breaks the rules: take it away, and the drawing stays. This
+returns the title it had, or nothing when it had none. It is final: nobody can
+give this post a title again, and `restore` does not bring it back.
+
+```sql
+select public.clear_post_title('POST_ID');
+```
+
+It does not close the reports or show a hidden post again. Run `restore`
+afterwards for that. When you remove a post, its title goes with it.
+
 ## 4. Ban a user from publishing
 
 A banned user cannot publish or report. They can still draw with friends, look
@@ -192,7 +204,7 @@ order by publish_banned_until;
 All posts a user published, to look at them one by one:
 
 ```sql
-select id, kind, status, created_at
+select id, title, kind, status, created_at
 from public.posts
 where publisher_id = 'USER_ID'
 order by created_at desc;
@@ -249,7 +261,7 @@ after the same 3 reports, and leave the event when you remove them. Posts of the
 event of this week, to look at them one by one:
 
 ```sql
-select id, kind, status, created_at
+select id, title, kind, status, created_at
 from public.posts
 where event_week = date_trunc('week', now() at time zone 'UTC')::date
 order by created_at desc;
