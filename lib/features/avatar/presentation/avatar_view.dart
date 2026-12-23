@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../canvas/domain/stroke.dart';
-import '../../canvas/rendering/stroke_geometry.dart';
+import '../../canvas/rendering/stroke_painting.dart';
 import '../domain/avatar.dart';
 import '../domain/avatar_drawing.dart';
 import '../domain/avatar_preset.dart';
@@ -191,10 +191,7 @@ class _AvatarPictureState extends State<AvatarPicture> {
       // A layer of its own, so that the eraser takes ink and not the paper.
       ..saveLayer(Offset.zero & kAvatarCanvas, Paint());
     for (final stroke in strokes) {
-      canvas.drawPath(
-        strokePath(stroke),
-        strokePaint(stroke.tool, stroke.color),
-      );
+      paintStroke(canvas, stroke);
     }
     canvas.restore();
     return recorder.endRecording();

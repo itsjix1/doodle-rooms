@@ -9,8 +9,9 @@ import 'package:doodle_rooms/features/canvas/domain/stroke.dart';
 import 'package:doodle_rooms/features/canvas/domain/stroke_brush.dart';
 import 'package:doodle_rooms/features/canvas/presentation/canvas_tools.dart';
 import 'package:doodle_rooms/features/canvas/presentation/drawing_canvas.dart';
-import 'package:doodle_rooms/features/canvas/rendering/brush_geometry.dart';
+import 'package:doodle_rooms/features/canvas/rendering/brush_stamps.dart';
 import 'package:doodle_rooms/features/canvas/rendering/stroke_geometry.dart';
+import 'package:doodle_rooms/features/canvas/rendering/stroke_painting.dart';
 import 'package:doodle_rooms/features/live/domain/live_protocol.dart';
 import 'package:doodle_rooms/features/live/domain/live_stroke_book.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -27,7 +28,7 @@ const _id = '11111111-1111-4111-8111-111111111111';
 const _points = [100.0, 100.0, 220.0, 140.5, 300.0, 100.0, 420.0, 260.0];
 
 Stroke _stroke({
-  String? brush = 'brush_dashes',
+  String? brush = 'brush_dip',
   StrokeTool tool = StrokeTool.pen,
   List<double> points = _points,
 }) => Stroke(
@@ -42,26 +43,28 @@ Stroke _stroke({
 Map<String, dynamic> _wire(Map<String, dynamic> json) =>
     jsonDecode(jsonEncode(json)) as Map<String, dynamic>;
 
-/// The pixels of [path] on a small sheet.
-Future<List<int>> _pixels(ui.Path path, ui.Paint paint) async {
+/// The pixels of what [paint] draws on a small sheet.
+Future<List<int>> _pixels(void Function(ui.Canvas canvas) paint) async {
   final recorder = ui.PictureRecorder();
-  ui.Canvas(recorder)
-    ..scale(0.5)
-    ..drawPath(path, paint);
+  final canvas = ui.Canvas(recorder)..scale(0.5);
+  paint(canvas);
   final image = await recorder.endRecording().toImage(260, 180);
   final data = await image.toByteData();
   return data!.buffer.asUint8List();
 }
+
+Future<List<int>> _strokePixels(Stroke stroke) =>
+    _pixels((canvas) => paintStroke(canvas, stroke));
 
 void main() {
   group('a stroke with a brush', () {
     test('stays a pen stroke with one more key', () {
       final json = _wire(_stroke().toJson());
       expect(json['tool'], 'pen');
-      expect(json['brush'], 'brush_dashes');
+      expect(json['brush'], 'brush_dip');
       expect(Stroke.fromJson(json), _stroke());
       expect(_stroke(), isNot(_stroke(brush: null)));
-      expect(_stroke().withSeq(4).brush, 'brush_dashes');
+      expect(_stroke().withSeq(4).brush, 'brush_dip');
     });
 
     test('a plain one is sent as before', () {
@@ -77,14 +80,14 @@ void main() {
       expect(_stroke(tool: StrokeTool.eraser).brush, isNull);
     });
 
-    test('a brush of a newer version is kept, and drawn as a pen', () {
+    test('a brush of a newer version is kept, and drawn as a pen', () async {
       final stroke = Stroke.fromJson(
         _wire(_stroke(brush: 'brush_of_tomorrow').toJson()),
       );
       expect(stroke.brush, 'brush_of_tomorrow');
       expect(
-        strokePath(stroke).getBounds(),
-        strokePath(_stroke(brush: null)).getBounds(),
+        await _strokePixels(stroke),
+        await _strokePixels(_stroke(brush: null)),
       );
       expect(
         Stroke.fromJson({..._stroke().toJson(), 'brush': 7}).brush,
@@ -106,19 +109,25 @@ void main() {
       }
     });
 
-    testWidgets('and draws the line a pen draws', (tester) async {
-      final read = old.Stroke.fromJson(_wire(_stroke().toJson()));
-      final paint = strokePaint(StrokeTool.pen, read.color);
-      await tester.runAsync(() async {
-        final onOldPhone = await _pixels(
-          strokeOutlinePath(read.points, read.width),
-          paint,
+    test('and draws the line a pen draws', () async {
+      await BrushStamps.load();
+      for (final brush in StrokeBrush.values) {
+        final read = old.Stroke.fromJson(
+          _wire(_stroke(brush: brush.id).toJson()),
         );
-        final pen = await _pixels(strokePath(_stroke(brush: null)), paint);
-        final brush = await _pixels(strokePath(_stroke()), paint);
-        expect(onOldPhone, pen);
-        expect(brush, isNot(pen));
-      });
+        final onOldPhone = await _pixels(
+          (canvas) => canvas.drawPath(
+            strokeOutlinePath(read.points, read.width),
+            strokePaint(StrokeTool.pen, read.color),
+          ),
+        );
+        expect(onOldPhone, await _strokePixels(_stroke(brush: null)));
+        expect(
+          await _strokePixels(_stroke(brush: brush.id)),
+          isNot(onOldPhone),
+          reason: brush.id,
+        );
+      }
     });
 
     test('a new tool would have kept it from opening the board', () {
@@ -129,35 +138,6 @@ void main() {
     });
   });
 
-  group('the shape of a brush', () {
-    test('stays around the line, also for a dot', () {
-      for (final brush in StrokeBrush.values) {
-        for (final (points, line) in [
-          (_points, const Rect.fromLTRB(100, 100, 420, 260)),
-          (const [50.0, 60.0], const Rect.fromLTRB(50, 60, 50, 60)),
-          (const [50.0, 60.0, 50.0, 60.0], const Rect.fromLTRB(50, 60, 50, 60)),
-        ]) {
-          final bounds = brushPath(brush, points, 12).getBounds();
-          expect(bounds.isEmpty, isFalse, reason: '${brush.name} $points');
-          expect(bounds.isFinite, isTrue);
-          final around = line.inflate(12);
-          expect(around.expandToInclude(bounds), around, reason: brush.name);
-        }
-      }
-    });
-
-    test('an endless line has a limited number of marks', () {
-      final zigzag = [
-        for (var i = 0; i < 2000; i++) ...[i.isEven ? 0.0 : 1080.0, i * 0.7],
-      ];
-      final time = Stopwatch()..start();
-      for (final brush in StrokeBrush.values) {
-        brushPath(brush, zigzag, 1);
-      }
-      expect(time.elapsed, lessThan(const Duration(seconds: 5)));
-    });
-  });
-
   group('live', () {
     test('the brush is sent, and makes the strokes its author saves', () {
       const begin = StrokeBeginMessage(
@@ -165,7 +145,7 @@ void main() {
         tool: StrokeTool.pen,
         color: ui.Color(0xFFF07C9B),
         width: 12,
-        brush: 'brush_dashes',
+        brush: 'brush_dip',
       );
       LiveMessage receive(LiveMessage message) => LiveEnvelope.decode(
         message.event,
@@ -178,9 +158,9 @@ void main() {
           'u-1',
           const StrokePointsMessage(id: _id, index: 0, points: _points),
         );
-      expect(book[_id]!.brush, 'brush_dashes');
+      expect(book[_id]!.brush, 'brush_dip');
       final pieces = book.end('u-1', StrokeEndMessage(id: _id, count: 4))!;
-      expect(pieces.single.brush, 'brush_dashes');
+      expect(pieces.single.brush, 'brush_dip');
 
       final whole =
           receive(StrokesAddMessage([_stroke()])) as StrokesAddMessage;
@@ -244,16 +224,16 @@ void main() {
       expect(find.text('Achievement: Ten rounds'), findsOneWidget);
       expect(
         tester.getSemantics(
-          find.bySemanticsLabel('Beads, locked. Reach level 5'),
+          find.bySemanticsLabel('Pencil, locked. Reach level 5'),
         ),
         matchesSemantics(
-          label: 'Beads, locked. Reach level 5',
+          label: 'Pencil, locked. Reach level 5',
           isButton: true,
           hasEnabledState: true,
           hasSelectedState: true,
         ),
       );
-      await tester.tap(find.text('Beads'));
+      await tester.tap(find.text('Pencil'));
       await tester.pumpAndSettle();
       expect(canvas.brush, isNull);
       semantics.dispose();
@@ -263,11 +243,11 @@ void main() {
       final semantics = tester.ensureSemantics();
       final canvas = await openRoom(tester);
       await tapPen(tester);
-      await tester.tap(find.text('Dashes'));
+      await tester.tap(find.text('Dip pen'));
       await tester.pumpAndSettle();
       expect(find.byType(BrushPanel), findsNothing);
-      expect(canvas.brush, 'brush_dashes');
-      expect(find.bySemanticsLabel('Pen, Dashes'), findsOneWidget);
+      expect(canvas.brush, 'brush_dip');
+      expect(find.bySemanticsLabel('Pen, Dip pen'), findsOneWidget);
       semantics.dispose();
 
       Future<void> draw(double dy) async {
@@ -285,16 +265,16 @@ void main() {
       await draw(80);
       expect(
         [for (final s in canvas.document.unsaved) s.brush],
-        ['brush_dashes', null, null],
+        ['brush_dip', null, null],
       );
       await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
-      expect(strokes.saved(boardId).first.brush, 'brush_dashes');
+      expect(strokes.saved(boardId).first.brush, 'brush_dip');
     });
 
     testWidgets('undo and redo keep the brush', (tester) async {
       final canvas = await openRoom(tester);
-      canvas.setBrush('brush_dashes');
+      canvas.setBrush('brush_dip');
       await tester.dragFrom(
         tester.getCenter(find.byType(DrawingCanvas)),
         const Offset(80, 40),
@@ -303,7 +283,7 @@ void main() {
         ..undo()
         ..redo();
       await tester.pumpAndSettle();
-      expect(canvas.document.unsaved.single.brush, 'brush_dashes');
+      expect(canvas.document.unsaved.single.brush, 'brush_dip');
     });
 
     testWidgets('guests have the plain pen only', (tester) async {

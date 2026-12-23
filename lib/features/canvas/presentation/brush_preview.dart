@@ -1,10 +1,12 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../domain/stroke.dart';
-import '../rendering/stroke_geometry.dart';
+import '../rendering/brush_stamps.dart';
+import '../rendering/stroke_painting.dart';
 
 /// A wave drawn with a brush; a plain line without one.
 class BrushPreview extends StatelessWidget {
@@ -20,14 +22,18 @@ class BrushPreview extends StatelessWidget {
   final Size size;
 
   @override
-  Widget build(BuildContext context) => CustomPaint(
-    size: size,
-    painter: _BrushPreviewPainter(brush: brush, color: color),
-  );
+  Widget build(BuildContext context) {
+    unawaited(BrushStamps.load());
+    return CustomPaint(
+      size: size,
+      painter: _BrushPreviewPainter(brush: brush, color: color),
+    );
+  }
 }
 
 class _BrushPreviewPainter extends CustomPainter {
-  const _BrushPreviewPainter({required this.brush, required this.color});
+  _BrushPreviewPainter({required this.brush, required this.color})
+    : super(repaint: BrushStamps.ready);
 
   final String? brush;
   final Color color;
@@ -36,19 +42,22 @@ class _BrushPreviewPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     const steps = 24;
     final width = size.height * 0.26;
-    canvas.drawPath(
-      inkPath(
-        [
+    paintStroke(
+      canvas,
+      Stroke(
+        id: '',
+        tool: StrokeTool.pen,
+        color: color,
+        width: width,
+        points: [
           for (var i = 0; i <= steps; i++) ...[
             width + (size.width - 2 * width) * i / steps,
             size.height / 2 +
                 math.sin(i / steps * 2 * math.pi) * (size.height * 0.3),
           ],
         ],
-        width,
         brush: brush,
       ),
-      strokePaint(StrokeTool.pen, color),
     );
   }
 

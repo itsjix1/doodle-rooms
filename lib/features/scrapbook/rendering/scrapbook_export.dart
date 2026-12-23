@@ -3,7 +3,7 @@ import 'dart:ui' as ui;
 
 import '../../canvas/domain/canvas_space.dart';
 import '../../canvas/domain/stroke.dart';
-import '../../canvas/rendering/stroke_geometry.dart';
+import '../../canvas/rendering/ink_renderer.dart';
 import '../domain/board_item.dart';
 import 'item_painting.dart';
 
@@ -22,6 +22,7 @@ Future<Uint8List> renderScrapbookPng({
 }) async {
   final images = <String, ui.Image>{};
   final painting = ItemPainting();
+  ui.Image? ink;
   ui.Image? result;
   try {
     for (final item in items) {
@@ -43,18 +44,7 @@ Future<Uint8List> renderScrapbookPng({
       )
       // Its own layer, so the eraser clears ink and not the paper.
       ..saveLayer(CanvasSpace.bounds, ui.Paint());
-    final busy = Stopwatch()..start();
-    for (final stroke in strokes) {
-      // Thousands of outlines take a while: let frames through in between.
-      if (busy.elapsedMilliseconds >= 8) {
-        await Future<void>.delayed(Duration.zero);
-        busy.reset();
-      }
-      canvas.drawPath(
-        strokePath(stroke),
-        strokePaint(stroke.tool, stroke.color),
-      );
-    }
+    ink = await paintInk(canvas, strokes, scale: scale);
     canvas.restore();
     for (final item in items) {
       painting.paint(
@@ -80,6 +70,7 @@ Future<Uint8List> renderScrapbookPng({
     final data = await result.toByteData(format: ui.ImageByteFormat.png);
     return data!.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
   } finally {
+    ink?.dispose();
     result?.dispose();
     painting.clear();
     for (final image in images.values) {

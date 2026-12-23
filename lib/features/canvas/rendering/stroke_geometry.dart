@@ -3,8 +3,6 @@ import 'dart:ui';
 import 'package:perfect_freehand/perfect_freehand.dart';
 
 import '../domain/stroke.dart';
-import '../domain/stroke_brush.dart';
-import 'brush_geometry.dart';
 
 /// Opacity of marker ink.
 const double kMarkerOpacity = 0.45;
@@ -68,22 +66,6 @@ Path _pathFromOutline(List<Offset> outline) {
   path.close();
   return path;
 }
-
-/// The outline of a finished [stroke].
-Path strokePath(Stroke stroke) =>
-    inkPath(stroke.points, stroke.width, brush: stroke.brush);
-
-/// The outline of a stroke of the brush named [brush]: a plain line without
-/// one, or when this version does not know it.
-Path inkPath(
-  List<double> points,
-  double width, {
-  String? brush,
-  bool complete = true,
-}) => switch (StrokeBrush.byId(brush)) {
-  final brush? => brushPath(brush, points, width, complete: complete),
-  null => strokeOutlinePath(points, width, complete: complete),
-};
 
 /// Paint for a stroke's outline. The eraser clears the ink layer it is
 /// drawn on (the paper is painted outside that layer, so it stays).

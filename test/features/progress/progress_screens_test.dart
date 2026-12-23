@@ -5,6 +5,7 @@ import 'package:doodle_rooms/features/avatar/rendering/avatar_frames.dart';
 import 'package:doodle_rooms/features/boards/domain/board.dart';
 import 'package:doodle_rooms/features/boards/domain/board_failure.dart';
 import 'package:doodle_rooms/features/boards/presentation/widgets/member_avatar.dart';
+import 'package:doodle_rooms/features/canvas/presentation/brush_preview.dart';
 import 'package:doodle_rooms/features/community/domain/post.dart';
 import 'package:doodle_rooms/features/community/presentation/community_messages.dart';
 import 'package:doodle_rooms/features/community/presentation/widgets/post_card.dart';
@@ -177,6 +178,35 @@ void main() {
               .opacity,
           opacity,
         );
+      }
+    });
+
+    testWidgets('brushes are shown as they draw, with how to unlock them', (
+      tester,
+    ) async {
+      progress.unlockReward('brush_dip');
+      await open(tester, AppRoutes.rewards);
+      for (final (id, name, opacity, unlock) in [
+        ('brush_dip', 'Dip pen', 1.0, null),
+        ('brush_pencil', 'Pencil', 0.4, 'Reach level 5'),
+        ('brush_dip_soft', 'Soft dip pen', 0.4, 'Achievement: Ten rounds'),
+        ('brush_spray', 'Airbrush', 0.4, 'Reach level 8'),
+        ('brush_stars', 'Stars', 0.4, 'Reach level 12'),
+      ]) {
+        final tile = find.byKey(ValueKey(id));
+        await scrollTo(tester, tile);
+        Finder inTile(Finder finder) =>
+            find.descendant(of: tile, matching: finder);
+        expect(
+          tester.widget<BrushPreview>(inTile(find.byType(BrushPreview))).brush,
+          id,
+        );
+        expect(inTile(find.text(name)), findsOneWidget);
+        expect(
+          tester.widget<Opacity>(inTile(find.byType(Opacity))).opacity,
+          opacity,
+        );
+        if (unlock != null) expect(inTile(find.text(unlock)), findsOneWidget);
       }
     });
 

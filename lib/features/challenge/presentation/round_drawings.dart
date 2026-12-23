@@ -1,5 +1,4 @@
 import 'dart:typed_data';
-import 'dart:ui' as ui;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,9 +9,8 @@ import '../../../core/widgets/pill_label.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../boards/presentation/board_messages.dart';
 import '../../boards/presentation/widgets/member_avatar.dart';
-import '../../canvas/domain/canvas_space.dart';
 import '../../canvas/domain/stroke.dart';
-import '../../canvas/rendering/stroke_geometry.dart';
+import '../../canvas/presentation/paper_drawing.dart';
 import '../../community/domain/post.dart' show WorkRef;
 import '../../community/presentation/widgets/publish_work_button.dart';
 import '../../scrapbook/application/scrapbook_providers.dart';
@@ -409,19 +407,7 @@ class DrawingViewer extends StatelessWidget {
         child: Column(
           children: [
             Expanded(
-              child: InteractiveViewer(
-                maxScale: CanvasSpace.maxZoom,
-                child: Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Semantics(
-                      image: true,
-                      label: title,
-                      child: PaperDrawing(strokes: strokes),
-                    ),
-                  ),
-                ),
-              ),
+              child: ZoomablePaper(strokes: strokes, label: title),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
@@ -437,80 +423,6 @@ class DrawingViewer extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Finished strokes on white paper, as large as there is room.
-class PaperDrawing extends StatefulWidget {
-  const PaperDrawing({super.key, required this.strokes});
-
-  final List<Stroke> strokes;
-
-  @override
-  State<PaperDrawing> createState() => _PaperDrawingState();
-}
-
-class _PaperDrawingState extends State<PaperDrawing> {
-  late ui.Picture _picture = _record();
-
-  ui.Picture _record() {
-    final recorder = ui.PictureRecorder();
-    final canvas = ui.Canvas(recorder)
-      ..clipRect(CanvasSpace.bounds)
-      ..drawRect(CanvasSpace.bounds, ui.Paint()..color = AppColors.white)
-      // Its own layer, so the eraser clears ink and not the paper.
-      ..saveLayer(CanvasSpace.bounds, ui.Paint());
-    for (final stroke in widget.strokes) {
-      canvas.drawPath(
-        strokePath(stroke),
-        strokePaint(stroke.tool, stroke.color),
-      );
-    }
-    canvas.restore();
-    return recorder.endRecording();
-  }
-
-  @override
-  void didUpdateWidget(PaperDrawing oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (identical(oldWidget.strokes, widget.strokes)) return;
-    final old = _picture;
-    _picture = _record();
-    // The last frame may still use it.
-    WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
-  }
-
-  @override
-  void dispose() {
-    _picture.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => AspectRatio(
-    aspectRatio: CanvasSpace.width / CanvasSpace.height,
-    child: RepaintBoundary(
-      child: CustomPaint(painter: _PicturePainter(_picture)),
-    ),
-  );
-}
-
-class _PicturePainter extends CustomPainter {
-  const _PicturePainter(this.picture);
-
-  final ui.Picture picture;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas
-      ..save()
-      ..scale(size.width / CanvasSpace.width)
-      ..drawPicture(picture)
-      ..restore();
-  }
-
-  @override
-  bool shouldRepaint(_PicturePainter oldDelegate) =>
-      oldDelegate.picture != picture;
 }
 
 /// Chooses a badge for [drawing]. Each can be given once in a round.

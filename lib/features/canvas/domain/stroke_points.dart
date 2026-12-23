@@ -3,6 +3,7 @@ import 'dart:ui';
 
 import 'canvas_space.dart';
 import 'stroke.dart';
+import 'stroke_brush.dart';
 
 /// Default Ramer–Douglas–Peucker tolerance, in logical canvas units: points
 /// closer than this to the simplified line are dropped. Half a unit is
@@ -147,10 +148,114 @@ List<List<double>> prepareStrokePoints(
   return pieces;
 }
 
+/// The points of a stroke of a brush that follows its line (see
+/// [StrokeBrush.followsLine]), simplified while it is being drawn.
+///
+/// [simplifyPoints] over a whole line could drop any point once the finger
+/// lifts, and every grain after it would move. Here the raw points are
+/// simplified in blocks: those of a full block are [fixed], and only the
+/// [tail] still changes. What is saved is what was on screen.
+///
+/// A line that gets longer than [maxValues] is not split, which would show as
+/// a thin gap. All of it is simplified more instead, as often as needed; that
+/// is a new [revision].
+class BrushPoints {
+  BrushPoints({
+    this.canvas = CanvasSpace.size,
+    this.maxValues = CanvasSpace.maxPointValues,
+  }) : assert(maxValues >= 4 && maxValues.isEven);
+
+  /// What is saved for the finished line through [raw].
+  static List<double> prepare(
+    List<double> raw, {
+    Size canvas = CanvasSpace.size,
+    int maxValues = CanvasSpace.maxPointValues,
+  }) {
+    final points = BrushPoints(canvas: canvas, maxValues: maxValues)
+      ..update(raw);
+    return [...points.fixed, ...points.tail];
+  }
+
+  static const int _blockPoints = 32;
+
+  final Size canvas;
+  final int maxValues;
+
+  /// Points that stay as they are while the line grows.
+  final List<double> fixed = [];
+
+  /// The points after [fixed], up to the finger.
+  List<double> tail = const [];
+
+  /// Changes when [fixed] was made again from the start.
+  int get revision => _level;
+  int _level = 0;
+
+  /// The raw point the last block ended at.
+  int _anchor = 0;
+
+  /// Takes in what was added to [raw], the points of the line so far.
+  void update(List<double> raw) {
+    assert(raw.length >= 2 && raw.length.isEven);
+    while (true) {
+      final block = _blockPoints << _level;
+      if (fixed.isEmpty) _add(fixed, _clamped(raw, 0, 0));
+      final last = raw.length ~/ 2 - 1;
+      while (last - _anchor >= block) {
+        _add(fixed, _simplified(raw, _anchor, _anchor + block));
+        _anchor += block;
+      }
+      tail = [];
+      if (last > _anchor) {
+        _add(tail, _simplified(raw, _anchor, last), after: fixed);
+      }
+      if (fixed.length + tail.length <= maxValues) return;
+      _level++;
+      _anchor = 0;
+      fixed.clear();
+    }
+  }
+
+  List<double> _simplified(List<double> raw, int from, int to) =>
+      simplifyPoints(
+        _clamped(raw, from, to),
+        tolerance: kSimplifyTolerance * math.pow(1.5, _level),
+      );
+
+  List<double> _clamped(List<double> raw, int from, int to) {
+    const m = CanvasSpace.margin;
+    return [
+      for (var i = from; i <= to; i++) ...[
+        raw[i * 2].clamp(-m, canvas.width + m),
+        raw[i * 2 + 1].clamp(-m, canvas.height + m),
+      ],
+    ];
+  }
+
+  /// Adds [points] to [list], rounded and without repeated ones.
+  static void _add(
+    List<double> list,
+    List<double> points, {
+    List<double>? after,
+  }) {
+    for (var i = 0; i < points.length; i += 2) {
+      final x = roundToTenth(points[i]);
+      final y = roundToTenth(points[i + 1]);
+      final before = list.isEmpty ? after ?? list : list;
+      final n = before.length;
+      if (n >= 2 && before[n - 2] == x && before[n - 1] == y) continue;
+      list
+        ..add(x)
+        ..add(y);
+    }
+  }
+}
+
 /// The strokes saved for a line drawn through [points] (raw, one
 /// decimal): prepared with [prepareStrokePoints], the first piece keeping
 /// [id] and the others (a very long line is split) getting ids from
-/// [newId]. Every device turns the same points into the same strokes.
+/// [newId]; or a single one prepared with [BrushPoints]. Every device turns
+/// the same points into the same strokes.
 List<Stroke> strokesFromPoints({
   required String id,
   required StrokeTool tool,
@@ -162,7 +267,11 @@ List<Stroke> strokesFromPoints({
   Size canvas = CanvasSpace.size,
 }) {
   final normalized = normalizeStrokeWidth(width);
-  final pieces = prepareStrokePoints(points, canvas: canvas);
+  final whole =
+      tool == StrokeTool.pen && (StrokeBrush.byId(brush)?.followsLine ?? false);
+  final pieces = whole
+      ? [BrushPoints.prepare(points, canvas: canvas)]
+      : prepareStrokePoints(points, canvas: canvas);
   return [
     for (var i = 0; i < pieces.length; i++)
       Stroke(

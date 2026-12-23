@@ -396,7 +396,7 @@ class _PenButtonState extends ConsumerState<_PenButton> {
           child: _BarButton(
             label: brush == null
                 ? l10n.toolPen
-                : l10n.toolPenWithBrush(l10n.textOf(brush.name)),
+                : l10n.toolPenWithBrush(l10n.rewardName(brush)),
             selected: inUse,
             onPressed: () {
               if (inUse && rewards.isNotEmpty) {
@@ -473,7 +473,7 @@ class BrushPanel extends ConsumerWidget {
                 _BrushTile(
                   key: ValueKey(reward.id),
                   brush: reward.id,
-                  name: l10n.textOf(reward.name),
+                  name: l10n.rewardName(reward),
                   selected: controller.brush == reward.id,
                   locked: reward.unlocked
                       ? null

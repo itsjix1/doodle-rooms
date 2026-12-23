@@ -11,6 +11,7 @@ import 'package:doodle_rooms/features/challenge/domain/challenge.dart';
 import 'package:doodle_rooms/features/challenge/presentation/drawing_view.dart';
 import 'package:doodle_rooms/features/challenge/presentation/picking_view.dart';
 import 'package:doodle_rooms/features/challenge/presentation/reveal_view.dart';
+import 'package:doodle_rooms/features/canvas/presentation/paper_drawing.dart';
 import 'package:doodle_rooms/features/challenge/presentation/round_drawings.dart';
 import 'package:doodle_rooms/features/challenge/presentation/rounds_view.dart';
 import 'package:doodle_rooms/features/live/application/live_diagnostics.dart';

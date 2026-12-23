@@ -3,7 +3,6 @@ import 'package:flutter/rendering.dart';
 
 import '../application/canvas_controller.dart';
 import 'ink_cache.dart';
-import 'stroke_geometry.dart';
 
 /// Paints the paper, the cached ink, the strokes other members are drawing
 /// and the stroke under the finger.
@@ -17,7 +16,9 @@ class CanvasPainter extends CustomPainter {
     required this.devicePixelRatio,
     this.paperColor = const Color(0xFFFFFFFF),
     this.shadowColor = const Color(0x1A1E1E24),
-  }) : super(repaint: Listenable.merge([controller, controller.paintSignal]));
+  }) : super(
+         repaint: Listenable.merge([controller, controller.paintSignal, cache]),
+       );
 
   final CanvasController controller;
   final InkCache cache;
@@ -56,38 +57,13 @@ class CanvasPainter extends CustomPainter {
 
     // Strokes in progress go on top, in the same layer, so a live eraser
     // clears the ink under it just like it will once it is saved.
-    final remote = controller.remoteActive;
-    cache.retainLive(remote.map((s) => s.id));
-    final active = controller.activeStroke;
-    if (remote.isNotEmpty || active != null) {
-      canvas
-        ..save()
-        ..translate(viewport.canvasRect.left, viewport.canvasRect.top)
-        ..scale(viewport.scale);
-      for (final stroke in remote) {
-        canvas.drawPath(
-          cache.liveOutline(
-            stroke.id,
-            stroke.points,
-            stroke.width,
-            brush: stroke.brush,
-          ),
-          strokePaint(stroke.tool, stroke.color),
-        );
-      }
-      if (active != null) {
-        canvas.drawPath(
-          inkPath(
-            active.points,
-            active.width,
-            brush: active.brush,
-            complete: false,
-          ),
-          strokePaint(active.tool, active.color),
-        );
-      }
-      canvas.restore();
-    }
+    cache.paintLive(
+      canvas,
+      [...controller.remoteActive, ?controller.activeStroke],
+      viewport,
+      devicePixelRatio,
+      isMoving: controller.isTransforming,
+    );
     canvas
       ..restore()
       ..restore();

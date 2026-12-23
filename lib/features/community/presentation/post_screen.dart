@@ -6,10 +6,9 @@ import '../../../core/widgets/placeholder_view.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../boards/domain/board_failure.dart';
 import '../../boards/presentation/board_messages.dart';
-import '../../canvas/domain/canvas_space.dart';
+import '../../canvas/presentation/paper_drawing.dart';
 import '../../challenge/domain/challenge.dart' show PromptMood;
 import '../../challenge/presentation/challenge_widgets.dart';
-import '../../challenge/presentation/round_drawings.dart' show PaperDrawing;
 import '../application/community_providers.dart';
 import '../domain/post.dart';
 import 'community_messages.dart';
@@ -114,20 +113,11 @@ class _Drawing extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final strokes = ref.watch(postStrokesProvider(post.id));
     if (strokes.value case final strokes?) {
-      return InteractiveViewer(
-        maxScale: CanvasSpace.maxZoom,
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Semantics(
-              image: true,
-              label: l10n.communityPostLabel(
-                l10n.postKindName(post.kind),
-                l10n.artistsOf(post),
-              ),
-              child: PaperDrawing(strokes: strokes),
-            ),
-          ),
+      return ZoomablePaper(
+        strokes: strokes,
+        label: l10n.communityPostLabel(
+          l10n.postKindName(post.kind),
+          l10n.artistsOf(post),
         ),
       );
     }

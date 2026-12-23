@@ -43,6 +43,10 @@ Future<_Pixels> _render(
     cache: inkCache,
     devicePixelRatio: 1,
   );
+  // As many frames as the ink needs.
+  do {
+    painter.paint(Canvas(ui.PictureRecorder()), size);
+  } while (inkCache.isBusy);
   final recorder = ui.PictureRecorder();
   final canvas = Canvas(recorder)
     // The app background around the paper.
@@ -189,7 +193,7 @@ void main() {
     expect(pixels.at(300, 180), _closeTo(_paper));
   });
 
-  testWidgets('committed strokes are rasterized once, not per frame', (
+  testWidgets('strokes are painted into the cache once, not per frame', (
     tester,
   ) async {
     final document = DrawingDocument()
@@ -209,7 +213,7 @@ void main() {
     addTearDown(cache.dispose);
 
     await _render(tester, controller, cache: cache);
-    expect(cache.committedRasterCount, 1);
+    expect(cache.paintedStrokes, 50);
 
     // New unsaved strokes and the stroke under the finger reuse it.
     document.add(_stroke('u1', StrokeTool.pen, [10, 10, 500, 500], width: 6));
@@ -218,16 +222,16 @@ void main() {
       ..strokeUpdate(const Offset(100, 100));
     await _render(tester, controller, cache: cache);
     await _render(tester, controller, cache: cache);
-    expect(cache.committedRasterCount, 1);
+    expect(cache.paintedStrokes, 51);
 
-    // Saving adds to the committed strokes: rasterized again.
+    // Saving changes nothing in the picture.
     document.markSaved({'u1': 51});
     await _render(tester, controller, cache: cache);
-    expect(cache.committedRasterCount, 2);
+    expect(cache.paintedStrokes, 51);
 
-    // So does a new size.
+    // A new size does.
     await _render(tester, controller, cache: cache, size: const Size(300, 400));
-    expect(cache.committedRasterCount, 3);
+    expect(cache.paintedStrokes, 102);
   });
 
   group('other members\' strokes', () {
