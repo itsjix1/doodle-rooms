@@ -149,7 +149,7 @@ go_router has one redirect function that depends only on the auth state. It send
 
 A drawing is an append-only log of vector strokes, not an image. Points are stored in logical units on a 1080 x 1440 canvas, so a board looks the same on every screen. The client generates the stroke IDs and the server assigns the order (`seq`). Saved strokes never change, so loading is a paged read by `seq`.
 
-A pen stroke can have a `brush`, such as dashes or stars. It is an extra key next to `tool: "pen"`, so versions that do not know it draw a plain pen line. The server refuses a brush its author has not unlocked.
+A pen stroke can have a `brush`, such as a pencil or an airbrush. It is an extra key next to `tool: "pen"`, so versions that do not know it draw a plain pen line. The server refuses a brush its author has not unlocked.
 
 ### Realtime protocol
 
@@ -325,7 +325,8 @@ The live channel, presence and voice belong to the room, not to what it shows. T
 
 - **Vectors instead of pixels.** Strokes stay small to send and sharp at any zoom. Ramer–Douglas–Peucker simplification removes points that would not be visible.
 - **IDs made on the client.** Retrying a save after a lost response cannot duplicate strokes, and duplicates from any realtime path are ignored by ID.
-- **Two-layer rendering.** Finished strokes are cached as an image and only the active ones are painted each frame. When zoomed in, the visible part is rendered again at full resolution.
+- **Two-layer rendering.** Finished strokes are cached as an image and only the active ones are painted each frame. When zoomed in, the visible part is rendered again at full resolution. New strokes are added to the image, and a drawing with many textured strokes is painted over several frames, so the screen never waits for it.
+- **One function paints every stroke.** The canvas, previews, published drawings and exports all use `paintStroke`. The texture of the pencil and the airbrush comes from a random generator seeded with the first point of the stroke, so it is the same on every device and nothing about it is saved.
 - **The database is the authority.** Seat limits, votes, roles and rate limits are enforced in Postgres, so a modified client cannot get around them.
 - **Published works are references to strokes.** The gallery needs no image storage, and withdrawing a drawing really removes it.
 - **Photos are uploaded before they are announced.** Nobody sees an item whose file is missing, and an upload that never becomes an item is cleaned up.
@@ -364,8 +365,8 @@ Please report security problems to [jixcontact1@gmail.com](mailto:jixcontact1@gm
 
 | Suite | Tests | Covers |
 | --- | ---: | --- |
-| Flutter | 1002 | Domain rules, repositories, avatars, levels and rewards, account editing, photo processing, live, scrapbook, challenge and voice sessions, publishing, reactions and reports, the idea of the day, weekly events, friends, the search for people and invites (with randomized games of several members on bad connections), and whole-app widget flows with fake backends |
-| Migrations ([PGlite](https://pglite.dev)) | 466 | Applies the real migrations to an in-process Postgres with stubbed `auth` and `storage` schemas, and tests board codes, scrapbook items and limits, every phase of a challenge round, the privacy of versus drawings, badges, what can be published and by whom, anonymity, withdrawals, feeds, reports and moderation, avatars, username changes, the storage policies, media cleanup, account deletion, hiding boards, the vote to delete a board and what goes with it, the join limit, XP and its daily caps, achievements, rewards and brushes, the names and pictures of the frames, the idea of the day and its order, week boundaries, event XP, every rule and limit of friends, blocks and invites, who the search finds and what it shows of them, the titles of posts, the answers version 1.3.1 expects, who gets voice, and the voice kick checks |
+| Flutter | 1041 | Domain rules, repositories, the brushes and how they are painted, avatars, levels and rewards, account editing, photo processing, live, scrapbook, challenge and voice sessions, publishing, reactions and reports, the idea of the day, weekly events, friends, the search for people and invites (with randomized games of several members on bad connections), and whole-app widget flows with fake backends |
+| Migrations ([PGlite](https://pglite.dev)) | 474 | Applies the real migrations to an in-process Postgres with stubbed `auth` and `storage` schemas, and tests board codes, scrapbook items and limits, every phase of a challenge round, the privacy of versus drawings, badges, what can be published and by whom, anonymity, withdrawals, feeds, reports and moderation, avatars, username changes, the storage policies, media cleanup, account deletion, hiding boards, the vote to delete a board and what goes with it, the join limit, XP and its daily caps, achievements, rewards and brushes, the names and pictures of the frames, the idea of the day and its order, week boundaries, event XP, every rule and limit of friends, blocks and invites, who the search finds and what it shows of them, the titles of posts, the answers version 1.3.1 expects, who gets voice, and the voice kick checks |
 | Edge Functions (Deno) | 30 | `voice-token`: request checks, error mapping, the permissions inside the token, and removing people from voice. `media-cleanup`: the secret, batches and failures |
 
 ```bash
@@ -438,6 +439,7 @@ Run the files in `supabase/migrations` in file name order, in the SQL editor or 
 40. `friend_search` (adds the extensions `pg_trgm` and `fuzzystrmatch` in the schema `extensions`)
 41. `post_titles`
 42. `avatar_frames`
+43. `new_brushes`
 
 ### 3. Authentication
 
