@@ -6,6 +6,8 @@
 // storage schemas. PGlite has a single connection, so locking between
 // concurrent users is not covered.
 import { PGlite } from '@electric-sql/pglite';
+import { fuzzystrmatch } from '@electric-sql/pglite/contrib/fuzzystrmatch';
+import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm';
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -33,6 +35,9 @@ const supabaseStub = `
   create function auth.uid() returns uuid language sql stable as $$
     select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
   $$;
+
+  create schema extensions;
+  grant usage on schema extensions to anon, authenticated, service_role;
 
   create schema realtime;
   create table realtime.messages (
@@ -145,7 +150,9 @@ export class TestDatabase {
    */
   static async create({ before } = {}) {
     const database = new TestDatabase();
-    database.#db = await PGlite.create();
+    database.#db = await PGlite.create({
+      extensions: { fuzzystrmatch, pg_trgm },
+    });
     await database.#db.exec(supabaseStub);
     database.#pending = readdirSync(migrationsDir)
       .filter((file) => file.endsWith('.sql') && !skipped.test(file))

@@ -178,7 +178,7 @@ test('every new table is closed, and every new function is pinned down', async (
   const added = (await tables(now)).filter((t) => !known.has(t.name));
   assert.deepEqual(added.map((t) => t.name).sort(), [
     'board_ideas', 'board_invites', 'board_removals', 'daily_ideas', 'event_themes',
-    'friend_requests', 'friendships', 'user_blocks', 'username_lookups', 'weekly_events',
+    'friend_requests', 'friend_searches', 'friendships', 'user_blocks', 'username_lookups', 'weekly_events',
   ]);
   for (const t of added) assert.deepEqual([t.rls, t.open], [true, false], t.name);
 
@@ -188,7 +188,7 @@ test('every new table is closed, and every new function is pinned down', async (
        and (
          not coalesce(p.proconfig, '{}') @> array['search_path=""']
          or (has_function_privilege('authenticated', p.oid, 'execute') and not p.prosecdef
-             and p.proname not in ('board_id_from_topic', 'board_id_from_media_path'))
+             and p.proname not in ('board_id_from_topic', 'board_id_from_media_path', 'search_text'))
        )`,
   );
   assert.deepEqual(loose, []);
