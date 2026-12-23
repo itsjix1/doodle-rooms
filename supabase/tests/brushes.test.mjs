@@ -38,16 +38,16 @@ test('a brush is saved only when its author unlocked it', async () => {
   const [sara, omar] = [await newUser(), await newUser()];
   const board = await db.createBoard(sara);
   await db.join(omar, board, { order: 1 });
-  const stroke = withBrush('brush_dashes');
+  const stroke = withBrush('brush_dip');
   await fails(save(sara, board, [stroke]), 'brush_locked');
   await giveXp(sara, 50);
   await save(sara, board, [stroke]);
   // What one member unlocked is not for the others.
-  await fails(save(omar, board, [withBrush('brush_dashes')]), 'brush_locked');
+  await fails(save(omar, board, [withBrush('brush_dip')]), 'brush_locked');
 
   const [saved] = await read(omar, board);
   assert.equal(saved.tool, 'pen');
-  assert.equal(saved.brush, 'brush_dashes');
+  assert.equal(saved.brush, 'brush_dip');
 });
 
 test('a locked brush refuses the whole request', async () => {
@@ -63,14 +63,14 @@ test('a locked brush refuses the whole request', async () => {
 test('an achievement unlocks a brush too', async () => {
   const sara = await newUser();
   const board = await db.createBoard(sara);
-  await fails(save(sara, board, [withBrush('brush_ribbon')]), 'brush_locked');
+  await fails(save(sara, board, [withBrush('brush_dip_soft')]), 'brush_locked');
   await db.sql(
     `insert into public.xp_events (user_id, kind, source_key, amount)
      select $1, 'challenge_round', gen_random_uuid()::text, 0 from generate_series(1, 10)`,
     [sara],
   );
-  await save(sara, board, [withBrush('brush_ribbon')]);
-  assert.equal((await read(sara, board))[0].brush, 'brush_ribbon');
+  await save(sara, board, [withBrush('brush_dip_soft')]);
+  assert.equal((await read(sara, board))[0].brush, 'brush_dip_soft');
 });
 
 test('unknown and malformed brushes are refused', async () => {
@@ -84,9 +84,9 @@ test('unknown and malformed brushes are refused', async () => {
     withBrush('frame_pencil'),
     withBrush(''),
     withBrush(7),
-    withBrush({ id: 'brush_dashes' }),
-    withBrush('brush_dashes', { tool: 'marker' }),
-    withBrush('brush_dashes', { tool: 'eraser' }),
+    withBrush({ id: 'brush_dip' }),
+    withBrush('brush_dip', { tool: 'marker' }),
+    withBrush('brush_dip', { tool: 'eraser' }),
   ]) {
     await fails(save(sara, board, [stroke]), 'invalid_stroke');
   }
@@ -104,7 +104,7 @@ test('saving a stroke again changes nothing', async () => {
   const sara = await newUser();
   await giveXp(sara, 50);
   const board = await db.createBoard(sara);
-  const stroke = withBrush('brush_dashes');
+  const stroke = withBrush('brush_dip');
   const [first] = await save(sara, board, [stroke]);
   const [second] = await save(sara, board, [stroke]);
   assert.equal(second.seq, first.seq);
@@ -121,18 +121,18 @@ test('rounds and posts carry the brush as well', async () => {
   const saveRound = (userId) =>
     db.as(userId, 'select * from public.save_round_strokes($1, $2)', [
       round.id,
-      JSON.stringify([withBrush('brush_dashes')]),
+      JSON.stringify([withBrush('brush_dip')]),
     ]);
   await fails(saveRound(laila), 'brush_locked');
   await saveRound(admin);
-  assert.deepEqual((await db.roundStrokes(laila, round)).map((s) => s.brush), ['brush_dashes']);
+  assert.deepEqual((await db.roundStrokes(laila, round)).map((s) => s.brush), ['brush_dip']);
 
   const board = await db.createBoard(admin);
-  await save(admin, board, [withBrush('brush_dashes')]);
+  await save(admin, board, [withBrush('brush_dip')]);
   await db.finish(board);
   const post = await db.publish(admin, board);
   const [stroke] = await db.asGuest('select * from public.get_post_strokes($1)', [post]);
-  assert.equal(stroke.brush, 'brush_dashes');
+  assert.equal(stroke.brush, 'brush_dip');
   assert.equal(stroke.tool, 'pen');
 });
 
@@ -141,7 +141,7 @@ test('drawn avatars have no brushes', async () => {
   await giveXp(sara, 50);
   await assert.rejects(
     db.as(sara, `select public.set_avatar('drawn', null, $1)`, [
-      JSON.stringify([withBrush('brush_dashes')]),
+      JSON.stringify([withBrush('brush_dip')]),
     ]),
     { code: 'P0001' },
   );

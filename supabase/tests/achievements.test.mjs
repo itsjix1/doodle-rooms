@@ -111,12 +111,12 @@ test('levels unlock achievements and rewards', async () => {
   let mine = await progress(sara);
   assert.equal(mine.level, 4);
   assert.ok(!unlockedIds(mine).includes('level_5'));
-  assert.equal(mine.rewards.find((r) => r.id === 'brush_beads').unlocked, false);
+  assert.equal(mine.rewards.find((r) => r.id === 'brush_pencil').unlocked, false);
   await giveXp(sara, 1);
   mine = await progress(sara);
   assert.equal(mine.level, 5);
   assert.ok(unlockedIds(mine).includes('level_5'));
-  assert.equal(mine.rewards.find((r) => r.id === 'brush_beads').unlocked, true);
+  assert.equal(mine.rewards.find((r) => r.id === 'brush_pencil').unlocked, true);
 });
 
 // --- Telling the user once --------------------------------------------------
@@ -177,7 +177,7 @@ test('only what is unlocked can be worn', async () => {
 test('only frames and titles, as what they are', async () => {
   const sara = await newUser();
   await giveXp(sara, 10000);
-  await fails(equip(sara, 'brush', 'brush_dashes'), 'invalid_reward_kind');
+  await fails(equip(sara, 'brush', 'brush_dip'), 'invalid_reward_kind');
   await fails(equip(sara, null, 'frame_pencil'), 'invalid_reward_kind');
   await fails(equip(sara, 'frame', 'title_margins'), 'reward_not_found');
   await fails(equip(sara, 'frame', 'frame_nonsense'), 'reward_not_found');
