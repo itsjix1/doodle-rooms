@@ -72,7 +72,7 @@ The app in Arabic, its default language. It is also available in English.
 - **Community gallery**: publish finished drawings for everyone to see and react to. Names are hidden unless each artist shows their own, and any of them can withdraw the drawing at any time. No comments.
 - **Weekly event**: one theme a week that everyone can draw and publish to. No winners, no rankings.
 - **Idea of the day**: the same drawing idea for everyone, to draw alone or with others. No streaks and no reminders.
-- **Friends**: added by exact username or from a shared board, and invited to private boards. With silent blocking, and without online status, messages or contact access.
+- **Friends**: found by name or username, or added from a shared board, and invited to private boards. Who can be found by name is up to each user, and off until they agree. With silent blocking, and without online status, messages or contact access.
 - **Public boards** found through quick match.
 - **Finish by vote**: a board is finished when more than half of its members agree, and stays in their profiles.
 - **Drafts**: unsaved strokes survive closing the app or losing the connection.
@@ -125,7 +125,7 @@ lib/
     voice/         LiveKit room, microphone permission, voice controls
     community/     Gallery: feeds, weekly event, publishing, reactions, reports, the inbox
     ideas/         The idea of the day
-    friends/       Friends, requests, blocks, board invites
+    friends/       Friends, search, requests, blocks, board invites
     progress/      Levels, achievements, frames and titles, the toasts
     home/ profile/
   l10n/            ARB files and generated localizations
@@ -293,9 +293,10 @@ Neither needs a scheduled job, and both use UTC, so everyone sees the same one.
 
 ### Friends and blocks
 
+- **Search:** `search_users()` finds people who agreed to it (`profiles.discoverable`, null until they were asked), friends, and people with an open request to the caller. Anyone else comes up only for their exact username, and then only that username comes back. Case, tashkeel, tatweel and the variants of alef, taa marbuta and alef maqsura do not matter. Similar spellings are found with `pg_trgm` and, for short names, the edit distance of `fuzzystrmatch`. Typing sends nothing to anybody.
 - **No access to the tables:** `friendships`, `friend_requests`, `user_blocks` and `board_invites` have no client privileges at all. Everything goes through functions that take the user from the JWT.
-- **Silent by design:** declining leaves the request open for its sender, and asking again within 30 days looks sent but does not arrive. A blocked person gets `user_unavailable`, the same answer as for a username that does not exist.
-- **Limits:** 20 requests a day, 30 usernames an hour that were not found, and 200 friends. They are counted under a lock, also when many requests arrive at once.
+- **Silent by design:** declining leaves the request open for its sender, and asking again within 30 days looks sent but does not arrive. A blocked person gets `user_unavailable`, the same answer as for a username that does not exist, and the search leaves both of them out for each other. A declined request looks like one that is open there, too.
+- **Limits:** 60 searches a minute and 600 a day, of which only the times are kept, 20 requests a day, 30 usernames an hour that were not found, and 200 friends. They are counted under a lock, also when many requests arrive at once.
 - **Invites** are for live private boards and end after 7 days, with the board or with the friendship. `accept_board_invite()` joins through the same function as the code, so seats and state are checked once for both. Someone an admin removed can be invited back only by an admin.
 - **Quick match** skips boards with a member who blocked the user, or whom the user blocked.
 - **The badge** is a count that the app reads when it opens or comes back to the front (`friend_counts()`). There are no push notifications.
@@ -431,6 +432,7 @@ Run the files in `supabase/migrations` in file name order, in the SQL editor or 
 37. `friends`
 38. `board_invites`
 39. `rename_titles`
+40. `friend_search` (adds the extensions `pg_trgm` and `fuzzystrmatch` in the schema `extensions`)
 
 ### 3. Authentication
 
