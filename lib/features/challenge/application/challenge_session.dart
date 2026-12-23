@@ -764,6 +764,7 @@ class ChallengeSession extends ChangeNotifier
           'display_name': me.displayName,
           'avatar_color': colorToHex(me.avatarColor),
         },
+        ...kLivePresence,
       },
     );
   }

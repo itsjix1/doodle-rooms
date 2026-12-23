@@ -158,7 +158,7 @@ void main() {
           'u-1',
           const StrokePointsMessage(id: _id, index: 0, points: _points),
         );
-      expect(book[_id]!.brush, 'brush_dip');
+      expect(book[_id]!.style.brush, 'brush_dip');
       final pieces = book.end('u-1', StrokeEndMessage(id: _id, count: 4))!;
       expect(pieces.single.brush, 'brush_dip');
 

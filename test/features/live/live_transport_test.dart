@@ -51,6 +51,7 @@ const _strokeEvents = {
   LiveEvent.strokeRemove,
   LiveEvent.strokesSaved,
   LiveEvent.strokesAdd,
+  LiveEvent.strokesRequest,
   LiveEvent.syncResponse,
   LiveEvent.cursor,
 };
@@ -143,20 +144,26 @@ void main() {
   }
 
   /// Draws on [from] and checks [to] sees the stroke grow, then end.
-  void expectLiveStroke(_Room from, _Room to) {
+  /// Right after a reconnection, or with other news to send first, messages
+  /// take longer: [within] is for each step.
+  void expectLiveStroke(
+    _Room from,
+    _Room to, {
+    Duration within = const Duration(milliseconds: 300),
+  }) {
     final before = to.remoteIds;
     penDown(from);
-    time.elapse(const Duration(milliseconds: 120));
+    time.elapse(within);
     expect(to.liveLengths, hasLength(1), reason: 'seen while drawn');
     final first = to.liveLengths.single;
     expect(first, greaterThanOrEqualTo(4));
 
     more(from);
-    time.elapse(const Duration(milliseconds: 120));
+    time.elapse(within);
     expect(to.liveLengths.single, greaterThan(first), reason: 'it grows');
 
     from.canvas.strokeEnd();
-    time.elapse(const Duration(milliseconds: 120));
+    time.elapse(within);
     expect(to.liveLengths, isEmpty);
     expect(to.remoteIds.difference(before), isNotEmpty, reason: 'finished');
   }
@@ -212,7 +219,11 @@ void main() {
         expect(laila.live.onlineUserIds, {'user-2'});
         expect(sara.live.status, LiveStatus.connected);
         // Still gets what is drawn while away.
-        expectLiveStroke(laila, sara);
+        expectLiveStroke(
+          laila,
+          sara,
+          within: const Duration(milliseconds: 600),
+        );
         sara.live.setAway(false);
         time.elapse(const Duration(milliseconds: 100));
         expect(laila.live.onlineUserIds, {'user-1', 'user-2'});
@@ -262,7 +273,11 @@ void main() {
         expect(sara.live.status, LiveStatus.reconnecting);
         time.elapse(const Duration(seconds: 5));
         expect(sara.live.status, LiveStatus.connected);
-        expectLiveStroke(sara, laila);
+        expectLiveStroke(
+          sara,
+          laila,
+          within: const Duration(milliseconds: 700),
+        );
         sara.dispose();
         laila.dispose();
         time.elapse(const Duration(seconds: 1));
@@ -338,7 +353,8 @@ void main() {
             ),
           ).toPayload(),
         );
-        time.elapse(const Duration(milliseconds: 10));
+        // The points are shown bit by bit.
+        time.elapse(const Duration(milliseconds: 200));
         expect(laila.liveLengths, [4]);
         laila.dispose();
         time.elapse(const Duration(seconds: 1));

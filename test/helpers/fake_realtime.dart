@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:doodle_rooms/features/live/application/live_diagnostics.dart';
 import 'package:doodle_rooms/features/live/data/board_channel.dart';
 import 'package:doodle_rooms/features/live/domain/live_protocol.dart';
 
@@ -101,6 +102,10 @@ class FakeBoardChannel implements BoardChannel {
   FakeBoardChannel._(this.hub, this.boardId, this.userId);
 
   final FakeRealtimeHub hub;
+
+  @override
+  LiveDiagnostics? get diagnostics => null;
+
   final String boardId;
   final String userId;
 

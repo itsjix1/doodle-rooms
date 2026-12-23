@@ -144,6 +144,7 @@ const _strokeEvents = {
   LiveEvent.strokeRemove,
   LiveEvent.strokesSaved,
   LiveEvent.strokesAdd,
+  LiveEvent.strokesRequest,
   LiveEvent.syncRequest,
   LiveEvent.syncResponse,
   LiveEvent.cursor,

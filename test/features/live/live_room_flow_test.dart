@@ -160,6 +160,7 @@ void main() {
       channel.connect();
       await tester.pump(const Duration(milliseconds: 100));
       expect(find.text('جارٍ إعادة الاتصال…'), findsNothing);
+      await tester.pump(const Duration(milliseconds: 500));
       // What was drawn offline went out after reconnecting.
       expect(hub.sentPayloads(LiveEvent.strokesAdd), hasLength(1));
     });

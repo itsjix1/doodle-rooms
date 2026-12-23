@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import '../../live/application/live_diagnostics.dart';
 import '../../live/data/board_channel.dart';
 
 /// Shares a board's one live channel between the challenge and the canvas of
@@ -70,6 +71,9 @@ class _RoundChannel implements BoardChannel {
   final ChallengeChannel _parent;
   final String roundId;
   BoardChannelHandlers? _handlers;
+
+  @override
+  LiveDiagnostics? get diagnostics => _parent._channel.diagnostics;
 
   bool get _isOpen => identical(_parent._rounds[roundId], this);
 

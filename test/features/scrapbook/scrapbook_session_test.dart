@@ -303,7 +303,7 @@ void main() {
   });
 
   group('moving', () {
-    test('the others see it move, about 15 times a second', () {
+    test('the others see it move, about 10 times a second', () {
       run(() {
         final id = seed('note').id;
         final a = open('user-1');
@@ -316,7 +316,7 @@ void main() {
           time.elapse(const Duration(milliseconds: 10));
         }
         final moves = hub.sentPayloads(LiveEvent.itemUpsert);
-        expect(moves.length, inInclusiveRange(13, 17));
+        expect(moves.length, inInclusiveRange(8, 12));
         expect(moves.every((m) => m['m'] == true), isTrue);
         expect(b.where(id).dx, greaterThan(590));
         expect(server.upserts, isEmpty, reason: 'saved at the end only');
@@ -528,7 +528,8 @@ void main() {
         expect(b.texts, ['changed', 'second']);
 
         a.scrapbook.delete(first.id);
-        time.flushMicrotasks();
+        // So many messages at the same moment: this one waits a little.
+        time.elapse(const Duration(milliseconds: 300));
         expect(a.texts, ['second']);
         expect(b.texts, ['second']);
         expect(server.of(_board).containsKey(first.id), isFalse);

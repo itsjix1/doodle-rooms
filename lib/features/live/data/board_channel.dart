@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:math' as math;
 
+import 'package:clock/clock.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../application/live_diagnostics.dart';
@@ -27,6 +29,9 @@ class BoardChannelHandlers {
 /// The live channel of one board (the transport only; the protocol lives
 /// in the live session).
 abstract interface class BoardChannel {
+  /// Where what happens on the channel is noted; null when nowhere.
+  LiveDiagnostics? get diagnostics;
+
   /// Starts joining. [presence] is tracked on every (re)join.
   void join(BoardChannelHandlers handlers, Map<String, dynamic> presence);
 
@@ -177,7 +182,11 @@ class _SupabaseRealtimeLink implements RealtimeLink {
 ///   has not worked after [stuckAfter] (a refused join is never tried
 ///   again by the client), a new channel is opened.
 /// - A channel the server closes (an expired token, for one) never comes
-///   back by itself: a new one is opened after [retryDelays].
+///   back by itself: a new one is opened after [retryDelays]. That is also
+///   what happens when the project sends too many messages a second, and then
+///   to everybody at once: so nobody comes back at exactly the same moment,
+///   and the wait only starts over at the shortest one after the channel has
+///   stayed joined for [stableAfter].
 class SupabaseBoardChannel implements BoardChannel {
   SupabaseBoardChannel(
     this._links, {
@@ -192,11 +201,14 @@ class SupabaseBoardChannel implements BoardChannel {
       Duration(seconds: 30),
     ],
     this.stuckAfter = const Duration(seconds: 15),
-  });
+    this.stableAfter = const Duration(seconds: 30),
+    math.Random? random,
+  }) : _random = random ?? math.Random();
 
   final RealtimeLinks _links;
   final String boardId;
   final String userId;
+  @override
   final LiveDiagnostics? diagnostics;
 
   /// Waits before opening a new channel, one more each time in a row; the
@@ -207,10 +219,16 @@ class SupabaseBoardChannel implements BoardChannel {
   /// opened.
   final Duration stuckAfter;
 
+  /// How long the channel has to stay joined to count as working again.
+  final Duration stableAfter;
+
+  final math.Random _random;
+
   BoardChannelHandlers? _handlers;
   Map<String, dynamic> _presence = const {};
   RealtimeLink? _link;
   bool _joined = false;
+  DateTime? _joinedAt;
   bool _tracked = true;
 
   /// What [BoardChannelHandlers.onStatus] was last told; null before.
@@ -266,7 +284,7 @@ class SupabaseBoardChannel implements BoardChannel {
     switch (status) {
       case RealtimeSubscribeStatus.subscribed:
         _joined = true;
-        _attempt = 0;
+        _joinedAt = clock.now();
         _retry?.cancel();
         diagnostics?.channelState(ChannelState.joined);
         if (_tracked) unawaited(_track(link));
@@ -274,7 +292,7 @@ class SupabaseBoardChannel implements BoardChannel {
         _report(true, force: true);
       case RealtimeSubscribeStatus.channelError ||
           RealtimeSubscribeStatus.timedOut:
-        _joined = false;
+        _lost();
         diagnostics?.channelState(ChannelState.errored);
         if (error == null) {
           diagnostics?.error(status.name);
@@ -283,10 +301,20 @@ class SupabaseBoardChannel implements BoardChannel {
         // The client may join again by itself; if not, open a new one.
         _watch();
       case RealtimeSubscribeStatus.closed:
-        _joined = false;
+        _lost();
         diagnostics?.channelState(ChannelState.closed);
         _report(false);
-        _reopenLater(_nextDelay());
+        final delay = _nextDelay();
+        _reopenLater(delay + delay * (_random.nextDouble() / 2));
+    }
+  }
+
+  void _lost() {
+    _joined = false;
+    final since = _joinedAt;
+    _joinedAt = null;
+    if (since != null && clock.now().difference(since) >= stableAfter) {
+      _attempt = 0;
     }
   }
 

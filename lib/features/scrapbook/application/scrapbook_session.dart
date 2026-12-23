@@ -90,7 +90,7 @@ class ScrapbookSession extends ChangeNotifier implements LiveItemsListener {
     required this._cache,
     this.onFailure,
     this._readOnly = false,
-    this.moveInterval = const Duration(milliseconds: 66),
+    this.moveInterval = const Duration(milliseconds: 100),
     this.lockTimeout = const Duration(seconds: 5),
     this.lockRefresh = const Duration(seconds: 2),
     this.retryDelay = const Duration(seconds: 2),

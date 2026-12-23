@@ -1,5 +1,7 @@
 import 'dart:ui';
 
+import 'package:flutter/foundation.dart';
+
 import '../../canvas/domain/canvas_space.dart';
 import '../../canvas/domain/save_batches.dart';
 import '../../canvas/domain/stroke.dart';
@@ -10,8 +12,20 @@ import '../../scrapbook/domain/board_item.dart';
 /// Version every live message carries as "v". Messages with another
 /// version are ignored, so a newer app can change the format safely. New
 /// events do not need a new version: an older app ignores events it does not
-/// know.
+/// know, and new fields in the known ones.
 const int kLiveProtocolVersion = 1;
+
+/// What an app that sends and understands [StrokeNews] adds to its presence.
+/// Apps up to 1.3.1 do not have it: while one of them is in the room,
+/// finished strokes are sent in a way it understands as well.
+const Map<String, dynamic> kLivePresence = {'live': 2};
+
+/// Whether [presence] is that of an app that understands [StrokeNews].
+bool readsStrokeNews(Map<String, dynamic> presence) =>
+    switch (presence['live']) {
+      final int live => live >= 2,
+      _ => false,
+    };
 
 /// Broadcast event names on a board's channel.
 abstract final class LiveEvent {
@@ -21,6 +35,9 @@ abstract final class LiveEvent {
   static const String strokeRemove = 'stroke_remove';
   static const String strokesSaved = 'strokes_saved';
   static const String strokesAdd = 'strokes_add';
+
+  /// Since 1.4.0.
+  static const String strokesRequest = 'strokes_request';
   static const String syncRequest = 'sync_request';
   static const String syncResponse = 'sync_response';
   static const String cursor = 'cursor';
@@ -58,6 +75,10 @@ abstract final class LiveLimits {
 
   /// Ids in one `stroke_remove` or `strokes_saved` message.
   static const int maxIdsPerMessage = 300;
+
+  /// Points sent along with a `stroke_begin`, and most points of the batch
+  /// before that a `stroke_points` message repeats.
+  static const int maxRepeatedPoints = 250;
 
   /// Length of a user id or request id.
   static const int maxTokenLength = 64;
@@ -101,6 +122,50 @@ class LiveEnvelope {
   String toString() => 'LiveEnvelope($sender, $message)';
 }
 
+/// How a stroke looks.
+typedef StrokeStyle = ({
+  StrokeTool tool,
+  Color color,
+  double width,
+  String? brush,
+});
+
+Map<String, dynamic> _styleFields(StrokeStyle style) => {
+  'tool': style.tool.name,
+  if (style.tool != StrokeTool.eraser) 'color': colorToHex(style.color),
+  'width': style.width,
+  // Versions without brushes ignore it.
+  'brush': ?style.brush,
+};
+
+/// What comes with finished strokes, so that a lost, late or repeated message
+/// does no harm. Apps up to 1.3.1 do not send it, and ignore it.
+class StrokeNews {
+  const StrokeNews({this.stamp, this.order, this.recent = const []});
+
+  static const StrokeNews none = StrokeNews();
+
+  /// Grows with every message of the sender about finished strokes. Of two
+  /// messages about the same stroke, the one with the higher stamp counts,
+  /// whichever arrives first. Null from an app up to 1.3.1.
+  final int? stamp;
+
+  /// One number for each stroke of the message: the order in which the sender
+  /// has them.
+  final List<int>? order;
+
+  /// The latest unsaved strokes the sender sent before, by id. Whoever does
+  /// not have one asks for it ([StrokesRequestMessage]).
+  final List<String> recent;
+
+  Map<String, dynamic> fields() => {
+    'k': ?stamp,
+    'o': ?order,
+    // Not "r": that is the round, in a challenge (see ChallengeChannel).
+    if (recent.isNotEmpty) 'have': recent,
+  };
+}
+
 sealed class LiveMessage {
   const LiveMessage();
 
@@ -116,6 +181,7 @@ class StrokeBeginMessage extends LiveMessage {
     required this.color,
     required this.width,
     this.brush,
+    this.points = const [],
   });
 
   final String id;
@@ -126,54 +192,78 @@ class StrokeBeginMessage extends LiveMessage {
   /// Id of the brush of a pen stroke. Versions without brushes ignore it.
   final String? brush;
 
+  /// The points so far. Apps up to 1.3.1 ignore them, and get them with the
+  /// next [StrokePointsMessage].
+  final List<double> points;
+
+  StrokeStyle get style =>
+      (tool: tool, color: color, width: width, brush: brush);
+
   @override
   String get event => LiveEvent.strokeBegin;
 
   @override
   Map<String, dynamic> fields() => {
     'id': id,
-    'tool': tool.name,
-    if (tool != StrokeTool.eraser) 'color': colorToHex(color),
-    'width': width,
-    'brush': ?brush,
+    ..._styleFields(style),
+    if (points.isNotEmpty) 'p': points,
   };
 }
 
 /// More points of a stroke in progress: [points] are the points from
 /// point [index] on (index counts points, not values). Receiving the same
-/// points twice changes nothing, so a sender can repeat them.
+/// points twice changes nothing. Every message repeats the points of the one
+/// before, so that one can get lost.
 class StrokePointsMessage extends LiveMessage {
   const StrokePointsMessage({
     required this.id,
     required this.index,
     required this.points,
+    this.style,
   });
 
   final String id;
   final int index;
   final List<double> points;
 
+  /// For those who missed the [StrokeBeginMessage]. Null from an app up to
+  /// 1.3.1.
+  final StrokeStyle? style;
+
   @override
   String get event => LiveEvent.strokePoints;
 
   @override
-  Map<String, dynamic> fields() => {'id': id, 'i': index, 'p': points};
+  Map<String, dynamic> fields() => {
+    'id': id,
+    'i': index,
+    'p': points,
+    if (style case final style?) ..._styleFields(style),
+  };
 }
 
-/// The stroke is finished with [count] points in all. Receivers that have
-/// all of them prepare the same strokes the sender saves, with the ids
-/// [pieceIds] (more than one only when a very long line was split; the
-/// first is always [id]).
+/// The stroke is finished with [count] points in all, and becomes the strokes
+/// [pieceIds] (more than one only when a very long line was split; the first
+/// is always [id]).
+///
+/// [strokes] are those, as they will be saved: receivers take them, whatever
+/// points they got. Without them (from an app up to 1.3.1, or because they are
+/// too large for this message and follow in a [StrokesAddMessage]), receivers
+/// that have all the points prepare the same strokes from them.
 class StrokeEndMessage extends LiveMessage {
   StrokeEndMessage({
     required this.id,
     required this.count,
     List<String>? pieceIds,
+    this.strokes,
+    this.news = StrokeNews.none,
   }) : pieceIds = pieceIds ?? [id];
 
   final String id;
   final int count;
   final List<String> pieceIds;
+  final List<Stroke>? strokes;
+  final StrokeNews news;
 
   @override
   String get event => LiveEvent.strokeEnd;
@@ -183,21 +273,26 @@ class StrokeEndMessage extends LiveMessage {
     'id': id,
     'n': count,
     if (pieceIds.length != 1 || pieceIds.first != id) 'ids': pieceIds,
+    if (strokes case final strokes?) 's': [for (final s in strokes) s.toJson()],
+    ...news.fields(),
   };
 }
 
 /// Unsaved strokes (finished or in progress) the sender took back: undo,
 /// discard, or a cancelled stroke.
 class StrokeRemoveMessage extends LiveMessage {
-  const StrokeRemoveMessage(this.ids);
+  const StrokeRemoveMessage(this.ids, {this.stamp});
 
   final List<String> ids;
+
+  /// See [StrokeNews.stamp].
+  final int? stamp;
 
   @override
   String get event => LiveEvent.strokeRemove;
 
   @override
-  Map<String, dynamic> fields() => {'ids': ids};
+  Map<String, dynamic> fields() => {'ids': ids, 'k': ?stamp};
 }
 
 /// The sender saved these strokes: stroke id to seq.
@@ -214,11 +309,17 @@ class StrokesSavedMessage extends LiveMessage {
 }
 
 /// Finished unsaved strokes of the sender, whole: after a redo, a restored
-/// draft, or a reconnection.
+/// draft or a reconnection, when someone asked for them, and when several
+/// were finished since the last message.
+///
+/// Without strokes it only names the latest ones ([StrokeNews.recent]), some
+/// time after the last change, in case the message about that got lost. Apps
+/// up to 1.3.1 ignore it then.
 class StrokesAddMessage extends LiveMessage {
-  const StrokesAddMessage(this.strokes);
+  const StrokesAddMessage(this.strokes, {this.news = StrokeNews.none});
 
   final List<Stroke> strokes;
+  final StrokeNews news;
 
   @override
   String get event => LiveEvent.strokesAdd;
@@ -226,7 +327,24 @@ class StrokesAddMessage extends LiveMessage {
   @override
   Map<String, dynamic> fields() => {
     's': [for (final s in strokes) s.toJson()],
+    ...news.fields(),
   };
+}
+
+/// The sender does not have the strokes [ids] of the member [to], who sends
+/// them again: whole if they are finished (`strokes_add`), or whatever else
+/// became of them. Apps up to 1.3.1 ignore this event.
+class StrokesRequestMessage extends LiveMessage {
+  const StrokesRequestMessage({required this.to, required this.ids});
+
+  final String to;
+  final List<String> ids;
+
+  @override
+  String get event => LiveEvent.strokesRequest;
+
+  @override
+  Map<String, dynamic> fields() => {'to': to, 'ids': ids};
 }
 
 /// The sender just joined (or came back) and asks the others for their
@@ -250,11 +368,13 @@ class SyncResponseMessage extends LiveMessage {
     required this.requestId,
     required this.to,
     required this.strokes,
+    this.news = StrokeNews.none,
   });
 
   final String requestId;
   final String to;
   final List<Stroke> strokes;
+  final StrokeNews news;
 
   @override
   String get event => LiveEvent.syncResponse;
@@ -264,10 +384,13 @@ class SyncResponseMessage extends LiveMessage {
     'rid': requestId,
     'to': to,
     's': [for (final s in strokes) s.toJson()],
+    ...news.fields(),
   };
 }
 
-/// Where the sender's pen is, in logical units, while they draw.
+/// Where the sender's pen is, in logical units, while they draw. Only sent
+/// when no points are that say so too: when a stroke got too long to follow it
+/// live. Apps up to 1.3.1 always send it.
 class CursorMessage extends LiveMessage {
   const CursorMessage(this.x, this.y);
 
@@ -452,28 +575,42 @@ LiveMessage? _decodeMessage(String event, Map<dynamic, dynamic> p) {
     case LiveEvent.strokeBegin:
       final id = _objectId(p['id']);
       final style = _style(p['tool'], p['color'], p['width']);
-      if (id == null || style == null) return null;
+      final points = p['p'] == null ? const <double>[] : _livePoints(p['p']);
+      if (id == null || style == null || points == null) return null;
       return StrokeBeginMessage(
         id: id,
         tool: style.$1,
         color: style.$2,
         width: style.$3,
         brush: _brush(style.$1, p['brush']),
+        points: points,
       );
     case LiveEvent.strokePoints:
       final id = _objectId(p['id']);
       final index = p['i'];
-      final points = _points(
-        p['p'],
-        maxValues: LiveLimits.maxPointsPerMessage * 2,
-        oneDecimal: false,
-      );
+      final points = _livePoints(p['p']);
       if (id == null || index is! int || points == null) return null;
       if (index < 0 ||
           index * 2 + points.length > LiveLimits.maxLivePointValues) {
         return null;
       }
-      return StrokePointsMessage(id: id, index: index, points: points);
+      StrokeStyle? style;
+      if (p['tool'] != null) {
+        final parsed = _style(p['tool'], p['color'], p['width']);
+        if (parsed == null) return null;
+        style = (
+          tool: parsed.$1,
+          color: parsed.$2,
+          width: parsed.$3,
+          brush: _brush(parsed.$1, p['brush']),
+        );
+      }
+      return StrokePointsMessage(
+        id: id,
+        index: index,
+        points: points,
+        style: style,
+      );
     case LiveEvent.strokeEnd:
       final id = _objectId(p['id']);
       final count = p['n'];
@@ -485,10 +622,29 @@ LiveMessage? _decodeMessage(String event, Map<dynamic, dynamic> p) {
         if (ids == null || ids.first != id || ids.length > count) return null;
         if (ids.toSet().length != ids.length) return null;
       }
-      return StrokeEndMessage(id: id, count: count, pieceIds: ids);
+      List<Stroke>? strokes;
+      if (p['s'] != null) {
+        strokes = _strokes(p['s'], allowEmpty: false);
+        // The very strokes it says the line became.
+        if (strokes == null ||
+            !listEquals([for (final s in strokes) s.id], ids ?? [id])) {
+          return null;
+        }
+      }
+      final news = _news(p, strokes?.length ?? 0);
+      if (news == null) return null;
+      return StrokeEndMessage(
+        id: id,
+        count: count,
+        pieceIds: ids,
+        strokes: strokes,
+        news: news,
+      );
     case LiveEvent.strokeRemove:
       final ids = _ids(p['ids']);
-      return ids == null ? null : StrokeRemoveMessage(ids);
+      final stamp = p['k'];
+      if (ids == null || stamp is! int?) return null;
+      return StrokeRemoveMessage(ids, stamp: stamp);
     case LiveEvent.strokesSaved:
       final raw = p['s'];
       if (raw is! Map || raw.isEmpty) return null;
@@ -502,8 +658,16 @@ LiveMessage? _decodeMessage(String event, Map<dynamic, dynamic> p) {
       }
       return StrokesSavedMessage(seqById);
     case LiveEvent.strokesAdd:
-      final strokes = _strokes(p['s'], allowEmpty: false);
-      return strokes == null ? null : StrokesAddMessage(strokes);
+      final strokes = _strokes(p['s'], allowEmpty: true);
+      if (strokes == null) return null;
+      final news = _news(p, strokes.length);
+      if (news == null || strokes.isEmpty && news.recent.isEmpty) return null;
+      return StrokesAddMessage(strokes, news: news);
+    case LiveEvent.strokesRequest:
+      final to = _token(p['to']);
+      final ids = _ids(p['ids']);
+      if (to == null || ids == null) return null;
+      return StrokesRequestMessage(to: to, ids: ids);
     case LiveEvent.syncRequest:
       final rid = _token(p['rid']);
       return rid == null ? null : SyncRequestMessage(rid);
@@ -512,7 +676,14 @@ LiveMessage? _decodeMessage(String event, Map<dynamic, dynamic> p) {
       final to = _token(p['to']);
       final strokes = _strokes(p['s'], allowEmpty: true);
       if (rid == null || to == null || strokes == null) return null;
-      return SyncResponseMessage(requestId: rid, to: to, strokes: strokes);
+      final news = _news(p, strokes.length);
+      if (news == null) return null;
+      return SyncResponseMessage(
+        requestId: rid,
+        to: to,
+        strokes: strokes,
+        news: news,
+      );
     case LiveEvent.cursor:
       final x = p['x'];
       final y = p['y'];
@@ -555,6 +726,25 @@ LiveMessage? _decodeMessage(String event, Map<dynamic, dynamic> p) {
       return number == null ? null : DrawingPresenceMessage(number);
   }
   return null;
+}
+
+/// The [StrokeNews] of a message with [strokes] strokes; null when it makes no
+/// sense.
+StrokeNews? _news(Map<dynamic, dynamic> p, int strokes) {
+  final stamp = p['k'];
+  if (stamp is! int?) return null;
+  List<int>? order;
+  if (p['o'] case final Object raw) {
+    if (raw is! List || raw.length != strokes) return null;
+    order = [];
+    for (final number in raw) {
+      if (number is! int) return null;
+      order.add(number);
+    }
+  }
+  final recent = p['have'] == null ? const <String>[] : _ids(p['have']);
+  if (recent == null) return null;
+  return StrokeNews(stamp: stamp, order: order, recent: recent);
 }
 
 RoundChangedMessage? _roundChanged(
@@ -634,6 +824,12 @@ bool _inY(double y) =>
     y.isFinite &&
     y >= -CanvasSpace.margin &&
     y <= CanvasSpace.height + CanvasSpace.margin;
+
+List<double>? _livePoints(Object? value) => _points(
+  value,
+  maxValues: LiveLimits.maxPointsPerMessage * 2,
+  oneDecimal: false,
+);
 
 /// A flat [x, y, ...] list inside the canvas plus its margin, at most
 /// [maxValues] values; with [oneDecimal], every value has at most one

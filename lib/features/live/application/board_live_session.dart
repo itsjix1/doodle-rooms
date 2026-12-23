@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui';
 
+import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
 
@@ -15,6 +16,10 @@ import '../../canvas/domain/stroke.dart';
 import '../data/board_channel.dart';
 import '../domain/live_protocol.dart';
 import '../domain/live_stroke_book.dart';
+import 'live_author.dart';
+import 'live_diagnostics.dart';
+import 'live_outbox.dart';
+import 'live_repairs.dart';
 
 enum LiveStatus {
   /// Joining the channel for the first time.
@@ -98,24 +103,34 @@ const int _kMaxRemoteStrokes = 20000;
 ///
 /// Protocol (see `live_protocol.dart`), on one private channel per board:
 ///
-/// - While drawing: `stroke_begin`, then `stroke_points` batches every
-///   [pointsInterval] with the new points only, then `stroke_end` with the
-///   point count. Receivers prepare the finished stroke from those points
-///   exactly as the sender does (same simplification), so it looks the
-///   same before and after saving. `cursor` follows the pen every
-///   [cursorInterval].
-/// - Unsaved strokes are kept in step by comparing this device's unsaved
-///   strokes with what the others were told: `stroke_remove` for undo and
-///   discard, `strokes_saved` (id and seq) after saving, `strokes_add`
-///   (whole strokes) after a redo or a restored draft.
+/// - While drawing: `stroke_begin`, then `stroke_points` with the new points
+///   and those of the message before, then `stroke_end` with the finished
+///   strokes as they will be saved. How often is up to the [LivePacer], which
+///   keeps the room within the messages a second Realtime allows. Receivers
+///   show the points bit by bit until the next ones come, and the pen where
+///   the last one shown is.
+/// - Unsaved strokes are kept in step by telling the others what they do not
+///   know yet ([LiveOutbox]): `stroke_remove` for undo and discard,
+///   `strokes_saved` (id and seq) after saving, `strokes_add` (whole strokes)
+///   after a redo, for a restored draft, and for strokes that were finished
+///   while others were still waiting to be sent.
+/// - Any message can get lost. Finished strokes come with the ids of the ones
+///   before; after the last one, the ids are repeated a few times. Whoever does
+///   not have one, or has heard nothing of a stroke in progress for
+///   [silenceLimit], asks its author with `strokes_request` ([LiveRepairs]).
+///   A stamp in the messages tells which of two about a stroke is the newer.
 /// - On every join: `sync_request`; every member with unsaved strokes
 ///   answers once, after a random delay so they do not all answer at the
 ///   same moment, with `sync_response`. The joiner also sends all of its
-///   own unsaved strokes again, and the stroke it is drawing from its
-///   first point.
+///   own unsaved strokes again, and the stroke it is drawing. After a lost
+///   connection everything starts slowly.
 /// - Gap repair on every join: committed strokes after the last seq read
 ///   from the server are fetched again. Everything is keyed by stroke id,
 ///   so duplicates from any path are ignored.
+///
+/// Apps up to 1.3.1 know nothing of the ids, the stamps, `strokes_request` and
+/// the strokes in `stroke_end`. While one is in the room, finished strokes are
+/// sent as `strokes_add`, which they understand.
 ///
 /// - `member_removed` after someone was removed or left. Receivers read the
 ///   members again; the one it names asks the server whether they are still
@@ -145,8 +160,6 @@ class BoardLiveSession extends ChangeNotifier
     this.onMembersStale,
     this.onMembershipDoubt,
     this.items,
-    this.pointsInterval = const Duration(milliseconds: 50),
-    this.cursorInterval = const Duration(milliseconds: 100),
     this.cursorFade = const Duration(milliseconds: 1500),
     this.syncDelay = (
       const Duration(milliseconds: 50),
@@ -154,6 +167,7 @@ class BoardLiveSession extends ChangeNotifier
     ),
     this.repairRetryDelay = const Duration(seconds: 3),
     this.presenceGrace = const Duration(seconds: 10),
+    this.silenceLimit = const Duration(seconds: 3),
     math.Random? random,
     String Function()? newRequestId,
   }) : _random = random ?? math.Random(),
@@ -189,8 +203,6 @@ class BoardLiveSession extends ChangeNotifier
   /// The board's items; null when it is not a scrapbook.
   final LiveItemsListener? items;
 
-  final Duration pointsInterval;
-  final Duration cursorInterval;
   final Duration cursorFade;
 
   /// Shortest and longest wait before answering a `sync_request`.
@@ -200,6 +212,16 @@ class BoardLiveSession extends ChangeNotifier
   /// How long the others are still shown in the room after this device
   /// lost the channel; after that nobody knows, and they are shown away.
   final Duration presenceGrace;
+
+  /// How long nothing may be heard of a stroke in progress before its author
+  /// is asked about it.
+  final Duration silenceLimit;
+
+  /// Someone counts as drawing for this long after their last message.
+  static const Duration _drawingFor = Duration(seconds: 3);
+
+  /// Received points are shown this often.
+  static const Duration _frame = Duration(milliseconds: 16);
 
   final math.Random _random;
   final String Function() _newRequestId;
@@ -256,16 +278,39 @@ class BoardLiveSession extends ChangeNotifier
   bool _repairAgain = false;
   Timer? _repairRetry;
 
-  /// Unsaved strokes of this device the others were told about.
-  Set<String> _announced = {};
+  /// What the others are told.
+  late final LiveOutbox _outbox = LiveOutbox(
+    document: document,
+    onSend: _sendNow,
+  );
+
+  /// Asks for what did not arrive.
+  late final LiveRepairs _repairs = LiveRepairs(
+    onAsk: _askFor,
+    isMissing: _isMissing,
+    onGivenUp: _giveUpOn,
+    random: _random,
+  );
+
   late int _seenUnsavedRevision;
 
-  /// The stroke being drawn here, and how many of its points were sent on
-  /// the current connection (null: its begin was not sent on it).
-  ActiveStroke? _active;
-  int? _activeSent;
-  Timer? _pointsTimer;
-  Timer? _cursorTimer;
+  final Map<String, LiveAuthor> _authors = {};
+  LiveAuthor _authorOf(String userId) =>
+      _authors.putIfAbsent(userId, LiveAuthor.new);
+
+  /// Devices on the channel, this one included. Until presence tells, every
+  /// member could be there.
+  late int _devices = _members.length;
+
+  /// Members whose app is 1.3.1 or older, as far as they were seen.
+  final Set<String> _olderApps = {};
+
+  Timer? _showTimer;
+  Timer? _silenceTimer;
+  Timer? _goneTimer;
+  bool _away = false;
+
+  LiveDiagnostics? get _diagnostics => _channel?.diagnostics;
 
   /// Requests already answered (or being answered), newest last.
   final List<String> _answered = [];
@@ -293,6 +338,7 @@ class BoardLiveSession extends ChangeNotifier
         'user_id': userId,
         'display_name': me.displayName,
         'avatar_color': colorToHex(me.avatarColor),
+        ...kLivePresence,
       },
     );
   }
@@ -321,6 +367,7 @@ class BoardLiveSession extends ChangeNotifier
     _presenceLost?.cancel();
     _repairRetry?.cancel();
     canvasSession.removeListener(_onCanvasSessionChanged);
+    _outbox.close();
     _stopDrawing();
     final channel = _channel;
     _channel = null;
@@ -331,12 +378,14 @@ class BoardLiveSession extends ChangeNotifier
   /// Nothing drawn here is sent any more, and nothing the others are
   /// drawing is shown.
   void _stopDrawing() {
-    _pointsTimer?.cancel();
-    _pointsTimer = null;
-    _cursorTimer?.cancel();
-    _cursorTimer = null;
-    _active = null;
-    _activeSent = null;
+    _outbox.stopDrawing();
+    _repairs.clear();
+    _showTimer?.cancel();
+    _showTimer = null;
+    _silenceTimer?.cancel();
+    _silenceTimer = null;
+    _goneTimer?.cancel();
+    _goneTimer = null;
     for (final timer in _syncTimers) {
       timer.cancel();
     }
@@ -374,6 +423,12 @@ class BoardLiveSession extends ChangeNotifier
     final ids = _members.keys.toSet();
     final gone = before.difference(ids);
     if (gone.isNotEmpty) items?.liveMembersLeft(gone);
+    for (final id in gone) {
+      _authors.remove(id);
+      _olderApps.remove(id);
+      _repairs.forgetAuthor(id);
+    }
+    _shareBudget();
     var changed = _book.retainAuthors(ids);
     if (changed) _publishRemoteActive();
     final goneAuthors = {
@@ -416,18 +471,17 @@ class BoardLiveSession extends ChangeNotifier
     if (_closed) return;
     if (!joined || _joinedBefore) onMembershipDoubt?.call();
     if (joined) {
+      final again = _joinedBefore;
       _joinedBefore = true;
       _status = LiveStatus.connected;
       _presenceLost?.cancel();
       _presenceLost = null;
-      _onJoined();
+      _onJoined(again: again);
     } else {
       _status = LiveStatus.reconnecting;
       _presenceLost ??= Timer(presenceGrace, _forgetPresence);
-      // The stroke being drawn starts over on the next connection.
-      _activeSent = null;
-      _pointsTimer?.cancel();
-      _pointsTimer = null;
+      _outbox.stop();
+      _repairs.clear();
     }
     notifyListeners();
   }
@@ -436,6 +490,10 @@ class BoardLiveSession extends ChangeNotifier
   void _forgetPresence() {
     _presenceLost = null;
     if (_closed || isConnected || _present.isEmpty) return;
+    // Those who are not there after the next join have left meanwhile.
+    for (final id in _present) {
+      _authorOf(id).isGone = true;
+    }
     _present = {};
     notifyListeners();
   }
@@ -444,20 +502,19 @@ class BoardLiveSession extends ChangeNotifier
   void setAway(bool away) {
     if (_closed) return;
     unawaited(_channel?.setTracked(!away));
+    // To the others it looked as if this user had left: they dropped the
+    // unsaved strokes.
+    if (_away && !away && isConnected && !_finished) _outbox.resendAll();
+    _away = away;
   }
 
-  void _onJoined() {
+  void _onJoined({required bool again}) {
     if (_finished) {
+      _outbox.start(again: again);
       unawaited(_repair());
       return;
     }
-    _send(SyncRequestMessage(_newRequestId()));
-    _syncOwnStrokes(resendAll: true);
-    final active = _active;
-    if (active != null) {
-      _sendBegin(active);
-      _flushPoints();
-    }
+    _outbox.start(again: again, sync: SyncRequestMessage(_newRequestId()));
     unawaited(_repair());
     items?.liveJoined();
   }
@@ -482,6 +539,7 @@ class BoardLiveSession extends ChangeNotifier
           if (_closed) return;
           if (page.isNotEmpty) {
             _syncedSeq = math.max(_syncedSeq, page.last.seq!);
+            _nowCommitted(page.map((s) => s.id));
             if (document.addCommitted(page) > 0) canvas.documentChanged();
           }
           if (page.length < kStrokesPageSize) break;
@@ -498,7 +556,7 @@ class BoardLiveSession extends ChangeNotifier
 
   // --- Sending -------------------------------------------------------------
 
-  void _send(LiveMessage message) {
+  void _sendNow(LiveMessage message) {
     final channel = _channel;
     if (channel == null || !isConnected) return;
     final envelope = LiveEnvelope(userId, message);
@@ -507,139 +565,34 @@ class BoardLiveSession extends ChangeNotifier
 
   /// Sends a message about a scrapbook item. False when it was dropped
   /// because the channel is not connected.
-  bool sendItem(LiveItemMessage message) {
-    if (_channel == null || !isConnected) return false;
-    _send(message);
-    return true;
-  }
-
-  void _sendStrokes(List<Stroke> strokes) {
-    for (final batch in strokeMessageBatches(strokes)) {
-      _send(StrokesAddMessage(batch));
-    }
-  }
+  bool sendItem(LiveItemMessage message) => _outbox.send(message);
 
   @override
-  void sendVoteChanged() => _send(const VoteChangedMessage());
+  void sendVoteChanged() => _outbox.send(const VoteChangedMessage());
 
   @override
   void sendMemberRemoved(String memberId) =>
-      _send(MemberRemovedMessage(memberId));
+      _outbox.send(MemberRemovedMessage(memberId));
 
   void _onCanvasChanged() {
     final revision = document.unsavedRevision;
     if (revision == _seenUnsavedRevision) return;
     _seenUnsavedRevision = revision;
-    if (isConnected) _syncOwnStrokes(resendAll: false);
+    _outbox.documentChanged();
   }
 
-  /// Tells the others how this device's unsaved strokes changed since they
-  /// were last told: removed (undo, discard), saved (with seq), added
-  /// (redo, draft). With [resendAll], every unsaved stroke is sent again
-  /// (after joining, the others may have dropped them).
-  void _syncOwnStrokes({required bool resendAll}) {
-    final current = {for (final s in document.unsaved) s.id: s};
-    final removed = <String>[];
-    final savedIds = <String>{};
-    for (final id in _announced) {
-      if (current.containsKey(id)) continue;
-      if (document.isCommitted(id)) {
-        savedIds.add(id);
-      } else {
-        removed.add(id);
-      }
+  /// Tells the pacer how many share the messages a second.
+  void _shareBudget() {
+    final now = clock.now();
+    var drawing = 1;
+    for (final author in _authors.values) {
+      final at = author.activeAt;
+      if (at != null && now.difference(at).abs() < _drawingFor) drawing++;
     }
-    final added = [
-      for (final s in current.values)
-        if (resendAll || !_announced.contains(s.id)) s,
-    ];
-    _announced = current.keys.toSet();
-
-    for (var i = 0; i < removed.length; i += LiveLimits.maxIdsPerMessage) {
-      _send(
-        StrokeRemoveMessage(
-          removed.sublist(
-            i,
-            math.min(i + LiveLimits.maxIdsPerMessage, removed.length),
-          ),
-        ),
-      );
-    }
-    if (savedIds.isNotEmpty) {
-      final saved = [
-        for (final s in document.committed)
-          if (savedIds.contains(s.id)) MapEntry(s.id, s.seq!),
-      ];
-      for (var i = 0; i < saved.length; i += LiveLimits.maxIdsPerMessage) {
-        _send(
-          StrokesSavedMessage(
-            Map.fromEntries(
-              saved.sublist(
-                i,
-                math.min(i + LiveLimits.maxIdsPerMessage, saved.length),
-              ),
-            ),
-          ),
-        );
-      }
-    }
-    if (added.isNotEmpty) _sendStrokes(added);
-  }
-
-  void _sendBegin(ActiveStroke stroke) {
-    if (!isConnected) return;
-    _send(
-      StrokeBeginMessage(
-        id: stroke.id,
-        tool: stroke.tool,
-        color: stroke.color,
-        width: stroke.width,
-        brush: stroke.brush,
-      ),
-    );
-    _activeSent = 0;
-  }
-
-  /// Sends the points of the active stroke that were not sent yet. Stops
-  /// at the live limit (the finished strokes are then sent whole).
-  void _flushPoints() {
-    _pointsTimer?.cancel();
-    _pointsTimer = null;
-    final active = _active;
-    var sent = _activeSent;
-    if (active == null || sent == null || !isConnected) return;
-    final total = active.points.length ~/ 2;
-    while (sent! < total) {
-      final count = math.min(total - sent, LiveLimits.maxPointsPerMessage);
-      if ((sent + count) * 2 > LiveLimits.maxLivePointValues) break;
-      _send(
-        StrokePointsMessage(
-          id: active.id,
-          index: sent,
-          points: active.points.sublist(sent * 2, (sent + count) * 2),
-        ),
-      );
-      sent += count;
-    }
-    _activeSent = sent;
-  }
-
-  void _schedulePoints() {
-    _pointsTimer ??= Timer(pointsInterval, _flushPoints);
-  }
-
-  void _scheduleCursor() {
-    _cursorTimer ??= Timer(cursorInterval, () {
-      _cursorTimer = null;
-      final active = _active;
-      if (active == null || active.points.length < 2) return;
-      _send(
-        CursorMessage(
-          active.points[active.points.length - 2],
-          active.points.last,
-        ),
-      );
-    });
+    _outbox
+      ..pacer.share(devices: _devices, drawing: drawing)
+      ..everyoneReadsNews =
+          _present.isNotEmpty && !_olderApps.any(_members.containsKey);
   }
 
   // --- LocalStrokeListener ---------------------------------------------------
@@ -647,60 +600,27 @@ class BoardLiveSession extends ChangeNotifier
   @override
   void localStrokeStarted(ActiveStroke stroke) {
     if (_closed) return;
-    _active = stroke;
-    _activeSent = null;
-    _sendBegin(stroke);
-    _schedulePoints();
-    _scheduleCursor();
+    _shareBudget();
+    _outbox.strokeStarted(stroke);
   }
 
   @override
   void localStrokePointsAdded(ActiveStroke stroke) {
     if (_closed) return;
-    _active = stroke;
-    if (_activeSent != null) _schedulePoints();
-    _scheduleCursor();
+    _outbox.strokeGrew(stroke);
   }
 
   @override
   void localStrokeEnded(ActiveStroke stroke, List<Stroke> pieces) {
     if (_closed) return;
-    _active = stroke;
-    _flushPoints();
-    final sent = _activeSent;
-    final total = stroke.points.length ~/ 2;
-    if (sent != null && isConnected) {
-      if (sent == total) {
-        _send(
-          StrokeEndMessage(
-            id: stroke.id,
-            count: total,
-            pieceIds: [for (final p in pieces) p.id],
-          ),
-        );
-        _announced.addAll(pieces.map((p) => p.id));
-      } else {
-        // Too long to stream: drop the live copy; the finished strokes
-        // go out whole with the next document change.
-        _send(StrokeRemoveMessage([stroke.id]));
-      }
-    }
-    _active = null;
-    _activeSent = null;
-    _cursorTimer?.cancel();
-    _cursorTimer = null;
+    _shareBudget();
+    _outbox.strokeEnded(stroke, pieces);
   }
 
   @override
   void localStrokeCancelled(String id) {
     if (_closed) return;
-    if (_activeSent != null) _send(StrokeRemoveMessage([id]));
-    _active = null;
-    _activeSent = null;
-    _pointsTimer?.cancel();
-    _pointsTimer = null;
-    _cursorTimer?.cancel();
-    _cursorTimer = null;
+    _outbox.strokeCancelled(id);
   }
 
   // --- Receiving -------------------------------------------------------------
@@ -735,41 +655,81 @@ class BoardLiveSession extends ChangeNotifier
       // Drawing that was still on its way: nobody can save it any more.
       return;
     }
+    _noteActivity(sender, message);
     switch (message) {
       case StrokeBeginMessage():
-        if (document.contains(message.id)) return;
-        if (_book.begin(sender, message)) _publishRemoteActive();
-      case StrokePointsMessage():
-        if (_book.addPoints(sender, message)) {
+        if (!_mayDraw(sender, message.id)) return;
+        if (_book.begin(sender, message)) {
+          _inProgress(sender, message.id);
           _publishRemoteActive();
-          final last = _book[message.id]?.lastPoint;
-          if (last != null) _moveCursor(sender, last);
+          _followPen(sender);
+        } else if (message.points.isNotEmpty) {
+          // Sent again for someone who just joined, with the points so far.
+          _addPoints(
+            sender,
+            StrokePointsMessage(
+              id: message.id,
+              index: 0,
+              points: message.points,
+              style: message.style,
+            ),
+          );
         }
-      case StrokeEndMessage():
-        final pieces = _book.end(sender, message);
-        _publishRemoteActive();
-        if (pieces != null) _addRemote(sender, pieces);
-      case StrokeRemoveMessage(:final ids):
-        if (_book.remove(sender, ids)) _publishRemoteActive();
-        if (document.removeRemote(ids, authorId: sender) > 0) {
+      case StrokePointsMessage():
+        if (!_mayDraw(sender, message.id)) return;
+        _addPoints(sender, message);
+        _repairs.found(message.id);
+      case StrokeEndMessage(:final news):
+        final pieces = message.strokes ?? _book.end(sender, message);
+        if (pieces != null) {
+          _addRemote(sender, pieces, news);
+        } else {
+          _publishRemoteActive();
+          if (news.stamp != null) _lookFor(sender, message.pieceIds, news);
+        }
+        _lookFor(sender, news.recent, news);
+      case StrokeRemoveMessage(:final ids, :final stamp):
+        final author = _authorOf(sender);
+        final taken = [
+          for (final id in ids)
+            if (author.mayRemove(id, stamp)) id,
+        ];
+        for (final id in taken) {
+          author.removed(id, stamp);
+          _repairs.found(id);
+        }
+        if (_book.remove(sender, taken)) _publishRemoteActive();
+        if (document.removeRemote(taken, authorId: sender) > 0) {
           canvas.documentChanged();
         }
       case StrokesSavedMessage(:final seqById):
         final moved = document.markSaved(seqById, remoteAuthorId: sender);
         if (moved.isNotEmpty) canvas.documentChanged();
+        _nowCommitted(moved);
         // Saved strokes this device never saw: fetch them.
         if (seqById.keys.any((id) => !document.isCommitted(id))) {
           unawaited(_repair());
         }
-      case StrokesAddMessage(:final strokes):
-        _addRemote(sender, strokes);
+      case StrokesAddMessage(:final strokes, :final news):
+        _addRemote(sender, strokes, news);
+        _lookFor(sender, news.recent, news);
+      case StrokesRequestMessage(:final to, :final ids):
+        if (to != userId) {
+          _repairs.askedByOther(ids);
+        } else if (_outbox.asked(ids)) {
+          _diagnostics?.repairAnswered();
+        }
       case SyncRequestMessage(:final requestId):
         _answer(sender, requestId);
         items?.liveSyncRequested(sender);
-      case SyncResponseMessage(:final to, :final strokes):
-        if (to == userId) _addRemote(sender, strokes);
+      case SyncResponseMessage(:final to, :final strokes, :final news):
+        if (to != userId) return;
+        _addRemote(sender, strokes, news);
+        _lookFor(sender, news.recent, news);
       case CursorMessage(:final x, :final y):
-        _moveCursor(sender, Offset(x, y));
+        _book.heard(sender);
+        // Apps up to 1.3.1 send both; the points are shown a little later.
+        if (!_authorOf(sender).sendsPoints) _moveCursor(sender, Offset(x, y));
       case VoteChangedMessage():
         onVotesChanged?.call();
       case MemberRemovedMessage(:final memberId):
@@ -786,16 +746,172 @@ class BoardLiveSession extends ChangeNotifier
     }
   }
 
-  void _addRemote(String sender, List<Stroke> strokes) {
-    var added = false;
-    var bookChanged = false;
-    for (final stroke in strokes) {
-      if (_book.remove(sender, [stroke.id])) bookChanged = true;
-      if (document.remoteCount >= _kMaxRemoteStrokes) break;
-      if (document.addRemote(stroke, authorId: sender)) added = true;
+  void _addPoints(String sender, StrokePointsMessage message) {
+    final time = _authorOf(sender).pointsReceived();
+    final known = _book[message.id];
+    final hadGap = known?.hasGap ?? false;
+    if (!_book.addPoints(sender, message, over: time)) return;
+    if (known == null) _inProgress(sender, message.id);
+    if (!hadGap && _book[message.id]!.hasGap) _diagnostics?.gap();
+    _publishRemoteActive();
+    _followPen(sender);
+    _showPoints();
+  }
+
+  /// Takes in who draws, and with what app.
+  void _noteActivity(String sender, LiveMessage message) {
+    final author = _authorOf(sender);
+    switch (message) {
+      case StrokeBeginMessage() ||
+          StrokePointsMessage() ||
+          StrokeEndMessage() ||
+          CursorMessage() ||
+          ItemUpsertMessage(moving: true):
+        author.activeAt = clock.now();
+      case StrokesAddMessage(:final strokes) when strokes.isNotEmpty:
+        author.activeAt = clock.now();
+      case SyncRequestMessage():
+        // They joined just now.
+        author.isGone = false;
+        return;
+      case _:
+        return;
     }
-    if (bookChanged) _publishRemoteActive();
+    switch (message) {
+      case StrokePointsMessage(:final style):
+        author.readsNews = style != null;
+      case StrokeEndMessage(:final news) || StrokesAddMessage(:final news):
+        author.readsNews = news.stamp != null;
+      case _:
+        break;
+    }
+    if (author.isGone) _dropGoneLater();
+    _shareBudget();
+  }
+
+  /// Whether a message about the stroke [id] being drawn still counts: not
+  /// when it is finished or was taken back.
+  bool _mayDraw(String sender, String id) =>
+      !document.contains(id) && !_authorOf(sender).isRemoved(id);
+
+  /// [sender] started the stroke [id]. They draw one at a time: whatever else
+  /// of theirs is in progress has ended, and that message is late or lost.
+  void _inProgress(String sender, String id) {
+    if (_authorOf(sender).readsNews) {
+      for (final stroke in _book.strokes) {
+        if (stroke.authorId == sender && stroke.id != id) {
+          _repairs.add(sender, stroke.id);
+        }
+      }
+    }
+    _silenceTimer ??= Timer.periodic(
+      const Duration(seconds: 1),
+      (_) => _checkSilence(),
+    );
+  }
+
+  /// Asks about strokes in progress that nothing was heard of.
+  void _checkSilence() {
+    if (_book.isEmpty) {
+      _silenceTimer?.cancel();
+      _silenceTimer = null;
+      return;
+    }
+    if (!isConnected) return;
+    final now = clock.now();
+    for (final stroke in _book.strokes) {
+      if (now.difference(stroke.heardAt).abs() < silenceLimit) continue;
+      if (_authorOf(stroke.authorId).readsNews) {
+        _repairs.add(stroke.authorId, stroke.id);
+      }
+    }
+  }
+
+  /// Asks for those of [ids], strokes [sender] has, that are not here.
+  void _lookFor(String sender, List<String> ids, StrokeNews news) {
+    if (document.remoteCount >= _kMaxRemoteStrokes) return;
+    final author = _authorOf(sender);
+    for (final id in ids) {
+      if (!document.contains(id) && author.mayAdd(id, news.stamp)) {
+        _repairs.add(sender, id);
+      }
+    }
+  }
+
+  bool _isMissing(String authorId, String id) =>
+      _members.containsKey(authorId) && !document.contains(id);
+
+  void _askFor(String authorId, List<String> ids) {
+    if (_outbox.send(StrokesRequestMessage(to: authorId, ids: ids))) {
+      _diagnostics?.repairAsked();
+    }
+  }
+
+  /// Nobody knows how this stroke went on.
+  void _giveUpOn(String authorId, String id) {
+    if (_book.remove(authorId, [id])) _publishRemoteActive();
+  }
+
+  /// These strokes are saved now, whatever was known about them.
+  void _nowCommitted(Iterable<String> ids) {
+    final committed = ids.toSet();
+    committed.forEach(_repairs.found);
+    if (_book.removeWhere((s) => committed.contains(s.id))) {
+      _publishRemoteActive();
+    }
+  }
+
+  void _addRemote(String sender, List<Stroke> strokes, StrokeNews news) {
+    final author = _authorOf(sender);
+    var added = false;
+    for (final (i, stroke) in strokes.indexed) {
+      final id = stroke.id;
+      _repairs.found(id);
+      _book.remove(sender, [id]);
+      if (!author.mayAdd(id, news.stamp)) continue;
+      if (document.remoteCount >= _kMaxRemoteStrokes) break;
+      if (document.contains(id)) continue;
+      final number = news.order?[i];
+      final before = author.strokeAfter(
+        number,
+        () => document.pending
+            .map((s) => s.id)
+            .where((id) => document.remoteAuthorOf(id) == sender),
+      );
+      if (document.addRemote(stroke, authorId: sender, before: before)) {
+        author.added(id, news.stamp, number);
+        added = true;
+      }
+    }
+    author.tidy(document.contains);
+    _publishRemoteActive();
     if (added) canvas.documentChanged();
+  }
+
+  /// Shows the points that came in bit by bit.
+  void _showPoints() {
+    if (_showTimer != null || !_book.isBehind) return;
+    _showTimer = Timer.periodic(_frame, (_) {
+      final grown = _book.advance();
+      if (!_book.isBehind) {
+        _showTimer?.cancel();
+        _showTimer = null;
+      }
+      if (grown.isEmpty) return;
+      _publishRemoteActive();
+      for (final stroke in grown) {
+        _moveCursor(stroke.authorId, stroke.lastPoint!);
+      }
+    });
+  }
+
+  /// Moves the pen of [author] to the end of what they are drawing.
+  void _followPen(String author) {
+    final last = _book.strokes
+        .where((s) => s.authorId == author)
+        .lastOrNull
+        ?.lastPoint;
+    if (last != null) _moveCursor(author, last);
   }
 
   void _publishRemoteActive() {
@@ -804,11 +920,11 @@ class BoardLiveSession extends ChangeNotifier
         if (s.points.isNotEmpty)
           ActiveStroke(
             id: s.id,
-            tool: s.tool,
-            color: s.color,
-            width: s.width,
+            tool: s.style.tool,
+            color: s.style.color,
+            width: s.style.width,
             points: s.points,
-            brush: s.brush,
+            brush: s.style.brush,
           ),
     ]);
   }
@@ -830,41 +946,7 @@ class BoardLiveSession extends ChangeNotifier
     timer = Timer(delay, () {
       _syncTimers.remove(timer);
       if (_closed || !isConnected) return;
-      final unsaved = document.unsaved;
-      for (final batch in strokeMessageBatches(unsaved)) {
-        _send(
-          SyncResponseMessage(
-            requestId: requestId,
-            to: requester,
-            strokes: batch,
-          ),
-        );
-      }
-      // The stroke being drawn: from its first point (receivers that have
-      // it already ignore the repeat).
-      final active = _active;
-      final sent = _activeSent;
-      if (active != null && sent != null) {
-        _send(
-          StrokeBeginMessage(
-            id: active.id,
-            tool: active.tool,
-            color: active.color,
-            width: active.width,
-            brush: active.brush,
-          ),
-        );
-        for (var i = 0; i < sent; i += LiveLimits.maxPointsPerMessage) {
-          final end = math.min(i + LiveLimits.maxPointsPerMessage, sent);
-          _send(
-            StrokePointsMessage(
-              id: active.id,
-              index: i,
-              points: active.points.sublist(i * 2, end * 2),
-            ),
-          );
-        }
-      }
+      _outbox.answerSync(requestId, requester);
     });
     _syncTimers.add(timer);
   }
@@ -876,9 +958,12 @@ class BoardLiveSession extends ChangeNotifier
     final present = <String>{};
     for (final p in presences) {
       final id = p['user_id'];
-      if (id is String && id.isNotEmpty && id.length <= 64) present.add(id);
+      if (id is! String || id.isEmpty || id.length > 64) continue;
+      present.add(id);
+      readsStrokeNews(p) ? _olderApps.remove(id) : _olderApps.add(id);
     }
     present.remove(userId);
+    _devices = math.max(presences.length, present.length + 1);
 
     if (present.any((id) => !_members.containsKey(id))) _membersStale();
 
@@ -892,6 +977,8 @@ class BoardLiveSession extends ChangeNotifier
         bookChanged = _book.removeAuthor(id) || bookChanged;
         documentChanged = document.removeRemoteOf(id) > 0 || documentChanged;
         _dropCursor(id);
+        _authorOf(id).isGone = true;
+        _repairs.forgetAuthor(id);
       }
       if (bookChanged) _publishRemoteActive();
       if (documentChanged) canvas.documentChanged();
@@ -901,7 +988,33 @@ class BoardLiveSession extends ChangeNotifier
       onVotesChanged?.call();
     }
     _present = present;
+    for (final id in present) {
+      _authors[id]?.isGone = false;
+    }
+    if (_authors.values.any((author) => author.isGone)) _dropGoneLater();
+    _shareBudget();
     notifyListeners();
+  }
+
+  /// Something came in from a member who left, or members left while this
+  /// device was not connected: takes their strokes away unless they are back
+  /// soon.
+  void _dropGoneLater() {
+    _goneTimer ??= Timer(const Duration(seconds: 3), () {
+      _goneTimer = null;
+      if (!isConnected) return;
+      var bookChanged = false;
+      var documentChanged = false;
+      for (final MapEntry(key: id, value: author) in _authors.entries) {
+        if (!author.isGone) continue;
+        bookChanged = _book.removeAuthor(id) || bookChanged;
+        documentChanged = document.removeRemoteOf(id) > 0 || documentChanged;
+        _repairs.forgetAuthor(id);
+        _dropCursor(id);
+      }
+      if (bookChanged) _publishRemoteActive();
+      if (documentChanged) canvas.documentChanged();
+    });
   }
 
   // --- Cursors ---------------------------------------------------------------

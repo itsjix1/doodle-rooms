@@ -12,9 +12,10 @@ import 'stroke.dart';
 ///   stroke clears it.
 ///
 /// Unsaved and remote strokes together are the [pending] strokes, painted
-/// after the committed ones in the order they were added here. A stroke id
-/// is in at most one of these lists: adding one that is already anywhere
-/// is ignored, and committing a stroke takes it out of the others.
+/// after the committed ones in the order they were added here (one that came
+/// late, in the order of its author). A stroke id is in at most one of these
+/// lists: adding one that is already anywhere is ignored, and committing a
+/// stroke takes it out of the others.
 ///
 /// Plain Dart with no listeners; the canvas controller wraps it.
 class DrawingDocument {
@@ -170,14 +171,24 @@ class DrawingDocument {
   }
 
   /// Adds a finished stroke another member drew and has not saved, painted
-  /// over every pending stroke so far. Ignored (returns false) when a
-  /// stroke with this id is already here.
-  bool addRemote(Stroke stroke, {required String authorId}) {
+  /// over every pending stroke so far; or, when it comes late, right under
+  /// the remote stroke [before]. Ignored (returns false) when a stroke with
+  /// this id is already here.
+  bool addRemote(Stroke stroke, {required String authorId, String? before}) {
     if (contains(stroke.id)) return false;
     final unsavedCopy = stroke.isSaved ? _unsavedCopy(stroke) : stroke;
-    _remote.add(unsavedCopy);
     _remoteAuthors[stroke.id] = authorId;
-    _order[stroke.id] = _nextOrder++;
+    final at = before == null ? -1 : _remote.indexWhere((s) => s.id == before);
+    if (at < 0) {
+      _remote.add(unsavedCopy);
+      _order[stroke.id] = _nextOrder++;
+    } else {
+      _remote.insert(at, unsavedCopy);
+      final place = _order[before]!;
+      _order.updateAll((_, order) => order >= place ? order + 1 : order);
+      _order[stroke.id] = place;
+      _nextOrder++;
+    }
     _remoteRevision++;
     return true;
   }

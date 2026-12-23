@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
 
+import 'package:clock/clock.dart';
 import 'package:doodle_rooms/features/live/application/live_diagnostics.dart';
 import 'package:doodle_rooms/features/live/data/board_channel.dart';
 import 'package:supabase_flutter/supabase_flutter.dart'
@@ -13,6 +15,50 @@ typedef RelayedBroadcast = ({
   String event,
   Map<String, dynamic> message,
 });
+
+/// How messages travel from the server to each device: some are lost, late,
+/// there twice, or overtaken by later ones. The same seed always gives the
+/// same trouble.
+class FakeNetwork {
+  FakeNetwork(
+    int seed, {
+    this.loss = 0,
+    this.repeat = 0,
+    this.minDelay = Duration.zero,
+    this.maxDelay = Duration.zero,
+  }) : _random = math.Random(seed);
+
+  final math.Random _random;
+
+  /// Share of the messages that never arrive, and of those that come twice.
+  double loss;
+  double repeat;
+
+  /// Every message takes its own time in between: some overtake others.
+  Duration minDelay;
+  Duration maxDelay;
+
+  /// When set, the only messages that get lost are those it says yes to.
+  bool Function(String from, String event, Map<String, dynamic> message)? drops;
+
+  /// The delays of the copies of a message that arrive.
+  List<Duration> _copies(
+    String from,
+    String event,
+    Map<String, dynamic> message,
+  ) {
+    final lost =
+        drops?.call(from, event, message) ?? _random.nextDouble() < loss;
+    if (lost) return const [];
+    final copies = _random.nextDouble() < repeat ? 2 : 1;
+    final spread = (maxDelay - minDelay).inMicroseconds;
+    return [
+      for (var i = 0; i < copies; i++)
+        minDelay +
+            Duration(microseconds: spread <= 0 ? 0 : _random.nextInt(spread)),
+    ];
+  }
+}
 
 /// Supabase Realtime as the app meets it on a phone: the client library
 /// (realtime_client 2.13.2) and the server together, for private channels.
@@ -32,14 +78,61 @@ typedef RelayedBroadcast = ({
 ///   (setAuth); it is never refreshed here otherwise.
 /// - Joining a topic leaves any other channel of the same client on it.
 ///
-/// Status callbacks and messages arrive in microtasks, rejoins after
-/// [rejoinAfter].
+/// - A project over its messages per second ([messageLimit]) is cut off: every
+///   channel gets a "system" error, which the library reports as
+///   `channelError`, and is closed.
+///
+/// Status callbacks and messages arrive in microtasks (messages later or
+/// never with a [network]), rejoins after [rejoinAfter].
 class FakeRealtimeServer {
   /// Who may join a board's channel, by board id.
   final Map<String, Set<String>> members = {};
 
   /// How long the library waits before joining again.
   Duration rejoinAfter = const Duration(seconds: 1);
+
+  /// What happens to messages on their way; null when all arrive at once.
+  FakeNetwork? network;
+
+  /// Most messages a second, sent and delivered ones together, as Realtime
+  /// counts them; null for no limit.
+  int? messageLimit;
+
+  /// Times the project went over [messageLimit].
+  int cutOffs = 0;
+
+  /// Each broadcast: when, by whom, and how many messages it counts as (one
+  /// sent, and one for every device it is delivered to).
+  final List<({DateTime at, String from, String event, int count})> traffic =
+      [];
+
+  /// Messages counted from [start] on, for [time].
+  int countedIn(DateTime start, Duration time) {
+    final end = start.add(time);
+    var count = 0;
+    for (final t in traffic) {
+      if (!t.at.isBefore(start) && t.at.isBefore(end)) count += t.count;
+    }
+    return count;
+  }
+
+  /// The most messages counted in any second between [start] and [end].
+  int busiestSecond([DateTime? start, DateTime? end]) {
+    var most = 0;
+    var sum = 0;
+    var first = 0;
+    for (var i = 0; i < traffic.length; i++) {
+      final t = traffic[i];
+      sum += t.count;
+      while (t.at.difference(traffic[first].at) >= const Duration(seconds: 1)) {
+        sum -= traffic[first++].count;
+      }
+      if (start != null && traffic[first].at.isBefore(start)) continue;
+      if (end != null && t.at.isAfter(end)) break;
+      most = math.max(most, sum);
+    }
+    return most;
+  }
 
   final Map<String, FakeRealtimeClient> _clients = {};
   final List<RelayedBroadcast> relayed = [];
@@ -57,6 +150,7 @@ class FakeRealtimeServer {
         boardId: boardId,
         userId: userId,
         diagnostics: diagnosticsOf(userId),
+        random: math.Random(userId.hashCode),
       );
 
   final Map<String, LiveDiagnostics> _diagnostics = {};
@@ -94,9 +188,58 @@ class FakeRealtimeServer {
       event: message['event'] as String,
       message: jsonDecode(wire) as Map<String, dynamic>,
     ));
-    for (final link in _joined(from.topic)) {
-      if (identical(link, from)) continue;
-      link._deliver(jsonDecode(wire) as Map<String, dynamic>);
+    final others = [
+      for (final link in _joined(from.topic))
+        if (!identical(link, from)) link,
+    ];
+    traffic.add((
+      at: clock.now(),
+      from: from.client.userId,
+      event: message['event'] as String,
+      count: 1 + others.length,
+    ));
+    for (final link in others) {
+      Map<String, dynamic> copy() => jsonDecode(wire) as Map<String, dynamic>;
+      final network = this.network;
+      if (network == null) {
+        link._deliver(copy());
+        continue;
+      }
+      for (final delay in network._copies(
+        from.client.userId,
+        message['event'] as String,
+        message,
+      )) {
+        Timer(delay, () => link._deliver(copy()));
+      }
+    }
+    _checkLimit();
+  }
+
+  void _checkLimit() {
+    final limit = messageLimit;
+    if (limit == null) return;
+    final since = clock.now().subtract(const Duration(seconds: 1));
+    var count = 0;
+    for (final t in traffic.reversed) {
+      if (!t.at.isAfter(since) || !t.at.isAfter(_lastCutOff)) break;
+      count += t.count;
+    }
+    if (count > limit) cutOff();
+  }
+
+  DateTime _lastCutOff = DateTime(0);
+
+  /// Too many messages: everybody is disconnected.
+  void cutOff() {
+    cutOffs++;
+    _lastCutOff = clock.now();
+    for (final client in _clients.values) {
+      for (final link in List.of(client.links)) {
+        if (link.state != FakeLinkState.joined) continue;
+        link._systemError('Too many messages per second');
+        link.serverClose();
+      }
     }
   }
 
@@ -269,6 +412,12 @@ class FakeRealtimeLink implements RealtimeLink {
       if (state == FakeLinkState.errored && client.online) _join();
     });
   }
+
+  /// A "system" message about an error: the library passes it on as an error
+  /// of the channel.
+  void _systemError(String text) => scheduleMicrotask(
+    () => _status?.call(RealtimeSubscribeStatus.channelError, Exception(text)),
+  );
 
   /// The server closes this channel (phx_close): it never comes back.
   void serverClose() => _leave(notify: true);

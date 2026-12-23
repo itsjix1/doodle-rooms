@@ -306,7 +306,11 @@ void main() {
       await start(tester);
       expect(find.text('5:00'), findsOneWidget);
       await drawLine(tester);
-      expect(hub.sentPayloads(LiveEvent.strokeEnd), hasLength(1));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect([
+        ...hub.sentPayloads(LiveEvent.strokeEnd),
+        ...hub.sentPayloads(LiveEvent.strokesAdd),
+      ], hasLength(1));
 
       await goTo(tester, 150);
       expect(find.text('2:30'), findsOneWidget);

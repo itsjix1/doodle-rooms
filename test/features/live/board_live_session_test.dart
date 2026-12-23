@@ -146,8 +146,7 @@ void main() {
       expect(sara.live.status, LiveStatus.connected);
 
       sara.draw(line, lift: false);
-      await tester.pump(const Duration(milliseconds: 60));
-      await tester.pump();
+      await settle(tester);
 
       // In progress on Laila's screen, not in her document yet.
       final active = laila.canvasSession.canvas.remoteActive;
@@ -172,45 +171,53 @@ void main() {
     },
   );
 
-  testWidgets('sends points in throttled batches with only the new points', (
-    tester,
-  ) async {
-    final sara = await join(tester, _sara);
-    await join(tester, _laila);
-    final canvas = sara.canvasSession.canvas..strokeStart(const Offset(10, 10));
-    for (var i = 1; i <= 40; i++) {
-      canvas.strokeUpdate(Offset(10.0 + i * 3, 10.0 + i));
-      // A point every 10 ms.
-      await tester.pump(const Duration(milliseconds: 10));
-    }
-    canvas.strokeEnd();
-    await tester.pump();
+  testWidgets(
+    'sends points ten times a second, each time with the last ones again',
+    (tester) async {
+      final sara = await join(tester, _sara);
+      await join(tester, _laila);
+      final canvas = sara.canvasSession.canvas
+        ..strokeStart(const Offset(10, 10));
+      for (var i = 1; i <= 40; i++) {
+        canvas.strokeUpdate(Offset(10.0 + i * 3, 10.0 + i));
+        // A point every 10 ms.
+        await tester.pump(const Duration(milliseconds: 10));
+      }
+      canvas.strokeEnd();
+      await tester.pump();
 
-    final batches = hub.sentPayloads(
-      LiveEvent.strokePoints,
-      userId: _sara.userId,
-    );
-    expect(
-      batches.length,
-      inInclusiveRange(7, 10),
-      reason: 'about one per 50 ms',
-    );
-    // Each batch starts where the previous one ended.
-    var next = 0;
-    for (final batch in batches) {
-      expect(batch['i'], next);
-      next += (batch['p'] as List).length ~/ 2;
-    }
-    final end = hub
-        .sentPayloads(LiveEvent.strokeEnd, userId: _sara.userId)
-        .single;
-    expect(end['n'], next);
-    expect(
-      hub.sentPayloads(LiveEvent.strokeBegin, userId: _sara.userId),
-      hasLength(1),
-    );
-    await finish(tester);
-  });
+      final batches = hub.sentPayloads(
+        LiveEvent.strokePoints,
+        userId: _sara.userId,
+      );
+      expect(
+        batches.length,
+        inInclusiveRange(3, 5),
+        reason: 'about one per 100 ms',
+      );
+      final begin = hub
+          .sentPayloads(LiveEvent.strokeBegin, userId: _sara.userId)
+          .single;
+      // Each batch starts where the previous one started, and goes on after it.
+      var start = 0;
+      var next = (begin['p'] as List).length ~/ 2;
+      for (final batch in batches) {
+        expect(batch['i'], start);
+        start = next;
+        next = (batch['i'] as int) + (batch['p'] as List).length ~/ 2;
+        expect(next, greaterThan(start));
+      }
+      await settle(tester);
+      final end = hub
+          .sentPayloads(LiveEvent.strokeEnd, userId: _sara.userId)
+          .single;
+      // And where the finger was lifted.
+      expect(end['n'], 42);
+      expect(end['s'], [sara.document.unsaved.single.toJson()]);
+      expect(hub.sentPayloads(LiveEvent.cursor), isEmpty);
+      await finish(tester);
+    },
+  );
 
   testWidgets('a cursor follows the pen and fades after it stops', (
     tester,
@@ -219,27 +226,23 @@ void main() {
     final laila = await join(tester, _laila);
 
     sara.draw(line, lift: false);
-    await tester.pump(const Duration(milliseconds: 120));
+    for (var i = 0; i < 3; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
     final cursor = laila.live.cursors.single;
     expect(cursor.userId, _sara.userId);
     expect(cursor.visible, isTrue);
     // At the pen, in logical units.
     final points = sara.canvasSession.canvas.activeStroke!.points;
     expect(cursor.position, Offset(points[points.length - 2], points.last));
-    expect(
-      hub.sentPayloads(LiveEvent.cursor, userId: _sara.userId),
-      isNotEmpty,
-    );
 
     sara.canvasSession.canvas.strokeEnd();
     await tester.pump(const Duration(milliseconds: 1600));
     expect(laila.live.cursors.single.visible, isFalse);
     await tester.pump(const Duration(milliseconds: 500));
     expect(laila.live.cursors, isEmpty);
-    // No cursor messages while not drawing.
-    final sent = hub.sentPayloads(LiveEvent.cursor).length;
-    await tester.pump(const Duration(seconds: 1));
-    expect(hub.sentPayloads(LiveEvent.cursor), hasLength(sent));
+    // The points said where the pen was.
+    expect(hub.sentPayloads(LiveEvent.cursor), isEmpty);
     await finish(tester);
   });
 
@@ -256,13 +259,14 @@ void main() {
     expect(laila.document.remote, sara.document.unsaved);
     expect(hub.sentPayloads(LiveEvent.strokeRemove), hasLength(1));
 
+    final added = hub.sentPayloads(LiveEvent.strokesAdd).length;
     sara.canvasSession.canvas.redo();
     await settle(tester);
     expect(
       laila.document.remote.map((s) => s.id),
       sara.document.unsaved.map((s) => s.id),
     );
-    expect(hub.sentPayloads(LiveEvent.strokesAdd), hasLength(1));
+    expect(hub.sentPayloads(LiveEvent.strokesAdd), hasLength(added + 1));
 
     await sara.canvasSession.discardUnsaved();
     await settle(tester);
