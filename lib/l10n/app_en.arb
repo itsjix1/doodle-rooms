@@ -1621,6 +1621,26 @@
   "@brushPlain": {
     "description": "The pen without a brush."
   },
+  "brushDip": "Dip pen",
+  "@brushDip": {
+    "description": "Name of the brush brush_dip, the same as in public.rewards."
+  },
+  "brushPencil": "Pencil",
+  "@brushPencil": {
+    "description": "Name of the brush brush_pencil, the same as in public.rewards."
+  },
+  "brushDipSoft": "Soft dip pen",
+  "@brushDipSoft": {
+    "description": "Name of the brush brush_dip_soft, the same as in public.rewards."
+  },
+  "brushSpray": "Airbrush",
+  "@brushSpray": {
+    "description": "Name of the brush brush_spray, the same as in public.rewards."
+  },
+  "brushStars": "Stars",
+  "@brushStars": {
+    "description": "Name of the brush brush_stars, the same as in public.rewards."
+  },
   "toolPenWithBrush": "Pen, {brush}",
   "@toolPenWithBrush": {
     "description": "Label of the pen button while a brush is chosen.",

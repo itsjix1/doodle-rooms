@@ -4238,6 +4238,36 @@ abstract class AppLocalizations {
   /// **'Plain line'**
   String get brushPlain;
 
+  /// Name of the brush brush_dip, the same as in public.rewards.
+  ///
+  /// In en, this message translates to:
+  /// **'Dip pen'**
+  String get brushDip;
+
+  /// Name of the brush brush_pencil, the same as in public.rewards.
+  ///
+  /// In en, this message translates to:
+  /// **'Pencil'**
+  String get brushPencil;
+
+  /// Name of the brush brush_dip_soft, the same as in public.rewards.
+  ///
+  /// In en, this message translates to:
+  /// **'Soft dip pen'**
+  String get brushDipSoft;
+
+  /// Name of the brush brush_spray, the same as in public.rewards.
+  ///
+  /// In en, this message translates to:
+  /// **'Airbrush'**
+  String get brushSpray;
+
+  /// Name of the brush brush_stars, the same as in public.rewards.
+  ///
+  /// In en, this message translates to:
+  /// **'Stars'**
+  String get brushStars;
+
   /// Label of the pen button while a brush is chosen.
   ///
   /// In en, this message translates to:

@@ -2543,6 +2543,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get brushPlain => 'Plain line';
 
   @override
+  String get brushDip => 'Dip pen';
+
+  @override
+  String get brushPencil => 'Pencil';
+
+  @override
+  String get brushDipSoft => 'Soft dip pen';
+
+  @override
+  String get brushSpray => 'Airbrush';
+
+  @override
+  String get brushStars => 'Stars';
+
+  @override
   String toolPenWithBrush(String brush) {
     return 'Pen, $brush';
   }

@@ -37,8 +37,18 @@ extension ProgressMessages on AppLocalizations {
     _ => null,
   };
 
+  /// The name of a brush, by its id, like [frameName].
+  String? brushName(String id) => switch (id) {
+    'brush_dip' => brushDip,
+    'brush_pencil' => brushPencil,
+    'brush_dip_soft' => brushDipSoft,
+    'brush_spray' => brushSpray,
+    'brush_stars' => brushStars,
+    _ => null,
+  };
+
   String rewardName(Reward reward) =>
-      frameName(reward.id) ?? textOf(reward.name);
+      frameName(reward.id) ?? brushName(reward.id) ?? textOf(reward.name);
 
   String textOf(Bilingual text) => text.of(localeName);
 

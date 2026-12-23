@@ -186,37 +186,37 @@
         "achievement_id": "photos_5"
       },
       {
-        "id": "brush_dashes",
+        "id": "brush_dip",
         "kind": "brush",
-        "name_ar": "متقطّع",
-        "name_en": "Dashes",
+        "name_ar": "ريشة حبر",
+        "name_en": "Dip pen",
         "unlocked": true,
         "unlock_level": 2,
         "achievement_id": null
       },
       {
-        "id": "brush_beads",
+        "id": "brush_pencil",
         "kind": "brush",
-        "name_ar": "خرز",
-        "name_en": "Beads",
+        "name_ar": "قلم رصاص",
+        "name_en": "Pencil",
         "unlocked": false,
         "unlock_level": 5,
         "achievement_id": null
       },
       {
-        "id": "brush_ribbon",
+        "id": "brush_dip_soft",
         "kind": "brush",
-        "name_ar": "شريط",
-        "name_en": "Ribbon",
+        "name_ar": "ريشة ناعمة",
+        "name_en": "Soft dip pen",
         "unlocked": false,
         "unlock_level": null,
         "achievement_id": "rounds_10"
       },
       {
-        "id": "brush_twin",
+        "id": "brush_spray",
         "kind": "brush",
-        "name_ar": "خط مزدوج",
-        "name_en": "Twin line",
+        "name_ar": "بخّاخ",
+        "name_en": "Airbrush",
         "unlocked": false,
         "unlock_level": 8,
         "achievement_id": null
@@ -296,7 +296,7 @@
         "progress": 3,
         "title_ar": "عشر جولات",
         "title_en": "Ten rounds",
-        "reward_id": "brush_ribbon",
+        "reward_id": "brush_dip_soft",
         "threshold": 10,
         "unlocked_at": null,
         "description_ar": "ارسم في 10 جولات تحدٍّ",

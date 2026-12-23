@@ -2568,6 +2568,21 @@ class AppLocalizationsAr extends AppLocalizations {
   String get brushPlain => 'خط عادي';
 
   @override
+  String get brushDip => 'ريشة حبر';
+
+  @override
+  String get brushPencil => 'قلم رصاص';
+
+  @override
+  String get brushDipSoft => 'ريشة ناعمة';
+
+  @override
+  String get brushSpray => 'بخّاخ';
+
+  @override
+  String get brushStars => 'نجوم';
+
+  @override
   String toolPenWithBrush(String brush) {
     return 'قلم، $brush';
   }
