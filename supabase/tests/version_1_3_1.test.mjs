@@ -104,11 +104,20 @@ const story = async (db) => {
   return answers;
 };
 
-/** Takes the keys out that posts got with titles. The parser of 1.3.1 reads
+/** Takes the keys out that posts got with titles, and strokes with their
+ * painting order. The parser of 1.3.1 reads
  * the keys it knows and leaves others alone. */
-const withoutTitle = (value) => {
-  if (Array.isArray(value)) return value.map(withoutTitle);
+const withoutNew = (value) => {
+  if (Array.isArray(value)) return value.map(withoutNew);
   if (value === null || typeof value !== 'object') return value;
+  if ('paint_order' in value) {
+    // Strokes, read or saved: it takes the id and the seq, and paints by seq.
+    const { paint_order: order, ...stroke } = value;
+    assert.equal(order, 'number');
+    assert.ok('id' in stroke && 'seq' in stroke);
+    found.strokes++;
+    return stroke;
+  }
   const { title, can_add_title: canAdd, ...rest } = value;
   const isPost = 'reaction_count' in value && 'my_reactions' in value;
   if (isPost) {
@@ -117,15 +126,16 @@ const withoutTitle = (value) => {
     found.posts++;
   }
   return Object.fromEntries(
-    Object.entries(isPost ? rest : value).map(([key, v]) => [key, withoutTitle(v)]),
+    Object.entries(isPost ? rest : value).map(([key, v]) => [key, withoutNew(v)]),
   );
 };
-const found = { posts: 0 };
+const found = { posts: 0, strokes: 0 };
 
 test('the same calls give the same fields', async () => {
   const before = await story(old);
-  const today = withoutTitle(await story(now));
+  const today = withoutNew(await story(now));
   assert.equal(found.posts, 5);
+  assert.equal(found.strokes, 4);
   assert.ok(Object.keys(before).length > 30);
   for (const name of Object.keys(before)) {
     assert.deepEqual(today[name], before[name], name);
@@ -157,12 +167,21 @@ const signatures = async (db) =>
     ).map((f) => [f.name, f]),
   );
 
+const strokeFunctions = [
+  'get_board_strokes', 'get_post_strokes', 'get_round_strokes',
+  'save_round_strokes', 'save_strokes',
+];
+
 test('no function is gone, overloaded or answers with another type', async () => {
   const [before, today] = [await signatures(old), await signatures(now)];
   for (const [name, f] of before) {
     const same = today.get(name);
     assert.ok(same, name);
-    assert.equal(same.result, f.result, name);
+    // Strokes got a last column that it does not read.
+    const result = strokeFunctions.includes(name)
+      ? same.result.replace(/, paint_order bigint\)$/, ')')
+      : same.result;
+    assert.equal(result, f.result, name);
     assert.equal(same.guests, f.guests, name);
     if (name !== 'publish_work') assert.equal(same.signature, f.signature);
     // The names of the parameters, and new ones only after them.

@@ -112,7 +112,7 @@ test('a stroke that names an old brush becomes a plain line', async (t) => {
     await save(db, sara, board, brush);
   }
   const before = await contents(db);
-  await db.migrate();
+  await db.migrate({ before: '20261223130001' });
   assert.deepEqual(
     (await contents(db)).strokes,
     before.strokes.map((s) => ({
