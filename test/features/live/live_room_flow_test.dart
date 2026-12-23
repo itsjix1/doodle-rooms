@@ -13,6 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../helpers/app_font.dart';
 import '../../helpers/fake_auth_repository.dart';
 import '../../helpers/fake_boards_repository.dart';
 import '../../helpers/fake_realtime.dart';
@@ -27,6 +28,9 @@ void main() {
 
   final laila = FakeBoardsRepository.member('u2', 'ليلى', minutesAgo: 5);
   final omar = FakeBoardsRepository.member('u3', 'عمر', minutesAgo: 3);
+
+  // The votes are shortened when their text has no room.
+  setUpAll(loadAppFont);
 
   setUp(() {
     boards = FakeBoardsRepository();

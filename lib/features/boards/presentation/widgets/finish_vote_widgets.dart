@@ -6,34 +6,64 @@ import '../../../../l10n/app_localizations.dart';
 
 /// Small chip with the finish votes so far, e.g. "2/3 to finish".
 class FinishVoteChip extends StatelessWidget {
-  const FinishVoteChip({super.key, required this.votes, required this.members});
+  const FinishVoteChip({
+    super.key,
+    required this.votes,
+    required this.members,
+    this.maxWidth = double.infinity,
+  });
 
   final int votes;
   final int members;
+
+  /// With less room than the text needs, only the numbers are shown.
+  final double maxWidth;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final style = Theme.of(context).textTheme.labelMedium
         ?.copyWith(color: AppColors.ink, fontWeight: FontWeight.w600);
+    final text = l10n.finishVoteProgress(votes, members);
+    const icon = 16.0, gap = 4.0;
+    var padding = 10.0;
+    final needed = TextPainter(
+      text: TextSpan(text: text, style: style),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    final fits = needed.width + icon + gap + 2 * padding <= maxWidth;
+    needed.dispose();
+    if (!fits) padding = 8;
     return Semantics(
       container: true,
       label: l10n.finishVoteProgressLabel(votes, members),
       excludeSemantics: true,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: AppColors.lavender,
-          borderRadius: AppRadius.pillAll,
-        ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.flag_rounded, size: 16, color: AppColors.ink),
-              const SizedBox(width: 4),
-              Text(l10n.finishVoteProgress(votes, members), style: style),
-            ],
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: maxWidth),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: AppColors.lavender,
+              borderRadius: AppRadius.pillAll,
+            ),
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: padding, vertical: 6),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.flag_rounded,
+                    size: icon,
+                    color: AppColors.ink,
+                  ),
+                  const SizedBox(width: gap),
+                  Text(fits ? text : '$votes/$members', style: style),
+                ],
+              ),
+            ),
           ),
         ),
       ),

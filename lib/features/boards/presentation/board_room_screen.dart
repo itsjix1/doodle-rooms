@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter/scheduler.dart';
@@ -1843,7 +1844,10 @@ class _MembersStrip extends StatelessWidget {
   final VoidCallback onOpenVoicePanel;
   final int votes;
 
-  static const double height = 48;
+  static const double avatarSize = 36;
+
+  /// The avatars with their frames, which reach 8 beyond them on each side.
+  static const double height = 54;
 
   @override
   Widget build(BuildContext context) {
@@ -1859,55 +1863,69 @@ class _MembersStrip extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final online = this.online;
     final voice = this.voice;
-    final seatsOrVotes = votes > 0
-        ? FinishVoteChip(votes: votes, members: room.members.length)
-        : PillLabel(
-            text: l10n.boardSeats(room.members.length, room.board.maxPlayers),
-            icon: Icons.group_outlined,
-          );
+    // Next to the votes, what is at the end of the row keeps [least].
+    Widget withVotes(Widget child, {required double least}) => Expanded(
+      child: LayoutBuilder(
+        builder: (context, constraints) => Row(
+          children: [
+            Expanded(
+              child: Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: child,
+              ),
+            ),
+            if (votes > 0) ...[
+              const SizedBox(width: 8),
+              FinishVoteChip(
+                votes: votes,
+                members: room.members.length,
+                maxWidth: math.max(0, constraints.maxWidth - 8 - least),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
     return SizedBox(
       height: height,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
+        padding: const EdgeInsets.symmetric(horizontal: 10),
         child: Row(
           children: [
             for (final member in room.members)
               Padding(
-                padding: const EdgeInsetsDirectional.only(end: 8),
+                padding: const EdgeInsetsDirectional.only(end: 11),
                 child: MemberAvatar(
                   member: member,
-                  size: 36,
+                  size: avatarSize,
                   online: online?.contains(member.userId),
                   speaking: speaking.contains(member.userId),
                   onTap: () => showMemberProfile(context, member),
                 ),
               ),
-            if (voice != null) ...[
+            if (voice != null)
               // The seats are plain to see from the avatars: voice gets the
               // room, next to the votes while members vote.
-              Expanded(
-                child: Align(
-                  alignment: AlignmentDirectional.centerEnd,
-                  child: VoiceStrip(
-                    voice: voice,
-                    onOpenPanel: onOpenVoicePanel,
-                  ),
-                ),
-              ),
-              if (votes > 0) ...[const SizedBox(width: 8), seatsOrVotes],
-            ] else if (voiceNote) ...[
+              withVotes(
+                VoiceStrip(voice: voice, onOpenPanel: onOpenVoicePanel),
+                least: VoiceStrip.widthFor(2),
+              )
+            else if (voiceNote)
               // Like voice in private rooms, the note has the seats' place.
-              const Expanded(
-                child: Align(
-                  alignment: AlignmentDirectional.centerEnd,
-                  child: PublicVoiceNote(),
-                ),
-              ),
-              if (votes > 0) ...[const SizedBox(width: 8), seatsOrVotes],
-            ] else ...[
+              withVotes(const PublicVoiceNote(), least: 34)
+            else ...[
               const Spacer(),
               // While members vote, the votes matter more than the seats.
-              seatsOrVotes,
+              if (votes > 0)
+                FinishVoteChip(votes: votes, members: room.members.length)
+              else
+                PillLabel(
+                  text: l10n.boardSeats(
+                    room.members.length,
+                    room.board.maxPlayers,
+                  ),
+                  icon: Icons.group_outlined,
+                ),
             ],
           ],
         ),
