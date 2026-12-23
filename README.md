@@ -102,6 +102,7 @@ All of them are signed with the same key and can replace each other without losi
 | Backend | Supabase: Postgres, Auth, Realtime, Edge Functions (Deno) |
 | Voice | LiveKit (WebRTC) |
 | Drawing | `CustomPainter`, `perfect_freehand` |
+| Avatar frames | SVG, compiled by the build (`vector_graphics`) |
 | Localization | gen-l10n with ARB files (Arabic, English) |
 
 ## Architecture
@@ -186,6 +187,7 @@ A user has a picture (`avatar_kind`: `none`, `preset` or `drawn`) on top of the 
 - **Ledger:** `xp_events` has one row per event, unique by user, kind and source, so a retry or the backfill cannot count twice. Triggers add the rows where the events happen. Clients cannot read or write the table.
 - **Tuning:** `xp_rules()` has the XP and the daily cap of each kind, and `xp_for_level()` the curve. The level is always computed and never stored.
 - **Catalog:** `achievements` and `rewards` hold the texts and conditions. The app draws the frames and brushes by their id, and shows nothing for one it does not know.
+- **Frames** are the SVG files in `assets/frames`, one for each id. The build compiles them to the `vector_graphics` format, so the app never parses SVG, and it reads each one once. A frame lies over the avatar at 1.45 times its size. Avatars smaller than 32 have none.
 - **Who sees what:** `my_progress()` is about the caller. `get_profile_showcase()` answers for friends and members of a shared board only. In the community, the frame and title travel with the avatar, so they are sent only with a name.
 
 ### Deleting boards
@@ -362,8 +364,8 @@ Please report security problems to [jixcontact1@gmail.com](mailto:jixcontact1@gm
 
 | Suite | Tests | Covers |
 | --- | ---: | --- |
-| Flutter | 962 | Domain rules, repositories, avatars, levels and rewards, account editing, photo processing, live, scrapbook, challenge and voice sessions, publishing, reactions and reports, the idea of the day, weekly events, friends, the search for people and invites (with randomized games of several members on bad connections), and whole-app widget flows with fake backends |
-| Migrations ([PGlite](https://pglite.dev)) | 458 | Applies the real migrations to an in-process Postgres with stubbed `auth` and `storage` schemas, and tests board codes, scrapbook items and limits, every phase of a challenge round, the privacy of versus drawings, badges, what can be published and by whom, anonymity, withdrawals, feeds, reports and moderation, avatars, username changes, the storage policies, media cleanup, account deletion, hiding boards, the vote to delete a board and what goes with it, the join limit, XP and its daily caps, achievements, rewards and brushes, the idea of the day and its order, week boundaries, event XP, every rule and limit of friends, blocks and invites, who the search finds and what it shows of them, the titles of posts, the answers version 1.3.1 expects, who gets voice, and the voice kick checks |
+| Flutter | 1002 | Domain rules, repositories, avatars, levels and rewards, account editing, photo processing, live, scrapbook, challenge and voice sessions, publishing, reactions and reports, the idea of the day, weekly events, friends, the search for people and invites (with randomized games of several members on bad connections), and whole-app widget flows with fake backends |
+| Migrations ([PGlite](https://pglite.dev)) | 466 | Applies the real migrations to an in-process Postgres with stubbed `auth` and `storage` schemas, and tests board codes, scrapbook items and limits, every phase of a challenge round, the privacy of versus drawings, badges, what can be published and by whom, anonymity, withdrawals, feeds, reports and moderation, avatars, username changes, the storage policies, media cleanup, account deletion, hiding boards, the vote to delete a board and what goes with it, the join limit, XP and its daily caps, achievements, rewards and brushes, the names and pictures of the frames, the idea of the day and its order, week boundaries, event XP, every rule and limit of friends, blocks and invites, who the search finds and what it shows of them, the titles of posts, the answers version 1.3.1 expects, who gets voice, and the voice kick checks |
 | Edge Functions (Deno) | 30 | `voice-token`: request checks, error mapping, the permissions inside the token, and removing people from voice. `media-cleanup`: the secret, batches and failures |
 
 ```bash
@@ -435,6 +437,7 @@ Run the files in `supabase/migrations` in file name order, in the SQL editor or 
 39. `rename_titles`
 40. `friend_search` (adds the extensions `pg_trgm` and `fuzzystrmatch` in the schema `extensions`)
 41. `post_titles`
+42. `avatar_frames`
 
 ### 3. Authentication
 
