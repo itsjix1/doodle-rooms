@@ -155,12 +155,18 @@ A pen stroke can have a `brush`, such as a pencil or an airbrush. It is an extra
 
 Each board has one private Supabase Realtime channel. Policies on `realtime.messages` let only its members join and send.
 
-1. While someone draws, the app sends `stroke_begin`, batches of new points in `stroke_points`, and `stroke_end`. Receivers simplify the points exactly like the sender, so a stroke looks the same before and after it is saved.
+1. While someone draws, the app sends `stroke_begin`, the new points in `stroke_points`, and `stroke_end` with the finished stroke exactly as it will be saved. Receivers show the points bit by bit until the next ones arrive.
 2. `strokes_saved`, `strokes_add` and `stroke_remove` keep unsaved strokes in step through saving, redo and undo.
 3. On every join, the app sends `sync_request` to get the others' unsaved strokes, and fetches committed strokes after the last `seq` it has. This repairs gaps after a lost connection.
 4. `item_upsert`, `item_remove`, `item_lock` and `item_unlock` carry the photos and notes of scrapbook boards (see below).
 5. `round_changed`, `candidate_added`, `vote_changed`, `ready_changed`, `extension_vote` and `badge_given` say that a round of a challenge board changed, and `drawing_presence` that someone is drawing (see below).
 6. `member_removed` tells the room that someone was removed or left. It is only a hint: the app it names asks the server before it closes the room.
+
+**Any message may be lost.** Each `stroke_points` repeats the points of the one before. Finished strokes come with the ids of the sender's latest unsaved ones, which are also repeated a few times after the last change. An app that misses one asks for it with `strokes_request`, a limited number of times. A stamp that grows with every message decides whether an undo or a late stroke is the newer.
+
+**Messages are rationed.** Realtime allows 100 messages a second for the whole project on the free plan, and counts every delivery. Each app works out its share of 48 a second for its room from who is connected and who is drawing: ten messages a second when two are there, three when four draw at once. What has to wait is replaced by newer news instead of queuing up. After a lost connection, sending starts slowly.
+
+**Apps up to 1.3.1** ignore the new event and fields. While one is in the room, finished strokes are sent as `strokes_add`, which it understands.
 
 Messages carry a protocol version. Anything malformed, over the size limits or from a non-member is ignored.
 
@@ -170,7 +176,7 @@ Photos and notes are rows in `board_items`, not strokes, because they change aft
 
 - **Writes** go through `upsert_board_item`, `reorder_board_item` and `delete_board_item`. They check membership, that the board is live, and the limits: 100 items, 20 of them photos, and 200 characters per note. Any member can move an item, only its author can edit its content, and its author or an admin can delete it.
 - **Conflicts:** the last write wins by `version`. Every device applies the same rule, so all of them end with the same board.
-- **Dragging** sends at most 15 `item_upsert` messages a second and saves once, at the end. `item_lock` stops others from grabbing the same item, and expires by itself if its owner disappears.
+- **Dragging** sends at most 10 `item_upsert` messages a second, within the ration of the room, and saves once, at the end. `item_lock` stops others from grabbing the same item, and expires by itself if its owner disappears.
 - **Gaps** are repaired like strokes: after every join, the app loads the items again with `get_board_items` and merges them with its own unsaved changes.
 
 ### Avatars
@@ -331,7 +337,7 @@ The live channel, presence and voice belong to the room, not to what it shows. T
 - **Published works are references to strokes.** The gallery needs no image storage, and withdrawing a drawing really removes it.
 - **Photos are uploaded before they are announced.** Nobody sees an item whose file is missing, and an upload that never becomes an item is cleaned up.
 - **Board codes are treated like passwords.** They have 8 characters (more than 850 billion combinations) and come from a cryptographic random source with rejection sampling, without characters that look alike.
-- **Broadcast for live, Postgres for truth.** Live messages may be lost. Committed strokes are always recovered from the database.
+- **Broadcast for live, Postgres for truth.** Live messages may be lost, and what is missing is asked for again. Committed strokes are always recovered from the database.
 - **Shared boards outlive accounts.** Deleting an account hands its shared boards to another member and keeps the strokes and notes without an author. Photos are deleted, and works this user published are withdrawn.
 
 ## Security
