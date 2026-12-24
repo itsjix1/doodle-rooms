@@ -21,11 +21,6 @@ The app in Arabic, its default language. It is also available in English.
 <table>
   <tr>
     <td align="center" valign="top" width="260">
-      <img src="screenshots/home.png" width="240" alt="Home screen with the idea of the day and a few boards"><br>
-      <b>Home</b><br>
-      <sub>The idea of the day and your boards</sub>
-    </td>
-    <td align="center" valign="top" width="260">
       <img src="screenshots/free-room.png" width="240" alt="Free room with three members drawing a night camp together, voice on"><br>
       <b>Free room</b><br>
       <sub>Draw live together, with voice</sub>
@@ -34,6 +29,11 @@ The app in Arabic, its default language. It is also available in English.
       <img src="screenshots/shapes.png" width="240" alt="Shapes panel open under a little town drawn with shapes"><br>
       <b>Shapes</b><br>
       <sub>Lines, arrows, hexagons and more</sub>
+    </td>
+    <td align="center" valign="top" width="260">
+      <img src="screenshots/home.png" width="240" alt="Home screen with a greeting, the idea of the day, and buttons to create or join a board"><br>
+      <b>Home</b><br>
+      <sub>The idea of the day, and new boards</sub>
     </td>
   </tr>
   <tr>
