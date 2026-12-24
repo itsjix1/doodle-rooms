@@ -66,6 +66,8 @@ The app in Arabic, its default language. It is also available in English.
 
 - **Live drawing** for two to four people on one board: strokes appear while they are being drawn, with everyone's pen position and presence.
 - **Pen, marker and eraser** with a colour picker, undo and redo, pan and zoom up to 5x.
+- **Shapes**: straight lines, arrows, rectangles, circles, speech bubbles and more, dragged with the pen or the marker.
+- **Eyedropper**: touch the drawing to pick a colour that is there, with a magnifier above the finger.
 - **Private rooms** joined with an 8-character code (older 6-character codes still work), and **voice chat** inside them.
 - **Scrapbook boards**: photos from the gallery or camera and text notes above the drawing. Everyone can move, scale and rotate them live, and a finished scrapbook can be shared as an image. Always private.
 - **Challenge boards**: one drawing idea against the clock, in rounds of 5, 10 or 15 minutes. As a team on one canvas, or versus: everyone draws alone, then the drawings are revealed side by side and members give each other badges. No ranking.
@@ -152,6 +154,8 @@ A drawing is an append-only log of vector strokes, not an image. Points are stor
 What is painted over what is another order, `paint_order`, so that saving never changes how a drawing looks. A stroke gets it when it is finished: one more than the highest its author's device knows on that canvas (a Lamport clock), so it is above everything they could see. It goes along in live messages, drafts and saving, and every device, the results of a round and published posts paint by `(paint_order, id)`. The pieces of a line that is too long for one stroke share it, and their IDs follow each other. The server keeps it within a million of the highest one on the canvas, and gives strokes from apps that do not send one (up to 1.3.1) the next one. Those apps still paint by `seq`.
 
 A pen stroke can have a `brush`, such as a pencil or an airbrush. It is an extra key next to `tool: "pen"`, so versions that do not know it draw a plain pen line. The server refuses a brush its author has not unlocked.
+
+A shape is a stroke of the pen or the marker with its corners as points and `shape: true`, which says that it is painted from point to point instead of being smoothed like a line drawn by hand. It never has a brush, and is never simplified or split. Which shape it was is not kept. Versions that do not know the key paint a line through the same points. While a shape is being dragged only its author sees it; when the finger lifts it is sent whole.
 
 ### Realtime protocol
 
@@ -335,6 +339,7 @@ The live channel, presence and voice belong to the room, not to what it shows. T
 - **IDs made on the client.** Retrying a save after a lost response cannot duplicate strokes, and duplicates from any realtime path are ignored by ID.
 - **Two-layer rendering.** Finished strokes are cached as an image and only the active ones are painted each frame. When zoomed in, the visible part is rendered again at full resolution. New strokes are added to the image, and a drawing with many textured strokes is painted over several frames, so the screen never waits for it.
 - **One function paints every stroke.** The canvas, previews, published drawings and exports all use `paintStroke`. The texture of the pencil and the airbrush comes from a random generator seeded with the first point of the stroke, so it is the same on every device and nothing about it is saved.
+- **The eyedropper looks at a picture, not at the strokes.** When it is switched on, the canvas as it is on the screen is read back once, and again at most four times a second when something on it changes. Moving the finger only looks up pixels of that picture, so a full board is as quick as an empty one.
 - **The database is the authority.** Seat limits, votes, roles and rate limits are enforced in Postgres, so a modified client cannot get around them.
 - **Published works are references to strokes.** The gallery needs no image storage, and withdrawing a drawing really removes it.
 - **Photos are uploaded before they are announced.** Nobody sees an item whose file is missing, and an upload that never becomes an item is cleaned up.
@@ -373,8 +378,8 @@ Please report security problems to [jixcontact1@gmail.com](mailto:jixcontact1@gm
 
 | Suite | Tests | Covers |
 | --- | ---: | --- |
-| Flutter | 1119 | Domain rules, repositories, the brushes and how they are painted, avatars, levels and rewards, account editing, photo processing, live, scrapbook, challenge and voice sessions, the same painting order on every device, publishing, reactions and reports, the idea of the day, weekly events, friends, the search for people and invites (with randomized games of several members on bad connections), and whole-app widget flows with fake backends |
-| Migrations ([PGlite](https://pglite.dev)) | 487 | Applies the real migrations to an in-process Postgres with stubbed `auth` and `storage` schemas, and tests board codes, scrapbook items and limits, every phase of a challenge round, the privacy of versus drawings, badges, what can be published and by whom, anonymity, withdrawals, feeds, reports and moderation, avatars, username changes, the storage policies, media cleanup, account deletion, hiding boards, the vote to delete a board and what goes with it, the join limit, XP and its daily caps, achievements, rewards and brushes, the names and pictures of the frames, the idea of the day and its order, week boundaries, event XP, every rule and limit of friends, blocks and invites, who the search finds and what it shows of them, the titles of posts, the painting order of strokes and its limits, the answers version 1.3.1 expects, who gets voice, and the voice kick checks |
+| Flutter | 1204 | Domain rules, repositories, the brushes and how they are painted, avatars, levels and rewards, account editing, photo processing, live, scrapbook, challenge and voice sessions, the same painting order on every device, publishing, reactions and reports, the idea of the day, weekly events, friends, the search for people and invites (with randomized games of several members on bad connections), and whole-app widget flows with fake backends |
+| Migrations ([PGlite](https://pglite.dev)) | 499 | Applies the real migrations to an in-process Postgres with stubbed `auth` and `storage` schemas, and tests board codes, scrapbook items and limits, every phase of a challenge round, the privacy of versus drawings, badges, what can be published and by whom, anonymity, withdrawals, feeds, reports and moderation, avatars, username changes, the storage policies, media cleanup, account deletion, hiding boards, the vote to delete a board and what goes with it, the join limit, XP and its daily caps, achievements, rewards and brushes, the names and pictures of the frames, the idea of the day and its order, week boundaries, event XP, every rule and limit of friends, blocks and invites, who the search finds and what it shows of them, the titles of posts, the painting order of strokes and its limits, the answers version 1.3.1 expects, who gets voice, and the voice kick checks |
 | Edge Functions (Deno) | 30 | `voice-token`: request checks, error mapping, the permissions inside the token, and removing people from voice. `media-cleanup`: the secret, batches and failures |
 
 ```bash
@@ -448,6 +453,8 @@ Run the files in `supabase/migrations` in file name order, in the SQL editor or 
 41. `post_titles`
 42. `avatar_frames`
 43. `new_brushes`
+44. `paint_order`
+45. `shape_strokes`
 
 ### 3. Authentication
 
