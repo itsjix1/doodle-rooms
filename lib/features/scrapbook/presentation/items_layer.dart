@@ -8,6 +8,8 @@ import '../../../core/theme/app_colors.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../boards/domain/board.dart';
 import '../../canvas/application/canvas_controller.dart';
+import '../../canvas/domain/canvas_space.dart';
+import '../../canvas/rendering/canvas_cover.dart';
 import '../application/item_images.dart';
 import '../application/scrapbook_session.dart';
 import '../domain/board_item.dart';
@@ -208,6 +210,69 @@ class _ItemsLayerState extends State<ItemsLayer> implements ItemGestureTarget {
   }
 }
 
+/// Paints the items of [session] as they are on the screen.
+void _paintItems(
+  Canvas canvas,
+  CanvasViewport viewport, {
+  required ScrapbookSession session,
+  required ItemImages images,
+  required ItemPainting painting,
+}) {
+  canvas
+    ..save()
+    ..clipRect(Offset.zero & viewport.size)
+    ..clipRect(viewport.canvasRect)
+    ..translate(viewport.canvasRect.left, viewport.canvasRect.top)
+    ..scale(viewport.scale);
+  for (final item in session.items) {
+    final pending = session.pendingOf(item.id);
+    painting.paint(
+      canvas,
+      item.content,
+      session.transformOf(item),
+      image: switch (item.content) {
+        ImageContent(:final path) => images.imageFor(path),
+        NoteContent() => null,
+      },
+      opacity: pending == null ? 1 : 0.6,
+    );
+  }
+  canvas.restore();
+}
+
+/// The items over the drawing, without who holds them and the like.
+class ItemsCover implements CanvasCover {
+  const ItemsCover(this.session, this.images);
+
+  final ScrapbookSession session;
+  final ItemImages images;
+
+  @override
+  Listenable get changes =>
+      Listenable.merge([session, session.paintSignal, images]);
+
+  @override
+  void paint(Canvas canvas, CanvasViewport viewport) {
+    if (viewport.size.isEmpty || viewport.scale == 0) return;
+    final painting = ItemPainting();
+    _paintItems(
+      canvas,
+      viewport,
+      session: session,
+      images: images,
+      painting: painting,
+    );
+    painting.clear();
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is ItemsCover && other.session == session && other.images == images;
+
+  @override
+  int get hashCode => Object.hash(session, images);
+}
+
 /// Paints the items, and over them who holds what, the selection, and how far
 /// uploads are.
 class ItemsPainter extends CustomPainter {
@@ -246,26 +311,13 @@ class ItemsPainter extends CustomPainter {
     final items = session.items;
     if (items.isEmpty) return;
 
-    canvas
-      ..save()
-      ..clipRect(Offset.zero & size)
-      ..clipRect(viewport.canvasRect)
-      ..translate(viewport.canvasRect.left, viewport.canvasRect.top)
-      ..scale(viewport.scale);
-    for (final item in items) {
-      final pending = session.pendingOf(item.id);
-      painting.paint(
-        canvas,
-        item.content,
-        session.transformOf(item),
-        image: switch (item.content) {
-          ImageContent(:final path) => images.imageFor(path),
-          NoteContent() => null,
-        },
-        opacity: pending == null ? 1 : 0.6,
-      );
-    }
-    canvas.restore();
+    _paintItems(
+      canvas,
+      viewport,
+      session: session,
+      images: images,
+      painting: painting,
+    );
 
     // Outlines and badges keep their size on screen at every zoom.
     canvas

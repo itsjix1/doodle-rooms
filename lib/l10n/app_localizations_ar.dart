@@ -1017,6 +1017,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get customColor => 'لون مخصص';
 
   @override
+  String get pickColorFromDrawing => 'التقاط لون من الرسمة';
+
+  @override
   String get colorPickerTitle => 'اختر لونًا';
 
   @override

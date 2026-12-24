@@ -1968,6 +1968,9 @@ class _CanvasArea extends StatelessWidget {
             child: DrawingCanvas(
               controller: session.canvas,
               semanticLabel: l10n.canvasLabel,
+              cover: scrapbook != null && images != null
+                  ? ItemsCover(scrapbook, images)
+                  : null,
             ),
           ),
           if (scrapbook != null && images != null)

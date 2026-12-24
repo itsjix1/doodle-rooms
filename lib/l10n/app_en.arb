@@ -612,6 +612,8 @@
   "@colorPurple": { "description": "Drawing colour name, for screen readers." },
   "customColor": "Custom color",
   "@customColor": { "description": "Drawing toolbar: opens the colour picker." },
+  "pickColorFromDrawing": "Pick a color from the drawing",
+  "@pickColorFromDrawing": { "description": "Drawing toolbar: the next touch on the canvas picks the colour that is there." },
   "colorPickerTitle": "Pick a color",
   "@colorPickerTitle": { "description": "Colour picker: sheet title." },
   "colorPickerHue": "Hue",

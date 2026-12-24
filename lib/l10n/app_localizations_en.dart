@@ -995,6 +995,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get customColor => 'Custom color';
 
   @override
+  String get pickColorFromDrawing => 'Pick a color from the drawing';
+
+  @override
   String get colorPickerTitle => 'Pick a color';
 
   @override

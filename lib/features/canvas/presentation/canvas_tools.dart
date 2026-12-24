@@ -42,8 +42,8 @@ class CanvasTools extends StatelessWidget {
   }
 }
 
-/// The eight palette colours and the custom colour button, in one row
-/// that fits any phone width.
+/// The eight palette colours, the custom colour button and the eyedropper, in
+/// one row that fits any phone width.
 class ColorRow extends StatelessWidget {
   const ColorRow({super.key, required this.controller});
 
@@ -65,7 +65,7 @@ class ColorRow extends StatelessWidget {
       builder: (context, constraints) {
         final cell = math.min(
           kMinTouchTarget,
-          constraints.maxWidth / (kDrawingPalette.length + 1),
+          constraints.maxWidth / (kDrawingPalette.length + 2),
         );
         return Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -86,9 +86,59 @@ class ColorRow extends StatelessWidget {
               selected: !erasing && custom,
               onTap: () => _pickCustom(context),
             ),
+            _EyedropperButton(controller: controller, width: cell),
           ],
         );
       },
+    );
+  }
+}
+
+/// The button that lets the finger pick a colour from the drawing; pink while
+/// it does.
+class _EyedropperButton extends StatelessWidget {
+  const _EyedropperButton({required this.controller, required this.width});
+
+  final CanvasController controller;
+  final double width;
+
+  @override
+  Widget build(BuildContext context) {
+    final isActive = controller.eyedropper.isActive;
+    return Semantics(
+      button: true,
+      selected: isActive,
+      label: AppLocalizations.of(context).pickColorFromDrawing,
+      excludeSemantics: true,
+      onTap: controller.toggleEyedropper,
+      child: InkResponse(
+        onTap: controller.toggleEyedropper,
+        radius: width / 2 + 2,
+        child: SizedBox(
+          width: width,
+          height: kMinTouchTarget,
+          child: Center(
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 160),
+              width: math.min(isActive ? 34 : 30, width),
+              height: math.min(isActive ? 34 : 30, width),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: isActive ? AppColors.pink : AppColors.surface,
+                border: Border.all(
+                  color: isActive ? AppColors.ink : AppColors.outline,
+                  width: isActive ? 2.5 : 1.5,
+                ),
+              ),
+              child: const Icon(
+                Icons.colorize_rounded,
+                size: 17,
+                color: AppColors.ink,
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -128,8 +178,8 @@ class _Swatch extends StatelessWidget {
           child: Center(
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 160),
-              width: 34,
-              height: 34,
+              width: math.min(34, width),
+              height: math.min(34, width),
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,

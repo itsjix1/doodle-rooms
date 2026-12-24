@@ -261,6 +261,7 @@
   "colorLavender": "خزامي",
   "colorPurple": "بنفسجي",
   "customColor": "لون مخصص",
+  "pickColorFromDrawing": "التقاط لون من الرسمة",
   "colorPickerTitle": "اختر لونًا",
   "colorPickerHue": "درجة اللون",
   "colorPickerShade": "السطوع والتشبع",

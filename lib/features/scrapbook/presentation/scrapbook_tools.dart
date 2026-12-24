@@ -53,7 +53,7 @@ class ScrapbookTools extends StatelessWidget {
       builder: (context, _) => Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          _ModeSwitch(session: session),
+          _ModeSwitch(session: session, controller: controller),
           if (session.mode == ScrapbookMode.draw)
             CanvasTools(controller: controller)
           else ...[
@@ -77,9 +77,10 @@ class ScrapbookTools extends StatelessWidget {
 }
 
 class _ModeSwitch extends StatelessWidget {
-  const _ModeSwitch({required this.session});
+  const _ModeSwitch({required this.session, required this.controller});
 
   final ScrapbookSession session;
+  final CanvasController controller;
 
   @override
   Widget build(BuildContext context) {
@@ -103,7 +104,10 @@ class _ModeSwitch extends StatelessWidget {
             ),
           ],
           selected: {session.mode},
-          onSelectionChanged: (selection) => session.setMode(selection.first),
+          onSelectionChanged: (selection) {
+            controller.eyedropper.cancel();
+            session.setMode(selection.first);
+          },
         ),
       ),
     );

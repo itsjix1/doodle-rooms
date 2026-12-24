@@ -9,6 +9,7 @@ import '../domain/canvas_space.dart';
 import '../domain/drawing_document.dart';
 import '../domain/stroke.dart';
 import '../domain/stroke_points.dart';
+import 'eyedropper.dart';
 
 /// Brush sizes a tool starts with, in logical units.
 const Map<StrokeTool, double> kDefaultStrokeWidths = {
@@ -161,8 +162,32 @@ class CanvasController extends ChangeNotifier implements CanvasGestureTarget {
   bool get canRedo => !_historyLocked && document.canRedo;
 
   /// False while the board is loading or closed: gestures still pan and
-  /// zoom but draw nothing.
-  bool drawingEnabled = true;
+  /// zoom but draw nothing, and there is no colour to pick.
+  bool get drawingEnabled => _drawingEnabled;
+  bool _drawingEnabled = true;
+  set drawingEnabled(bool value) {
+    _drawingEnabled = value;
+    if (!value) eyedropper.cancel();
+  }
+
+  /// While it is active, the finger picks a colour instead of drawing. Nobody
+  /// else hears of it. Picking another tool or colour ends it.
+  late final Eyedropper eyedropper = Eyedropper(
+    onPicked: (color) {
+      // With the pen or the marker, whichever was in use last.
+      _color = color.withAlpha(0xFF);
+      _useTool(_inkTool);
+    },
+    onActiveChanged: notifyListeners,
+  );
+
+  void toggleEyedropper() {
+    if (eyedropper.isActive) return eyedropper.cancel();
+    if (!drawingEnabled) return;
+    // Whatever another finger is drawing is done.
+    strokeEnd();
+    eyedropper.start();
+  }
 
   late CanvasViewport _viewport = CanvasViewport(
     size: Size.zero,
@@ -214,6 +239,7 @@ class CanvasController extends ChangeNotifier implements CanvasGestureTarget {
   }
 
   void setTool(StrokeTool tool) {
+    eyedropper.cancel();
     if (tool == _tool) return;
     _useTool(tool);
     notifyListeners();
@@ -229,6 +255,7 @@ class CanvasController extends ChangeNotifier implements CanvasGestureTarget {
   /// Picks what to draw, and the pen or the marker to draw it with, whichever
   /// was in use last. Null for lines by hand, with the brush there was.
   void setShape(CanvasShape? shape) {
+    eyedropper.cancel();
     if (shape == _shape && _tool != StrokeTool.eraser) return;
     _useTool(_inkTool);
     _shape = shape;
@@ -237,6 +264,7 @@ class CanvasController extends ChangeNotifier implements CanvasGestureTarget {
 
   /// Picks the brush of the pen, and the pen with it.
   void setBrush(String? brush) {
+    eyedropper.cancel();
     if (brush == _brush && _tool == StrokeTool.pen) return;
     _brush = brush;
     _useTool(StrokeTool.pen);
@@ -245,6 +273,7 @@ class CanvasController extends ChangeNotifier implements CanvasGestureTarget {
 
   /// Picks a colour; picking one while erasing switches back to the pen.
   void setColor(Color color) {
+    eyedropper.cancel();
     final opaque = color.withAlpha(0xFF);
     if (opaque == _color && _tool != StrokeTool.eraser) return;
     _color = opaque;
@@ -301,6 +330,7 @@ class CanvasController extends ChangeNotifier implements CanvasGestureTarget {
   @override
   void strokeStart(Offset position) {
     if (!drawingEnabled) return;
+    if (eyedropper.isActive) return eyedropper.fingerDown(position);
     final p = _viewport.toLogical(position);
     _lastRaw = p;
     if (drawsShapes) {
@@ -319,6 +349,7 @@ class CanvasController extends ChangeNotifier implements CanvasGestureTarget {
 
   @override
   void strokeUpdate(Offset position) {
+    if (eyedropper.isActive) return eyedropper.fingerMoved(position);
     if (_shapeFrom != null) {
       _lastRaw = _viewport.toLogical(position);
       _outlineShape();
@@ -377,6 +408,7 @@ class CanvasController extends ChangeNotifier implements CanvasGestureTarget {
 
   @override
   void strokeEnd() {
+    if (eyedropper.isActive) return eyedropper.fingerUp();
     if (_shapeFrom != null) return _endShape();
     final points = _active;
     final id = _activeId;
@@ -413,6 +445,7 @@ class CanvasController extends ChangeNotifier implements CanvasGestureTarget {
 
   @override
   void strokeCancel() {
+    if (eyedropper.isActive) return eyedropper.cancel();
     final id = _activeId;
     if (id == null) return;
     final wasShape = _shapeFrom != null;
@@ -423,7 +456,7 @@ class CanvasController extends ChangeNotifier implements CanvasGestureTarget {
   }
 
   @override
-  bool get secondFingerCancels => _shapeFrom != null;
+  bool get secondFingerCancels => _shapeFrom != null || eyedropper.isActive;
 
   @override
   void transformStart(Offset focal, double span) {
@@ -458,6 +491,7 @@ class CanvasController extends ChangeNotifier implements CanvasGestureTarget {
   @override
   void dispose() {
     strokeListener = null;
+    eyedropper.dispose();
     _paintSignal.dispose();
     super.dispose();
   }

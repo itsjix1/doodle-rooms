@@ -73,7 +73,10 @@ class BoardCanvasSession extends ChangeNotifier {
   set locked(bool value) {
     if (value == _locked) return;
     _locked = value;
-    if (value) canvas.strokeEnd();
+    if (value) {
+      canvas.eyedropper.cancel();
+      canvas.strokeEnd();
+    }
     canvas.drawingEnabled = _canDraw;
     notifyListeners();
   }

@@ -1664,6 +1664,12 @@ abstract class AppLocalizations {
   /// **'Custom color'**
   String get customColor;
 
+  /// Drawing toolbar: the next touch on the canvas picks the colour that is there.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a color from the drawing'**
+  String get pickColorFromDrawing;
+
   /// Colour picker: sheet title.
   ///
   /// In en, this message translates to:
