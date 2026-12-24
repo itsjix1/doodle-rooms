@@ -21,43 +21,53 @@ The app in Arabic, its default language. It is also available in English.
 <table>
   <tr>
     <td align="center" valign="top" width="260">
-      <img src="screenshots/free-room.png" width="240" alt="Free room screen"><br>
-      <b>Free room</b><br>
-      <sub>Draw live on one shared board</sub>
+      <img src="screenshots/home.png" width="240" alt="Home screen with the idea of the day and a few boards"><br>
+      <b>Home</b><br>
+      <sub>The idea of the day and your boards</sub>
     </td>
     <td align="center" valign="top" width="260">
-      <img src="screenshots/scrapbook.png" width="240" alt="Scrapbook screen"><br>
+      <img src="screenshots/free-room.png" width="240" alt="Free room with three members drawing a night camp together, voice on"><br>
+      <b>Free room</b><br>
+      <sub>Draw live together, with voice</sub>
+    </td>
+    <td align="center" valign="top" width="260">
+      <img src="screenshots/shapes.png" width="240" alt="Shapes panel open under a little town drawn with shapes"><br>
+      <b>Shapes</b><br>
+      <sub>Lines, arrows, hexagons and more</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" valign="top" width="260">
+      <img src="screenshots/scrapbook.png" width="240" alt="Scrapbook of a picnic with four pictures, notes and doodles"><br>
       <b>Scrapbook</b><br>
       <sub>Photos and notes above the drawing</sub>
     </td>
     <td align="center" valign="top" width="260">
-      <img src="screenshots/challenge-ideas.png" width="240" alt="Challenge screen"><br>
+      <img src="screenshots/challenge-ideas.png" width="240" alt="Challenge screen with three ideas to vote for"><br>
       <b>Challenge</b><br>
       <sub>Vote for the idea to draw</sub>
     </td>
-  </tr>
-  <tr>
     <td align="center" valign="top" width="260">
-      <img src="screenshots/versus-drawing.png" width="240" alt="Versus round screen"><br>
-      <b>Versus round</b><br>
-      <sub>Draw alone against the clock</sub>
-    </td>
-    <td align="center" valign="top" width="260">
-      <img src="screenshots/versus-reveal.png" width="240" alt="The reveal screen"><br>
+      <img src="screenshots/versus-reveal.png" width="240" alt="Reveal of a versus round: four drawings of the same idea, with badges"><br>
       <b>The reveal</b><br>
       <sub>Side by side, with badges</sub>
     </td>
-    <td align="center" valign="top" width="260">
-      <img src="screenshots/community-feed.png" width="240" alt="Community screen"><br>
-      <b>Community</b><br>
-      <sub>Drawings people published</sub>
-    </td>
   </tr>
   <tr>
     <td align="center" valign="top" width="260">
-      <img src="screenshots/community-post.png" width="240" alt="A post screen"><br>
-      <b>A post</b><br>
-      <sub>Who drew it, and reactions</sub>
+      <img src="screenshots/community-feed.png" width="240" alt="Community screen with published drawings and their titles"><br>
+      <b>Community</b><br>
+      <sub>Drawings people published</sub>
+    </td>
+    <td align="center" valign="top" width="260">
+      <img src="screenshots/profile.png" width="240" alt="Profile with a drawn avatar in a frame, a title, the level and achievements"><br>
+      <b>Profile</b><br>
+      <sub>Avatar, title, level and achievements</sub>
+    </td>
+    <td align="center" valign="top" width="260">
+      <img src="screenshots/friends.png" width="240" alt="Friends screen with two board invites and three friends"><br>
+      <b>Friends</b><br>
+      <sub>Find friends and invite them</sub>
     </td>
   </tr>
 </table>
