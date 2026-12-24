@@ -1,5 +1,6 @@
 import 'dart:ui';
 
+import 'package:doodle_rooms/features/canvas/domain/canvas_shape.dart';
 import 'package:doodle_rooms/features/canvas/domain/stroke.dart';
 import 'package:doodle_rooms/features/live/application/board_live_session.dart';
 import 'package:doodle_rooms/features/live/domain/live_protocol.dart';
@@ -73,6 +74,29 @@ void main() {
         expect(laila.of(sara), isEmpty);
       });
     });
+
+    test('of an undo, then drawn again and taken back at once', () {
+      for (final shape in [null, CanvasShape.circle]) {
+        LiveRooms.run((rooms) {
+          final sara = rooms.join(1);
+          final laila = rooms.join(2);
+          sara.canvas.setShape(shape);
+          sara.draw();
+          // Right after a reminder, so that the next message has to wait.
+          rooms.wait(1.05);
+          expect(laila.of(sara), hasLength(1));
+          rooms.server.network = losing(LiveEvent.strokeRemove, {0});
+          // The first undo is told at once, and that gets lost. The rest is
+          // over before the next message.
+          sara.canvas
+            ..undo()
+            ..redo()
+            ..undo();
+          rooms.wait(6);
+          expect(laila.of(sara), isEmpty, reason: '$shape');
+        });
+      }
+    });
   });
 
   group('a bad connection', () {
@@ -94,7 +118,12 @@ void main() {
         );
         final pens = [
           for (final (i, room) in all.indexed)
-            BusyPen(room, seed * 10 + i, undoShare: undoShare),
+            BusyPen(
+              room,
+              seed * 10 + i,
+              undoShare: undoShare,
+              shapes: seed.isEven,
+            ),
         ];
         rooms.wait(10);
         for (final pen in pens) {

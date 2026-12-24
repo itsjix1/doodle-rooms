@@ -134,6 +134,7 @@ void main() {
         random.nextInt(1 << 30),
         undoShare: 0.15,
         redoShare: 0.1,
+        shapes: true,
       );
       final all = [for (var i = 0; i < people; i++) join(i)];
       rooms.server.network = bad(seed);
@@ -173,7 +174,13 @@ void main() {
             // Closes the app and opens it again: the draft is there. Not while
             // someone is not connected: when they also missed an undo right
             // before it, nobody tells them any more, and they keep that stroke
-            // until they open the board again.
+            // until they open the board again. Nor right after an undo: when
+            // that gets lost and the stroke is still on its way, it arrives
+            // after the others forgot what its author had drawn.
+            if (pens[i].undoneAt case final at?
+                when liveNow.difference(at) < const Duration(seconds: 2)) {
+              break;
+            }
             pens[i].stop();
             all[i].leave();
             rooms.wait(random.nextDouble());

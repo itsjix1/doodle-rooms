@@ -148,9 +148,11 @@ class LiveOutbox implements PacedSource {
     for (final id in now) {
       if (!_unsaved.add(id)) continue;
       _finished.add(id);
-      // Taken back and drawn again.
-      _toRemove.remove(id);
-      _removed.remove(id);
+      // Taken back and drawn again. Whether the others know the first is not
+      // sure: they have to hear of it if this one is taken back as well.
+      final wasThere = _toRemove.remove(id);
+      final wasTold = _removed.remove(id) != null;
+      if (wasThere || wasTold) _known.add(id);
     }
     pacer.wake();
   }
