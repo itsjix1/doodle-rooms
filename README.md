@@ -151,7 +151,7 @@ go_router has one redirect function that depends only on the auth state. It send
 
 A drawing is an append-only log of vector strokes, not an image. Points are stored in logical units on a 1080 x 1440 canvas, so a board looks the same on every screen. The client generates the stroke IDs. Saved strokes never change, so loading is a paged read by `seq`, the order in which the server saved them.
 
-What is painted over what is another order, `paint_order`, so that saving never changes how a drawing looks. A stroke gets it when it is finished: one more than the highest its author's device knows on that canvas (a Lamport clock), so it is above everything they could see. It goes along in live messages, drafts and saving, and every device, the results of a round and published posts paint by `(paint_order, id)`. The pieces of a line that is too long for one stroke share it, and their IDs follow each other. The server keeps it within a million of the highest one on the canvas, and gives strokes from apps that do not send one (up to 1.3.1) the next one. Those apps still paint by `seq`.
+What is painted over what is another order, `paint_order`, so that saving never changes how a drawing looks. A stroke gets it when it is finished: one more than the highest its author's device knows on that canvas (a Lamport clock), so it is above everything they could see. It goes along in live messages, drafts and saving, and every device, the results of a round and published posts paint by `(paint_order, id)`. The pieces of a line that is too long for one stroke share it, and their IDs follow each other. The server keeps it within a million of the highest one on the canvas, and gives strokes from apps that do not send one (before 1.4.0) the next one. Those apps still paint by `seq`.
 
 A pen stroke can have a `brush`, such as a pencil or an airbrush. It is an extra key next to `tool: "pen"`, so versions that do not know it draw a plain pen line. The server refuses a brush its author has not unlocked.
 
@@ -172,7 +172,7 @@ Each board has one private Supabase Realtime channel. Policies on `realtime.mess
 
 **Messages are rationed.** Realtime allows 100 messages a second for the whole project on the free plan, and counts every delivery. Each app works out its share of 48 a second for its room from who is connected and who is drawing: ten messages a second when two are there, three when four draw at once. What has to wait is replaced by newer news instead of queuing up. After a lost connection, sending starts slowly.
 
-**Apps up to 1.3.1** ignore the new event and fields. While one is in the room, finished strokes are sent as `strokes_add`, which it understands.
+**Apps before 1.4.0** ignore the new event and fields. While one is in the room, finished strokes are sent as `strokes_add`, which it understands.
 
 Messages carry a protocol version. Anything malformed, over the size limits or from a non-member is ignored.
 
@@ -192,7 +192,7 @@ A user has a picture (`avatar_kind`: `none`, `preset` or `drawn`) on top of the 
 - **Presets** are 24 designs painted in code. The database only stores the id, and accepts the ids of `avatar_preset_ids()`.
 - **Drawn avatars** are strokes on a 1080 x 1080 canvas, made with the drawing engine of the boards. They are simplified before saving, and `set_avatar` checks their shape and limits: 200 strokes, 2000 points and 24 KiB.
 - **Fallback:** without an avatar, or with one that the app does not know, the coloured circle with the initial is shown.
-- **Community:** the avatar of an artist is sent and shown only together with their name. A response has each avatar once, in an `avatars` map keyed by a SHA-256 of its content, and the credits refer to the key. The app keeps avatars by it. Without `p_avatars` the functions answer with plain lists, as apps up to 1.3.1 expect.
+- **Community:** the avatar of an artist is sent and shown only together with their name. A response has each avatar once, in an `avatars` map keyed by a SHA-256 of its content, and the credits refer to the key. The app keeps avatars by it. Without `p_avatars` the functions answer with plain lists, as apps before 1.4.0 expect.
 
 ### Levels and rewards
 
@@ -286,7 +286,7 @@ Viewer: get_community_feed() ──▶ 10 posts a page ──▶ get_post_stroke
 - The other members get a notice in the app, with both choices right there: show my name, or withdraw.
 - Any credited member can withdraw a work at any time. It is permanent, so the app asks once before it. The row stays with the status `withdrawn`, and a unique index on the work makes sure that nobody can publish it again.
 
-**Reactions** are four fixed ones. There is no free text anywhere in the community, so there are no comments, captions or report messages to moderate.
+**Reactions** are four fixed ones. The titles of posts are the only free text in the community: there are no comments, captions or report messages to moderate.
 
 **Moderation:**
 
@@ -379,7 +379,7 @@ Please report security problems to [jixcontact1@gmail.com](mailto:jixcontact1@gm
 | Suite | Tests | Covers |
 | --- | ---: | --- |
 | Flutter | 1204 | Domain rules, repositories, the brushes and how they are painted, avatars, levels and rewards, account editing, photo processing, live, scrapbook, challenge and voice sessions, the same painting order on every device, publishing, reactions and reports, the idea of the day, weekly events, friends, the search for people and invites (with randomized games of several members on bad connections), and whole-app widget flows with fake backends |
-| Migrations ([PGlite](https://pglite.dev)) | 499 | Applies the real migrations to an in-process Postgres with stubbed `auth` and `storage` schemas, and tests board codes, scrapbook items and limits, every phase of a challenge round, the privacy of versus drawings, badges, what can be published and by whom, anonymity, withdrawals, feeds, reports and moderation, avatars, username changes, the storage policies, media cleanup, account deletion, hiding boards, the vote to delete a board and what goes with it, the join limit, XP and its daily caps, achievements, rewards and brushes, the names and pictures of the frames, the idea of the day and its order, week boundaries, event XP, every rule and limit of friends, blocks and invites, who the search finds and what it shows of them, the titles of posts, the painting order of strokes and its limits, the answers version 1.3.1 expects, who gets voice, and the voice kick checks |
+| Migrations ([PGlite](https://pglite.dev)) | 499 | Applies the real migrations to an in-process Postgres with stubbed `auth` and `storage` schemas, and tests board codes, scrapbook items and limits, every phase of a challenge round, the privacy of versus drawings, badges, what can be published and by whom, anonymity, withdrawals, feeds, reports and moderation, avatars, username changes, the storage policies, media cleanup, account deletion, hiding boards, the vote to delete a board and what goes with it, the join limit, XP and its daily caps, achievements, rewards and brushes, the names and pictures of the frames, the idea of the day and its order, week boundaries, event XP, every rule and limit of friends, blocks and invites, who the search finds and what it shows of them, the titles of posts, the painting order of strokes and its limits, the answers that apps before 1.4.0 expect, who gets voice, and the voice kick checks |
 | Edge Functions (Deno) | 30 | `voice-token`: request checks, error mapping, the permissions inside the token, and removing people from voice. `media-cleanup`: the secret, batches and failures |
 
 ```bash
