@@ -77,6 +77,8 @@ double _blurredPixels(Rect bounds, double scale) =>
 /// A finished stroke, ready to be painted any number of times.
 sealed class StrokeInk {
   factory StrokeInk(Stroke stroke) {
+    // A single point is a dot, as always.
+    if (stroke.shape && stroke.pointCount > 1) return _PathInk.shape(stroke);
     final brush = StrokeBrush.byId(stroke.brush);
     switch (brush) {
       case StrokeBrush.pencil || StrokeBrush.spray:
@@ -114,13 +116,17 @@ sealed class StrokeInk {
   });
 }
 
-/// One or more filled outlines.
+/// One or more filled outlines, or the line of a shape.
 final class _PathInk implements StrokeInk {
-  _PathInk(this.paths, this.fill, {this.isBlurred = false});
+  _PathInk(this.paths, this.paintWith, {this.isBlurred = false});
 
   factory _PathInk.plain(Stroke stroke) => _PathInk([
     strokeOutlinePath(stroke.points, stroke.width),
   ], strokePaint(stroke.tool, stroke.color));
+
+  factory _PathInk.shape(Stroke stroke) => _PathInk([
+    shapePath(stroke.points),
+  ], shapePaint(stroke.tool, stroke.color, stroke.width));
 
   factory _PathInk.dip(Stroke stroke, {required bool soft}) {
     final width = stroke.width;
@@ -138,7 +144,7 @@ final class _PathInk implements StrokeInk {
   }
 
   final List<Path> paths;
-  final Paint fill;
+  final Paint paintWith;
   final bool isBlurred;
 
   @override
@@ -147,7 +153,7 @@ final class _PathInk implements StrokeInk {
   @override
   void paint(Canvas canvas, {Rect? region}) {
     for (final path in paths) {
-      canvas.drawPath(path, fill);
+      canvas.drawPath(path, paintWith);
     }
   }
 

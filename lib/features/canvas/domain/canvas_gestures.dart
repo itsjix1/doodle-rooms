@@ -19,6 +19,10 @@ abstract interface class CanvasGestureTarget {
   void transformStart(Offset focal, double span);
   void transformUpdate(Offset focal, double span);
   void transformEnd();
+
+  /// Whether a second finger always means that what the first one is doing is
+  /// to be thrown away, however long it has been down.
+  bool get secondFingerCancels;
 }
 
 /// Turns raw pointer events into drawing and two-finger pan and zoom, with
@@ -29,7 +33,8 @@ abstract interface class CanvasGestureTarget {
 ///   [twoFingerWindow], and before the first moved [twoFingerSlop]
 ///   pixels) turns the touch into pan and zoom and throws the stroke away.
 /// - A second finger that lands later, while a stroke is well under way, is
-///   treated as an accidental touch (a palm) and ignored.
+///   treated as an accidental touch (a palm) and ignored, unless
+///   [CanvasGestureTarget.secondFingerCancels].
 /// - Touches reporting a contact radius above [palmRadius] are ignored.
 /// - After pan and zoom nothing draws until every finger has lifted.
 /// - A cancelled pointer (the system decided it was a palm, or took the
@@ -86,7 +91,7 @@ class CanvasGestureTracker {
         final young =
             timestamp - _strokeStartTime < twoFingerWindow &&
             _strokeTravel < twoFingerSlop;
-        if (!young) {
+        if (!young && !target.secondFingerCancels) {
           _ignored.add(pointer);
           return;
         }

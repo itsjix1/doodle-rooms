@@ -67,6 +67,25 @@ Path _pathFromOutline(List<Offset> outline) {
   return path;
 }
 
+/// The line of a shape through [points] (flat, logical units), exactly as they
+/// are. To be painted with [shapePaint].
+Path shapePath(List<double> points) {
+  final path = Path()..moveTo(points[0], points[1]);
+  for (var i = 2; i + 1 < points.length; i += 2) {
+    path.lineTo(points[i], points[i + 1]);
+  }
+  return path;
+}
+
+/// Paint for a [shapePath]: a line [width] wide. It is one path, so ink one can
+/// see through is as light where it crosses itself as anywhere else.
+Paint shapePaint(StrokeTool tool, Color color, double width) =>
+    strokePaint(tool, color)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = width
+      ..strokeJoin = StrokeJoin.round
+      ..strokeCap = StrokeCap.round;
+
 /// Paint for a stroke's outline. The eraser clears the ink layer it is
 /// drawn on (the paper is painted outside that layer, so it stays).
 Paint strokePaint(StrokeTool tool, Color color) {

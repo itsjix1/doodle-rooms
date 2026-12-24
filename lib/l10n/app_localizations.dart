@@ -1514,6 +1514,78 @@ abstract class AppLocalizations {
   /// **'Eraser'**
   String get toolEraser;
 
+  /// Drawing toolbar: opens the choice between lines drawn by hand and shapes.
+  ///
+  /// In en, this message translates to:
+  /// **'Shapes'**
+  String get toolShapes;
+
+  /// Label of the shapes button while a shape is chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'Shapes, {shape}'**
+  String toolShapesWithShape(String shape);
+
+  /// Shapes panel: lines drawn by hand, no shape.
+  ///
+  /// In en, this message translates to:
+  /// **'Freehand'**
+  String get shapeFreehand;
+
+  /// Shapes panel.
+  ///
+  /// In en, this message translates to:
+  /// **'Straight line'**
+  String get shapeLine;
+
+  /// Shapes panel.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrow'**
+  String get shapeArrow;
+
+  /// Shapes panel.
+  ///
+  /// In en, this message translates to:
+  /// **'Rectangle'**
+  String get shapeRectangle;
+
+  /// Shapes panel.
+  ///
+  /// In en, this message translates to:
+  /// **'Square'**
+  String get shapeSquare;
+
+  /// Shapes panel: a rectangle with round corners.
+  ///
+  /// In en, this message translates to:
+  /// **'Rounded rectangle'**
+  String get shapeRounded;
+
+  /// Shapes panel.
+  ///
+  /// In en, this message translates to:
+  /// **'Circle'**
+  String get shapeCircle;
+
+  /// Shapes panel.
+  ///
+  /// In en, this message translates to:
+  /// **'Ellipse'**
+  String get shapeEllipse;
+
+  /// Shapes panel.
+  ///
+  /// In en, this message translates to:
+  /// **'Hexagon'**
+  String get shapeHexagon;
+
+  /// Shapes panel.
+  ///
+  /// In en, this message translates to:
+  /// **'Speech bubble'**
+  String get shapeBubble;
+
   /// Takes back what was just done.
   ///
   /// In en, this message translates to:

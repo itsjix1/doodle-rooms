@@ -918,6 +918,44 @@ class AppLocalizationsEn extends AppLocalizations {
   String get toolEraser => 'Eraser';
 
   @override
+  String get toolShapes => 'Shapes';
+
+  @override
+  String toolShapesWithShape(String shape) {
+    return 'Shapes, $shape';
+  }
+
+  @override
+  String get shapeFreehand => 'Freehand';
+
+  @override
+  String get shapeLine => 'Straight line';
+
+  @override
+  String get shapeArrow => 'Arrow';
+
+  @override
+  String get shapeRectangle => 'Rectangle';
+
+  @override
+  String get shapeSquare => 'Square';
+
+  @override
+  String get shapeRounded => 'Rounded rectangle';
+
+  @override
+  String get shapeCircle => 'Circle';
+
+  @override
+  String get shapeEllipse => 'Ellipse';
+
+  @override
+  String get shapeHexagon => 'Hexagon';
+
+  @override
+  String get shapeBubble => 'Speech bubble';
+
+  @override
   String get undo => 'Undo';
 
   @override

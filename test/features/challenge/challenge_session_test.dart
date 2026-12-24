@@ -6,6 +6,7 @@ import 'package:doodle_rooms/core/theme/app_colors.dart';
 import 'package:doodle_rooms/features/boards/domain/board.dart';
 import 'package:doodle_rooms/features/boards/domain/board_failure.dart';
 import 'package:doodle_rooms/features/canvas/application/board_canvas_session.dart';
+import 'package:doodle_rooms/features/canvas/domain/canvas_shape.dart';
 import 'package:doodle_rooms/features/challenge/application/challenge_session.dart';
 import 'package:doodle_rooms/features/challenge/domain/challenge.dart';
 import 'package:doodle_rooms/features/live/application/board_live_session.dart';
@@ -571,6 +572,34 @@ void main() {
           for (final s in b.session.artOf(b.round.id)!.strokesOf(drawing.id))
             s.id,
         }, ids);
+        game.closeAll();
+      });
+    });
+
+    test('of a shape they only see that someone is drawing', () {
+      _run((time) {
+        final game = _Game(time, options: _versus);
+        final [a, b, _] = game.openAll();
+        game.start();
+        a.canvas.canvas.setShape(CanvasShape.circle);
+        final id = a.draw();
+        a.canvas.canvas
+          ..strokeStart(const Offset(40, 50))
+          ..strokeUpdate(const Offset(140, 180));
+        time.elapse(const Duration(seconds: 4));
+        expect(b.visible, isEmpty);
+        a.canvas.canvas.strokeCancel();
+        for (final message in game.hub.sent) {
+          expect(_strokeEvents, isNot(contains(message.event)));
+          expect(jsonEncode(message.payload), isNot(contains(id)));
+        }
+        expect(game.hub.sentPayloads(LiveEvent.drawingPresence), hasLength(1));
+
+        game.goTo(-5);
+        final drawing = b.round.drawingOf('user-1')!;
+        final shown = b.session.artOf(b.round.id)!.strokesOf(drawing.id);
+        expect(shown.single.id, id);
+        expect(shown.single.shape, isTrue);
         game.closeAll();
       });
     });

@@ -3,10 +3,13 @@ import 'package:doodle_rooms/features/canvas/domain/stroke.dart';
 import 'package:doodle_rooms/features/live/application/live_diagnostics.dart';
 import 'package:doodle_rooms/features/live/data/board_channel.dart';
 
-/// What version 1.3.1 knows of a stroke: no paint order. Saved ones are painted
-/// by seq.
-Stroke strokeFor131(Stroke stroke) =>
-    Stroke.fromJson(stroke.toJson(includeSeq: true)..remove('paint_order'));
+/// What version 1.3.1 knows of a stroke: no paint order and no shapes. Saved
+/// ones are painted by seq.
+Stroke strokeFor131(Stroke stroke) => Stroke.fromJson(
+  stroke.toJson(includeSeq: true)
+    ..remove('paint_order')
+    ..remove('shape'),
+);
 
 /// The server as version 1.3.1 uses it.
 class Strokes131 implements StrokesRepository {
@@ -37,7 +40,7 @@ class Strokes131 implements StrokesRepository {
   }
 }
 
-/// A channel on which nothing says a paint order, as version 1.3.1 sends.
+/// A channel on which nothing says a paint order or a shape, as version 1.3.1 sends.
 class Channel131 implements BoardChannel {
   Channel131(this._channel);
 
@@ -57,7 +60,9 @@ class Channel131 implements BoardChannel {
         if (payload['s'] case final List<dynamic> strokes)
           's': [
             for (final stroke in strokes)
-              {...stroke as Map<String, dynamic>}..remove('paint_order'),
+              {...stroke as Map<String, dynamic>}
+                ..remove('paint_order')
+                ..remove('shape'),
           ],
       });
 

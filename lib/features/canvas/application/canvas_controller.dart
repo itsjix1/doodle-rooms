@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
 
 import '../domain/canvas_gestures.dart';
+import '../domain/canvas_shape.dart';
 import '../domain/canvas_space.dart';
 import '../domain/drawing_document.dart';
 import '../domain/stroke.dart';
@@ -29,6 +30,7 @@ class ActiveStroke {
     required this.width,
     required this.points,
     this.brush,
+    this.shape = false,
   });
 
   final String id;
@@ -39,10 +41,15 @@ class ActiveStroke {
 
   /// Id of the brush of a pen stroke; null for a plain line.
   final String? brush;
+
+  /// See [Stroke.shape]. Only here: the others get a shape once it is finished,
+  /// because all of its points can still change.
+  final bool shape;
 }
 
 /// Told about the stroke being drawn on this device, to stream it to the
-/// other members.
+/// other members. Of a shape it only hears [localStrokeEnded], when one was
+/// drawn.
 abstract interface class LocalStrokeListener {
   /// A stroke started with its first point.
   void localStrokeStarted(ActiveStroke stroke);
@@ -106,6 +113,9 @@ class CanvasController extends ChangeNotifier implements CanvasGestureTarget {
   Listenable get paintSignal => _paintSignal;
 
   StrokeTool _tool = StrokeTool.pen;
+
+  /// The last one that was not the eraser.
+  StrokeTool _inkTool = StrokeTool.pen;
   Color _color = kDefaultInkColor;
   final Map<StrokeTool, double> _widths = Map.of(kDefaultStrokeWidths);
 
@@ -116,6 +126,15 @@ class CanvasController extends ChangeNotifier implements CanvasGestureTarget {
   /// tools have none.
   String? get brush => _brush;
   String? _brush;
+
+  /// What the pen and the marker draw; null for lines by hand. It stays as it
+  /// is until another one is picked, also while the eraser is in use.
+  CanvasShape? get shape => _shape;
+  CanvasShape? _shape;
+
+  /// Whether a finger draws a [shape] now. The eraser does not.
+  bool get drawsShapes => _shape != null && _tool != StrokeTool.eraser;
+
   double get width => _widths[_tool]!;
   double widthOf(StrokeTool tool) => _widths[tool]!;
 
@@ -160,17 +179,24 @@ class CanvasController extends ChangeNotifier implements CanvasGestureTarget {
   List<double>? _active;
   String? _activeId;
   Offset? _lastRaw;
+
+  /// Where the finger that draws a shape went down.
+  Offset? _shapeFrom;
+
   ActiveStroke? get activeStroke {
     final points = _active;
     final id = _activeId;
     if (points == null || id == null) return null;
+    final isShape = _shapeFrom != null;
     return ActiveStroke(
       id: id,
       tool: _tool,
       color: _color,
-      width: width,
+      // A shape has the saved width already, as it has the saved points.
+      width: isShape ? normalizeStrokeWidth(width) : width,
       points: points,
-      brush: _tool == StrokeTool.pen ? _brush : null,
+      brush: _tool == StrokeTool.pen && !isShape ? _brush : null,
+      shape: isShape,
     );
   }
 
@@ -189,7 +215,23 @@ class CanvasController extends ChangeNotifier implements CanvasGestureTarget {
 
   void setTool(StrokeTool tool) {
     if (tool == _tool) return;
+    _useTool(tool);
+    notifyListeners();
+  }
+
+  void _useTool(StrokeTool tool) {
+    // The finger was drawing something else.
+    if (_shapeFrom != null) strokeCancel();
     _tool = tool;
+    if (tool != StrokeTool.eraser) _inkTool = tool;
+  }
+
+  /// Picks what to draw, and the pen or the marker to draw it with, whichever
+  /// was in use last. Null for lines by hand, with the brush there was.
+  void setShape(CanvasShape? shape) {
+    if (shape == _shape && _tool != StrokeTool.eraser) return;
+    _useTool(_inkTool);
+    _shape = shape;
     notifyListeners();
   }
 
@@ -197,7 +239,7 @@ class CanvasController extends ChangeNotifier implements CanvasGestureTarget {
   void setBrush(String? brush) {
     if (brush == _brush && _tool == StrokeTool.pen) return;
     _brush = brush;
-    _tool = StrokeTool.pen;
+    _useTool(StrokeTool.pen);
     notifyListeners();
   }
 
@@ -206,7 +248,7 @@ class CanvasController extends ChangeNotifier implements CanvasGestureTarget {
     final opaque = color.withAlpha(0xFF);
     if (opaque == _color && _tool != StrokeTool.eraser) return;
     _color = opaque;
-    if (_tool == StrokeTool.eraser) _tool = StrokeTool.pen;
+    if (_tool == StrokeTool.eraser) _useTool(StrokeTool.pen);
     notifyListeners();
   }
 
@@ -261,6 +303,12 @@ class CanvasController extends ChangeNotifier implements CanvasGestureTarget {
     if (!drawingEnabled) return;
     final p = _viewport.toLogical(position);
     _lastRaw = p;
+    if (drawsShapes) {
+      // Nothing to see before the finger has moved.
+      _shapeFrom = p;
+      _activeId = _newId();
+      return;
+    }
     // One decimal, like saved points, so other members who get these
     // points prepare exactly the same strokes from them.
     _active = [roundToTenth(p.dx), roundToTenth(p.dy)];
@@ -271,6 +319,12 @@ class CanvasController extends ChangeNotifier implements CanvasGestureTarget {
 
   @override
   void strokeUpdate(Offset position) {
+    if (_shapeFrom != null) {
+      _lastRaw = _viewport.toLogical(position);
+      _outlineShape();
+      _paintSignal.ping();
+      return;
+    }
     final points = _active;
     if (points == null) return;
     final raw = _viewport.toLogical(position);
@@ -285,8 +339,45 @@ class CanvasController extends ChangeNotifier implements CanvasGestureTarget {
     strokeListener?.localStrokePointsAdded(activeStroke!);
   }
 
+  /// Where the shape under the finger is now. None when it is too small.
+  void _outlineShape() => _active = shapePoints(
+    _shape!,
+    _shapeFrom!,
+    _lastRaw!,
+    width: normalizeStrokeWidth(width),
+    canvas: canvasSize,
+  );
+
+  void _endShape() {
+    // The width may have changed since the finger moved last.
+    _outlineShape();
+    final ended = activeStroke;
+    _dropActive();
+    _paintSignal.ping();
+    if (ended == null) return;
+    final pieces = document.addLine([
+      Stroke(
+        id: ended.id,
+        tool: ended.tool,
+        color: ended.color,
+        width: ended.width,
+        points: ended.points,
+        shape: true,
+      ),
+    ]);
+    strokeListener?.localStrokeEnded(ended, pieces);
+    notifyListeners();
+  }
+
+  void _dropActive() {
+    _active = null;
+    _activeId = null;
+    _shapeFrom = null;
+  }
+
   @override
   void strokeEnd() {
+    if (_shapeFrom != null) return _endShape();
     final points = _active;
     final id = _activeId;
     if (points == null || id == null) return;
@@ -301,8 +392,7 @@ class CanvasController extends ChangeNotifier implements CanvasGestureTarget {
       }
     }
     final ended = activeStroke!;
-    _active = null;
-    _activeId = null;
+    _dropActive();
     var lastId = id;
     final pieces = document.addLine(
       strokesFromPoints(
@@ -324,12 +414,16 @@ class CanvasController extends ChangeNotifier implements CanvasGestureTarget {
   @override
   void strokeCancel() {
     final id = _activeId;
-    if (_active == null || id == null) return;
-    _active = null;
-    _activeId = null;
+    if (id == null) return;
+    final wasShape = _shapeFrom != null;
+    _dropActive();
     _paintSignal.ping();
-    strokeListener?.localStrokeCancelled(id);
+    // Nobody was told about a shape.
+    if (!wasShape) strokeListener?.localStrokeCancelled(id);
   }
+
+  @override
+  bool get secondFingerCancels => _shapeFrom != null;
 
   @override
   void transformStart(Offset focal, double span) {

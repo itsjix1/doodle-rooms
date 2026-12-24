@@ -525,8 +525,9 @@ class ChallengeSession extends ChangeNotifier
   @override
   void localStrokePointsAdded(ActiveStroke stroke) => _beat();
 
+  /// Nothing is heard of a shape before this.
   @override
-  void localStrokeEnded(ActiveStroke stroke, List<Stroke> pieces) {}
+  void localStrokeEnded(ActiveStroke stroke, List<Stroke> pieces) => _beat();
 
   @override
   void localStrokeCancelled(String id) {}

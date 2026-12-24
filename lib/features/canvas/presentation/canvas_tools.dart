@@ -15,6 +15,7 @@ import '../domain/stroke.dart';
 import 'brush_preview.dart';
 import 'canvas_palette.dart';
 import 'color_picker_sheet.dart';
+import 'shape_panel.dart';
 
 /// The colour row and the dark tool bar under the canvas.
 class CanvasTools extends StatelessWidget {
@@ -22,7 +23,7 @@ class CanvasTools extends StatelessWidget {
 
   final CanvasController controller;
 
-  /// Whether the pen has brushes here. Drawn avatars have none.
+  /// Whether there are brushes and shapes here. Drawn avatars have none.
   final bool brushes;
 
   @override
@@ -179,12 +180,12 @@ class _Swatch extends StatelessWidget {
   }
 }
 
-/// Dark pill with the tools (pen, marker, eraser), the brush size, undo
-/// and redo. Matches the floating navigation bar.
+/// Dark pill with the tools (pen, marker, eraser), the shapes, the brush size,
+/// undo and redo. Matches the floating navigation bar.
 ///
 /// Tapping the pen while it is in use opens its brushes, once the user has an
-/// account.
-class DrawingToolbar extends StatelessWidget {
+/// account. The shapes are for everyone.
+class DrawingToolbar extends StatefulWidget {
   const DrawingToolbar({
     super.key,
     required this.controller,
@@ -192,11 +193,43 @@ class DrawingToolbar extends StatelessWidget {
   });
 
   final CanvasController controller;
+
+  /// Whether there are brushes and shapes.
   final bool brushes;
 
   @override
-  Widget build(BuildContext context) {
+  State<DrawingToolbar> createState() => _DrawingToolbarState();
+}
+
+class _DrawingToolbarState extends State<DrawingToolbar> {
+  final LayerLink _link = LayerLink();
+
+  /// What the bar has next to its buttons.
+  static const double _rest = 2 * 8 + _Divider.width;
+
+  /// The buttons are [kMinTouchTarget] wide, and 44 where the bar would not fit
+  /// otherwise. Only a screen narrower than 360 makes them smaller still.
+  static double _buttonSize(double maxWidth, int buttons) {
+    final room = (maxWidth - _rest) / buttons;
+    return room >= kMinTouchTarget ? kMinTouchTarget : math.min(44, room);
+  }
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) => CompositedTransformTarget(
+      link: _link,
+      child: _BarScope(
+        link: _link,
+        buttonSize: _buttonSize(constraints.maxWidth, widget.brushes ? 7 : 6),
+        child: _build(context),
+      ),
+    ),
+  );
+
+  Widget _build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final controller = widget.controller;
+    final brushes = widget.brushes;
     return Container(
       height: 64,
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
@@ -235,6 +268,7 @@ class DrawingToolbar extends StatelessWidget {
             label: l10n.toolEraser,
             icon: const _EraserIcon(),
           ),
+          if (brushes) _ShapeButton(controller: controller),
           _SizeButton(controller: controller),
           const _Divider(),
           _BarButton(
@@ -253,19 +287,43 @@ class DrawingToolbar extends StatelessWidget {
   }
 }
 
+/// What the buttons of a bar need to know about it.
+class _BarScope extends InheritedWidget {
+  const _BarScope({
+    required this.link,
+    required this.buttonSize,
+    required super.child,
+  });
+
+  /// The bar on the screen, for what opens above it.
+  final LayerLink link;
+  final double buttonSize;
+
+  static _BarScope of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_BarScope>()!;
+
+  @override
+  bool updateShouldNotify(_BarScope oldWidget) =>
+      oldWidget.link != link || oldWidget.buttonSize != buttonSize;
+}
+
 class _Divider extends StatelessWidget {
   const _Divider();
 
+  static const double width = _line + 2 * _margin;
+  static const double _line = 1.5;
+  static const double _margin = 4;
+
   @override
   Widget build(BuildContext context) => Container(
-    width: 1.5,
+    width: _line,
     height: 24,
-    margin: const EdgeInsets.symmetric(horizontal: 4),
+    margin: const EdgeInsets.symmetric(horizontal: _margin),
     color: AppColors.onInkMuted.withValues(alpha: 0.25),
   );
 }
 
-/// Round 48 px button on the dark bar; pink when [selected].
+/// Round button on the dark bar; pink when [selected].
 class _BarButton extends StatelessWidget {
   const _BarButton({
     required this.label,
@@ -301,7 +359,7 @@ class _BarButton extends StatelessWidget {
         message: label,
         excludeFromSemantics: true,
         child: SizedBox.square(
-          dimension: kMinTouchTarget,
+          dimension: _BarScope.of(context).buttonSize,
           child: Material(
             color: isSelected ? AppColors.pink : Colors.transparent,
             shape: const CircleBorder(),
@@ -367,7 +425,10 @@ class _PenButtonState extends ConsumerState<_PenButton> {
     final controller = widget.controller;
     final rewards = ref.watch(brushRewardsProvider);
     final inUse = controller.tool == StrokeTool.pen;
-    final brush = rewards.where((r) => r.id == controller.brush).firstOrNull;
+    // Shapes are drawn without the brush.
+    final brush = controller.drawsShapes
+        ? null
+        : rewards.where((r) => r.id == controller.brush).firstOrNull;
 
     return CompositedTransformTarget(
       link: _link,
@@ -418,6 +479,67 @@ class _PenButtonState extends ConsumerState<_PenButton> {
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// What the pen and the marker draw, and a popover with the choice above the
+/// bar. It shows the chosen shape, and is only pink while a finger draws it: not
+/// with the eraser.
+class _ShapeButton extends StatefulWidget {
+  const _ShapeButton({required this.controller});
+
+  final CanvasController controller;
+
+  @override
+  State<_ShapeButton> createState() => _ShapeButtonState();
+}
+
+class _ShapeButtonState extends State<_ShapeButton> {
+  final OverlayPortalController _portal = OverlayPortalController();
+  final Object _tapGroup = Object();
+
+  void _hide() {
+    if (_portal.isShowing) setState(_portal.hide);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final controller = widget.controller;
+    final shape = controller.shape;
+    final bar = _BarScope.of(context).link;
+
+    return OverlayPortal(
+      controller: _portal,
+      overlayChildBuilder: (context) => Align(
+        alignment: Alignment.topLeft,
+        // Above the middle of the bar: it is nearly as wide.
+        child: CompositedTransformFollower(
+          link: bar,
+          targetAnchor: Alignment.topCenter,
+          followerAnchor: Alignment.bottomCenter,
+          offset: const Offset(0, -12),
+          child: TapRegion(
+            groupId: _tapGroup,
+            onTapOutside: (_) => _hide(),
+            child: ShapePanel(controller: controller, onPicked: _hide),
+          ),
+        ),
+      ),
+      child: TapRegion(
+        groupId: _tapGroup,
+        child: _BarButton(
+          label: shape == null
+              ? l10n.toolShapes
+              : l10n.toolShapesWithShape(shapeName(l10n, shape)),
+          selected: controller.drawsShapes,
+          onPressed: () => setState(_portal.toggle),
+          child: shape == null
+              ? const Icon(Icons.category_outlined)
+              : ShapeIcon(shape: shape),
         ),
       ),
     );

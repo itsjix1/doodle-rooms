@@ -811,6 +811,8 @@ class _Recorder implements CanvasGestureTarget {
       events.add('transformUpdate');
   @override
   void transformEnd() => events.add('transformEnd');
+  @override
+  bool secondFingerCancels = false;
 }
 
 class _EndListener implements LocalStrokeListener {

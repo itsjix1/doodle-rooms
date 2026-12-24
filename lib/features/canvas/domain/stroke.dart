@@ -27,6 +27,7 @@ class Stroke {
     required this.width,
     required List<double> points,
     String? brush,
+    bool shape = false,
     this.seq,
     this.paintOrder,
   }) : assert(points.length >= 2 && points.length.isEven),
@@ -35,7 +36,8 @@ class Stroke {
        color = tool == StrokeTool.eraser
            ? const Color(0xFF000000)
            : color.withAlpha(0xFF),
-       brush = tool == StrokeTool.pen ? brush : null,
+       brush = tool == StrokeTool.pen && !shape ? brush : null,
+       shape = shape && tool != StrokeTool.eraser,
        points = List.unmodifiable(points);
 
   factory Stroke.fromJson(Map<String, dynamic> json) {
@@ -52,6 +54,7 @@ class Stroke {
           (value as num).toDouble(),
       ],
       brush: parseBrushId(json['brush']),
+      shape: json['shape'] == true,
       seq: seq,
       // Strokes were painted in the order of seq before there was another.
       paintOrder: parsePaintOrder(json['paint_order']) ?? seq,
@@ -73,6 +76,10 @@ class Stroke {
   /// Id of the brush of a pen stroke; null for a plain line. It may be one
   /// this version does not know, see [StrokeBrush.byId].
   final String? brush;
+
+  /// Painted from point to point, with its corners (see `shapePoints`), and not
+  /// smoothed like a line drawn by hand. Never of the eraser or with a [brush].
+  final bool shape;
 
   final int? seq;
 
@@ -100,6 +107,7 @@ class Stroke {
     width: width,
     points: points,
     brush: brush,
+    shape: shape,
     seq: seq,
     paintOrder: paintOrder,
   );
@@ -114,6 +122,8 @@ class Stroke {
     'points': points,
     // Left out of a plain stroke. Versions without brushes ignore it.
     'brush': ?brush,
+    // The same. They draw it like a line drawn by hand.
+    if (shape) 'shape': true,
     // Versions up to 1.3.1 ignore it.
     'paint_order': ?paintOrder,
     if (includeSeq && seq != null) 'seq': seq,
@@ -127,6 +137,7 @@ class Stroke {
       other.color == color &&
       other.width == width &&
       other.brush == brush &&
+      other.shape == shape &&
       other.seq == seq &&
       other.paintOrder == paintOrder &&
       listEquals(other.points, points);
@@ -138,6 +149,7 @@ class Stroke {
     color,
     width,
     brush,
+    shape,
     seq,
     paintOrder,
     points.length,
@@ -145,7 +157,8 @@ class Stroke {
 
   @override
   String toString() =>
-      'Stroke($id, ${tool.name}, ${colorToHex(color)}, $width, '
+      'Stroke($id, ${tool.name}${shape ? ' shape' : ''}, '
+      '${colorToHex(color)}, $width, '
       '$pointCount points, seq: $seq, order: $paintOrder)';
 }
 

@@ -202,7 +202,13 @@ class InkCache extends ChangeNotifier {
       ..translate(viewport.canvasRect.left, viewport.canvasRect.top)
       ..scale(viewport.scale);
     for (final stroke in strokes) {
-      final look = (stroke.tool, stroke.brush, stroke.width, stroke.color);
+      final look = (
+        stroke.tool,
+        stroke.brush,
+        stroke.shape,
+        stroke.width,
+        stroke.color,
+      );
       var live = _live[stroke.id];
       if (live == null || live.$1 != look) {
         live?.$2.dispose();

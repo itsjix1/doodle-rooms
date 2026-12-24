@@ -250,10 +250,12 @@ class LiveOutbox implements PacedSource {
     pacer.wake();
   }
 
-  /// [stroke] became [pieces], which are in the document already.
+  /// [stroke] became [pieces], which are in the document already. The others
+  /// follow it only if it was told to have started: a shape is not.
   void strokeEnded(ActiveStroke stroke, List<Stroke> pieces) {
+    final isFollowed = _begun && _active?.id == stroke.id;
     _active = null;
-    _ended = _begun
+    _ended = isFollowed
         ? (
             id: stroke.id,
             count: stroke.points.length ~/ 2,

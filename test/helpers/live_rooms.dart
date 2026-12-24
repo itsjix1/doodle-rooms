@@ -8,6 +8,7 @@ import 'package:doodle_rooms/features/boards/domain/board.dart';
 import 'package:doodle_rooms/features/canvas/application/board_canvas_session.dart';
 import 'package:doodle_rooms/features/canvas/application/canvas_controller.dart';
 import 'package:doodle_rooms/features/canvas/domain/drawing_document.dart';
+import 'package:doodle_rooms/features/canvas/domain/canvas_shape.dart';
 import 'package:doodle_rooms/features/canvas/domain/stroke.dart';
 import 'package:doodle_rooms/features/canvas/domain/stroke_brush.dart';
 import 'package:doodle_rooms/features/canvas/rendering/canvas_painter.dart';
@@ -220,6 +221,7 @@ class BusyPen {
     this.undoShare = 0,
     this.redoShare = 0,
     this.brushes = true,
+    this.shapes = false,
   }) : _random = math.Random(seed) {
     _next(_random.nextInt(300));
   }
@@ -229,6 +231,9 @@ class BusyPen {
   final double undoShare;
   final double redoShare;
   final bool brushes;
+
+  /// Draws one of the shapes every other time.
+  final bool shapes;
   final math.Random _random;
   Timer? _timer;
   int _left = 0;
@@ -237,13 +242,20 @@ class BusyPen {
 
   int strokes = 0;
 
+  /// When it took a stroke back last.
+  DateTime? undoneAt;
+
   void _next(int pause) =>
       _timer = Timer(Duration(milliseconds: pause), _start);
 
   void _start() {
     final canvas = room.canvas;
-    if (_random.nextDouble() < undoShare) canvas.undo();
+    if (_random.nextDouble() < undoShare) {
+      canvas.undo();
+      undoneAt = clock.now();
+    }
     if (redoShare > 0 && _random.nextDouble() < redoShare) {
+      undoneAt = clock.now();
       canvas.undo();
       canvas.undo();
       canvas.redo();
@@ -258,6 +270,13 @@ class BusyPen {
       default:
         final all = StrokeBrush.values;
         canvas.setBrush(all[_random.nextInt(all.length)].id);
+    }
+    if (shapes) {
+      final all = CanvasShape.values;
+      final isShape = canvas.tool != StrokeTool.eraser && _random.nextBool();
+      if (canvas.tool != StrokeTool.eraser) {
+        canvas.setShape(isShape ? all[_random.nextInt(all.length)] : null);
+      }
     }
     _left = longStrokes
         ? 600 + _random.nextInt(600)

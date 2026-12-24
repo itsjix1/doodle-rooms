@@ -940,6 +940,44 @@ class AppLocalizationsAr extends AppLocalizations {
   String get toolEraser => 'ممحاة';
 
   @override
+  String get toolShapes => 'أشكال';
+
+  @override
+  String toolShapesWithShape(String shape) {
+    return 'أشكال، $shape';
+  }
+
+  @override
+  String get shapeFreehand => 'رسم حر';
+
+  @override
+  String get shapeLine => 'خط مستقيم';
+
+  @override
+  String get shapeArrow => 'سهم';
+
+  @override
+  String get shapeRectangle => 'مستطيل';
+
+  @override
+  String get shapeSquare => 'مربع';
+
+  @override
+  String get shapeRounded => 'مستطيل مستدير';
+
+  @override
+  String get shapeCircle => 'دائرة';
+
+  @override
+  String get shapeEllipse => 'بيضوي';
+
+  @override
+  String get shapeHexagon => 'سداسي';
+
+  @override
+  String get shapeBubble => 'فقاعة كلام';
+
+  @override
   String get undo => 'تراجع';
 
   @override

@@ -864,8 +864,8 @@ List<double>? _points(
   return points;
 }
 
-/// A finished stroke as `save_strokes` accepts it. A paint order that makes no
-/// sense is ignored, not the stroke.
+/// A finished stroke as `save_strokes` accepts it. A paint order, a brush or a
+/// shape that makes no sense is ignored, not the stroke.
 Stroke? decodeLiveStroke(Object? value) {
   if (value is! Map) return null;
   final id = _objectId(value['id']);
@@ -883,6 +883,7 @@ Stroke? decodeLiveStroke(Object? value) {
     width: style.$3,
     points: points,
     brush: _brush(style.$1, value['brush']),
+    shape: value['shape'] == true,
     paintOrder: parsePaintOrder(value['paint_order']),
   );
 }

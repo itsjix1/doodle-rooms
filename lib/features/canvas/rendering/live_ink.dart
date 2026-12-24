@@ -20,6 +20,7 @@ import 'stroke_painting.dart';
 /// stroke is.
 abstract class LiveInk {
   factory LiveInk(ActiveStroke stroke, Size canvas) {
+    if (stroke.shape) return _LiveShape();
     final brush = stroke.tool == StrokeTool.pen
         ? StrokeBrush.byId(stroke.brush)
         : null;
@@ -42,6 +43,19 @@ abstract class LiveInk {
   void paint(Canvas canvas, ActiveStroke stroke, InkFrame frame);
 
   void dispose();
+}
+
+/// A shape. It has few points, and all of them can change with every movement.
+class _LiveShape implements LiveInk {
+  @override
+  void paint(Canvas canvas, ActiveStroke stroke, InkFrame frame) =>
+      canvas.drawPath(
+        shapePath(stroke.points),
+        shapePaint(stroke.tool, stroke.color, stroke.width),
+      );
+
+  @override
+  void dispose() {}
 }
 
 /// A stroke that is one path.
