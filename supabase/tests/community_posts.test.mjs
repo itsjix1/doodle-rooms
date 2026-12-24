@@ -430,7 +430,7 @@ test('the strokes of a post are those of the work, for guests too', async () => 
   );
   assert.deepEqual(
     Object.keys(first).sort(),
-    ['brush', 'color', 'id', 'paint_order', 'points', 'seq', 'tool', 'width'],
+    ['brush', 'color', 'id', 'paint_order', 'points', 'seq', 'shape', 'tool', 'width'],
   );
   assert.deepEqual(await strokeIds(null, hers, first.seq, 1), [ids[1]]);
 

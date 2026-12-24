@@ -105,15 +105,17 @@ const story = async (db) => {
 };
 
 /** Takes the keys out that posts got with titles, and strokes with their
- * painting order. The parser of 1.3.1 reads
- * the keys it knows and leaves others alone. */
+ * painting order and with shapes. The parser of 1.3.1 reads the keys it knows
+ * and leaves others alone. */
 const withoutNew = (value) => {
   if (Array.isArray(value)) return value.map(withoutNew);
   if (value === null || typeof value !== 'object') return value;
   if ('paint_order' in value) {
     // Strokes, read or saved: it takes the id and the seq, and paints by seq.
-    const { paint_order: order, ...stroke } = value;
+    const { paint_order: order, shape, ...stroke } = value;
     assert.equal(order, 'number');
+    // Only strokes that are read say it.
+    assert.equal(shape, 'points' in stroke ? 'boolean' : undefined);
     assert.ok('id' in stroke && 'seq' in stroke);
     found.strokes++;
     return stroke;
@@ -177,9 +179,9 @@ test('no function is gone, overloaded or answers with another type', async () =>
   for (const [name, f] of before) {
     const same = today.get(name);
     assert.ok(same, name);
-    // Strokes got a last column that it does not read.
+    // Strokes got last columns that it does not read.
     const result = strokeFunctions.includes(name)
-      ? same.result.replace(/, paint_order bigint\)$/, ')')
+      ? same.result.replace(/, paint_order bigint(, shape boolean)?\)$/, ')')
       : same.result;
     assert.equal(result, f.result, name);
     assert.equal(same.guests, f.guests, name);
